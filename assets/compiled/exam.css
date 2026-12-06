@@ -455,3 +455,15 @@ a,button,input,textarea,select{touch-action:manipulation}
 @media(max-width:1023px){.ex-nav-tail .ex-legend{display:none}}
 @media(max-width:640px){.ex-hide-sm{display:none}.ex-nav-inner{gap:.3rem;padding:.4rem .5rem}.ex-flagcur span{display:none}.ex-flagcur{padding:.4rem .55rem}.ex-arrow{width:1.5rem}}
 @media print{.ex-nav{display:none!important}}
+
+/* ===== Mobile viewport fix: 100vh on iOS/Android includes the browser toolbar, hiding the bottom of the page ===== */
+html,body{height:100%}
+body.h-screen{height:100vh;height:100dvh}
+.ex-nav{padding-bottom:env(safe-area-inset-bottom,0)}
+#questionsSection,#readingSection{overscroll-behavior:contain}
+#questionsForm{padding-bottom:5.5rem}
+#passageContent{padding-bottom:5.5rem}
+@media(max-width:1023px){
+  main{min-height:0;padding-bottom:.25rem}
+  #questionsSection,#readingSection{min-height:0}
+}
