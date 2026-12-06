@@ -2130,7 +2130,7 @@ async function handleAISearch() {
               if (exam.questions) {
                 try {
                   const parsed = typeof exam.questions === 'string' ? JSON.parse(exam.questions) : exam.questions;
-                  qCount = Array.isArray(parsed) ? parsed.length : Object.keys(parsed).length;
+                  qCount = Array.isArray(parsed) ? (parsed.length && parsed.every(x => x && x.type === 'section') ? parsed.reduce((n, sec) => n + (sec.blocks || []).filter(b => b && b.type !== 'text').length, 0) : parsed.length) : Object.keys(parsed).length;
                 } catch(e) { qCount = 0; }
               }
 

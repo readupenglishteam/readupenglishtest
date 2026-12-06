@@ -362,8 +362,8 @@
 
   <!-- MODAL TẠO/SỬA BÀI THI -->
   <div id="examModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden flex items-start justify-center p-4 z-50 overflow-y-auto">
-    <div class="bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl p-6 w-full max-w-2xl my-8 shadow-2xl space-y-4">
-      <h3 id="examModalTitle" class="text-xl font-extrabold text-[#cf1717]">Tạo Bài Reading Mới</h3>
+    <div class="bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl p-4 sm:p-6 w-full max-w-4xl my-8 shadow-2xl space-y-4">
+      <h3 id="examModalTitle" class="text-xl font-extrabold text-[#cf1717]">Tạo Bài Thi Mới</h3>
       <form onsubmit="handleSaveExam(event)" class="space-y-4 text-xs">
         <input type="hidden" id="editingExamId">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -387,6 +387,62 @@
           </div>
         </div>
 
+        <!-- ===== CÁC PHẦN CỦA ĐỀ THI (Reading / Listening / Dạng khác) ===== -->
+        <div class="p-3 sm:p-4 rounded-xl border border-[#cf1717]/30 bg-red-50/60 dark:bg-red-950/20 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs font-extrabold uppercase text-[#cf1717]"><i class="bi bi-layers-fill"></i> Các phần của đề thi</p>
+            <span class="text-[10px] font-semibold text-gray-500"><i class="bi bi-info-circle-fill"></i> Dù có bao nhiêu phần/câu, điểm cả đề tự quy về thang 10 theo "Điểm" của từng câu.</span>
+          </div>
+          <div id="secTabs" class="flex flex-wrap gap-2"></div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <button type="button" onclick="secAdd('reading')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-book-half"></i> + Phần Reading (chia đôi)</button>
+            <button type="button" onclick="secAdd('listening')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-headphones"></i> + Phần Listening</button>
+            <button type="button" onclick="secAdd('other')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-pencil-square"></i> + Dạng bài khác</button>
+          </div>
+          <div id="secMeta" class="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-3 items-end">
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Tên phần đang soạn <span id="secKindBadge" class="ml-1 px-2 py-0.5 rounded-full bg-[#cf1717] text-white normal-case"></span></label>
+              <input type="text" id="secTitle" oninput="secSetTitle(this.value)" placeholder="VD: Reading Passage 1, Listening Part 2, Writing..." class="w-full p-2.5 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 text-xs">
+            </div>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="secMove(-1)" class="px-3 py-2 rounded-lg border bg-white dark:bg-zinc-800 dark:border-zinc-700 text-xs font-bold" title="Đưa phần này lên trước"><i class="bi bi-arrow-left"></i></button>
+              <button type="button" onclick="secMove(1)" class="px-3 py-2 rounded-lg border bg-white dark:bg-zinc-800 dark:border-zinc-700 text-xs font-bold" title="Đưa phần này ra sau"><i class="bi bi-arrow-right"></i></button>
+              <button type="button" onclick="secRemove()" class="px-3 py-2 rounded-lg border border-red-300 text-red-500 bg-white dark:bg-zinc-800 text-xs font-bold" title="Xóa phần này"><i class="bi bi-trash3-fill"></i> Xóa phần</button>
+            </div>
+          </div>
+          <div id="secListenBox" class="hidden space-y-3 p-3 rounded-xl bg-white dark:bg-zinc-900 border dark:border-zinc-700">
+            <p class="text-xs font-extrabold uppercase text-[#cf1717]"><i class="bi bi-headphones"></i> Âm thanh bài nghe</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Link file âm thanh (mp3/m4a/wav...)</label>
+                <input type="url" id="secAudioUrl" oninput="secSetAudio(this.value)" placeholder="https://.../audio.mp3" class="w-full p-2.5 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 text-xs">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Hoặc tải file từ máy (tối đa 8MB)</label>
+                <input type="file" accept="audio/*" onchange="secUploadAudio(this)" class="w-full p-1.5 text-xs border rounded-lg dark:bg-zinc-800 dark:border-zinc-700">
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-end">
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Số lần học sinh được nghe</label>
+                <select id="secPlays" onchange="secSetPlays(this.value)" class="w-full p-2.5 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 text-xs">
+                  <option value="0">Không giới hạn (nghe lại, tua tự do)</option>
+                  <option value="1">1 lần (như thi IELTS thật, không tua)</option>
+                  <option value="2">2 lần</option>
+                  <option value="3">3 lần</option>
+                </select>
+              </div>
+              <p id="secAudioStatus" class="text-[11px] font-semibold text-gray-500"></p>
+            </div>
+            <audio id="secAudioPrev" controls class="w-full hidden"></audio>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Hướng dẫn trước khi nghe (không bắt buộc)</label>
+              <input type="text" id="secListenNote" oninput="secSetNote(this.value)" placeholder="VD: You will hear a conversation between two students. Listen and answer questions 1-10." class="w-full p-2.5 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 text-xs">
+            </div>
+          </div>
+        </div>
+
+        <div id="secReadBox" class="space-y-4">
         <!-- TỰ ĐỘNG CHÈN ẢNH VÀO PASSAGE -->
         <div class="p-3 bg-red-50 dark:bg-red-950/40 rounded-xl border border-red-200 dark:border-red-900 space-y-2">
           <label class="block text-xs font-bold uppercase text-[#cf1717]"><i class="bi bi-camera-fill"></i> Công cụ chèn ảnh vào bài đọc Reading</label>
@@ -409,8 +465,10 @@
           <textarea id="examPassage" rows="12" placeholder="Đoạn văn Reading (HTML)..." class="hidden w-full p-3 rounded-b-lg border dark:bg-zinc-800 dark:border-zinc-700 font-mono text-xs"></textarea>
           <p id="passageEditorStatus" class="mt-1 text-xs font-semibold text-gray-500"><i class="bi bi-lightbulb-fill"></i> Dán thẳng từ Word (Ctrl+V) hoặc bấm "Nhập file .docx" — hệ thống tự chuyển thành HTML.</p>
         </div>
+        </div>
+
         <div>
-          <label class="block text-xs font-bold uppercase mb-1">Danh sách câu hỏi (JSON)<button type="button" onclick="openGuideModal('questions_json', 'Danh sách câu hỏi')" class="w-5 h-5 rounded-full bg-[#cf1717] text-white flex items-center justify-center text-xs font-bold hover:bg-red-700 transition shadow" title="Xem hướng dẫn">?</button></label> 
+          <label class="block text-xs font-bold uppercase mb-1">Câu hỏi của phần đang soạn<button type="button" onclick="openGuideModal('questions_json', 'Danh sách câu hỏi')" class="w-5 h-5 rounded-full bg-[#cf1717] text-white flex items-center justify-center text-xs font-bold hover:bg-red-700 transition shadow" title="Xem hướng dẫn">?</button></label> 
           <div class="flex justify-end mb-2">
             <div class="flex rounded-lg overflow-hidden border dark:border-zinc-700">
               <button type="button" id="qbTabBlocks" onclick="qbSetMode('blocks')" class="px-3 py-1.5 font-bold text-xs bg-[#cf1717] text-white"><i class="bi bi-puzzle-fill"></i> Soạn theo dạng</button>
@@ -586,6 +644,7 @@
 
 
 <script src="assets/compiled/admin.part3.js"></script>
+<script src="assets/js/pages/admin.sections.js"></script>
   <script src="assets/js/ru-navigation.js"></script>
 <script src="assets/js/ru-language.js"></script>
 <script src="assets/js/ru-finder.js"></script>

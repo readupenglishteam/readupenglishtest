@@ -246,9 +246,10 @@
       const { data: exam } = await sbClient.from('exams').select('*').eq('token', token).single();
       if (!exam) { window.location.href = 'dashboard.html'; return; }
 
-      exam.questions = normalizeQuestions(exam.questions);
+      exam.questions = exPrepare(exam);
       currentExam = exam;
       renderExamData();
+      exInitSections();
 
       // [BỔ SUNG] Nếu đây là phòng đã nộp bài rồi -> Hiển thị luôn Đáp Án & Giải Thích từ dữ liệu đã lưu, KHÔNG bắt làm lại / KHÔNG chạy lại giờ đếm ngược
       const roomCode = urlParams.get('room_code');
@@ -267,6 +268,8 @@
       }
 
       startTimer(exam.time_limit || 60);
+      exGuardStart();
+      exInitFsButton();
     }
 
     // [FIX] Hiển thị chế độ xem lại (Đáp Án & Giải Thích) từ bài làm đã lưu - dùng chung cho cả 2 luồng (result_id / room_code)
@@ -283,6 +286,7 @@
 
       const timerElem = document.getElementById('timerDisplay');
       if (timerElem) timerElem.innerHTML = '<i class="bi bi-check-circle-fill mr-1"></i>Submitted';
+      exFillSectionScores(exam.questions || []);
 
       disableSubmitBtn();
 
@@ -603,6 +607,7 @@
 
     async function submitExam() {
       clearInterval(timerInterval);
+      exStopAll();
       const questions = currentExam.questions || [];
       const graded = gradeQuestions(questions, readAnswerFromDOM);
       const userAnswers = graded.answers;
@@ -644,6 +649,7 @@
 
       await rewardXPAndStreak(20);
       renderResultMode(questions);
+      exFillSectionScores(questions);
 
       const scoreElem = document.getElementById('finalScore');
       if (scoreElem) scoreElem.innerText = finalScore10 + '/10 points';
@@ -658,7 +664,7 @@
 
     function renderResultMode(questions) {
       const questionBox = document.getElementById('questionsForm'); 
-      exHideNav();
+      exHideNav(); exEnterReview();
       if (!questionBox) return;
 
       const htmlContent = questions.map((q, idx) => {
@@ -1246,7 +1252,7 @@ function exSetupNav(questions) {
     const el = kids[i];
     if (!el || isTextBlock(q)) return;
     const n = q._num || (items.length + 1);
-    el.classList.add('ex-q'); el.dataset.qn = n; el.id = 'exq_' + n;
+    el.classList.add('ex-q'); el.dataset.qn = n; el.id = 'exq_' + n; if (q._sec != null) el.dataset.sec = q._sec;
     const id = q._key || ('q' + i);
     const head = el.querySelector('.qhead');
     if (head && !head.querySelector('.exflag')) {
@@ -1263,7 +1269,12 @@ function exSetupNav(questions) {
   const fkey = 'ru_exflag_' + (currentExam && currentExam.id) + '_' + (currentUser ? currentUser.id : '');
   let flags = {}; try { flags = JSON.parse(sessionStorage.getItem(fkey) || '{}'); } catch { flags = {}; }
   EX = { items, flags, fkey, cur: items[0].n, lock: 0, strip };
-  strip.innerHTML = items.map(o => `<button type="button" role="listitem" class="qnb" data-n="${o.n}" onclick="exGoQ(${o.n})" aria-label="Question ${o.n}"><span class="qnb-n">${o.n}</span><i class="bi bi-flag-fill qnb-f"></i><span class="qnb-s"></span></button>`).join('');
+  let lastSec = null;
+  strip.innerHTML = items.map(o => {
+    const sec = o.el.dataset.sec; let sep = '';
+    if (EXS && sec !== lastSec) { lastSec = sec; const s = EXS.secs[+sec]; if (s && EXS.secs.length > 1) sep = `<span class="ex-sep" data-sepsec="${sec}"><i class="bi ${exKindIcon(s.kind)}"></i> ${escHTML(s.title || exKindLabel(s.kind))}</span>`; }
+    return sep + `<button type="button" role="listitem" class="qnb" data-n="${o.n}" onclick="exGoQ(${o.n})" aria-label="Question ${o.n}"><span class="qnb-n">${o.n}</span><i class="bi bi-flag-fill qnb-f"></i><span class="qnb-s"></span></button>`;
+  }).join('');
   bar.classList.remove('hidden');
   form.addEventListener('input', exUpd); form.addEventListener('change', exUpd);
   form.addEventListener('focusin', e => { const c = e.target.closest && e.target.closest('[data-qn]'); if (c && EX) { EX.cur = +c.dataset.qn; exUpd(); } });
@@ -1291,6 +1302,7 @@ function exUpd() {
   const st = document.getElementById('exNavStat');
   if (st) st.innerHTML = `Answered <b>${ans}/${EX.items.length}</b>${fl ? ` · Flagged <b>${fl}</b>` : ''}`;
   exPaintFlag(EX.cur, true);
+  if (typeof exSecUpd === 'function') exSecUpd();
 }
 function exCenter(b) {
   const s = EX.strip; if (!s) return;
@@ -1325,6 +1337,7 @@ function exToggleFlag(n) {
 function exGoQ(n) {
   if (!EX) return;
   const o = EX.items.find(x => x.n === n); if (!o) return;
+  if (EXS && o.el.dataset.sec != null && +o.el.dataset.sec !== EXS.cur) exShowSection(+o.el.dataset.sec, { noScroll: true, keepCur: true });
   // mobile: questions live in their own tab
   const qs = document.getElementById('questionsSection');
   if (qs && getComputedStyle(qs).display === 'none' && typeof switchMobileTab === 'function') switchMobileTab('questions');
@@ -1333,4 +1346,233 @@ function exGoQ(n) {
     o.el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     o.el.classList.remove('exflash'); void o.el.offsetWidth; o.el.classList.add('exflash');
   }, 30);
+}
+
+
+/* =====================================================================
+   PHÒNG THI NHIỀU PHẦN (Reading chia đôi / Listening / Dạng khác)
+   ===================================================================== */
+let EXS = null;   // { secs:[{id,kind,title,content,audio_url,max_plays,note,qs[]}], cur }
+const exKindIcon = k => k === 'reading' ? 'bi-book-half' : k === 'listening' ? 'bi-headphones' : 'bi-pencil-square';
+const exKindLabel = k => k === 'reading' ? 'Reading' : k === 'listening' ? 'Listening' : 'Part';
+const $ex = id => document.getElementById(id);
+
+function exPrepare(exam) {
+  let raw = exam.questions;
+  if (typeof raw === 'string') { try { raw = JSON.parse(raw); } catch (e) { raw = []; } }
+  EXS = null;
+  if (Array.isArray(raw) && raw.length && raw.every(x => x && x.type === 'section')) {
+    const flat = [];
+    const secs = raw.map((s, i) => {
+      (s.blocks || []).forEach(b => { if (b && typeof b === 'object') { b._sec = i; flat.push(b); } });
+      return { id: s.id || ('s' + i), kind: s.kind || 'other', title: s.title || '', content: s.content || '', audio_url: s.audio_url || '',
+               max_plays: parseInt(s.max_plays) || 0, note: s.note || '', qs: [] };
+    });
+    const norm = normalizeQuestions(flat);
+    norm.forEach(q => { if (secs[q._sec]) secs[q._sec].qs.push(q); });
+    EXS = { secs, cur: 0 };
+    exam.passage_html = secs.filter(s => s.kind === 'reading').map(s => s.content).join('<hr>');
+    return norm;
+  }
+  return normalizeQuestions(raw);
+}
+
+function exInitSections() {
+  if (!EXS) return;
+  const bar = $ex('exSecBar');
+  if (EXS.secs.length > 1) {
+    bar.classList.remove('hidden');
+    bar.innerHTML = EXS.secs.map((s, i) => `<button type="button" class="ex-secbtn" data-sec="${i}" onclick="exShowSection(${i})" title="${escHTML(s.title || exKindLabel(s.kind))}">
+      <i class="bi ${exKindIcon(s.kind)}"></i><span class="ex-seclbl">${escHTML(s.title || exKindLabel(s.kind))}</span><span class="ex-seccnt" id="exSecCnt_${i}"></span></button>`).join('');
+  }
+  // bộ phát âm thanh cho các phần Listening (tạo sẵn, ẩn/hiện theo phần để âm thanh không bị ngắt khi đổi phần)
+  $ex('exAudioHost').innerHTML = EXS.secs.map((s, i) => s.kind === 'listening' ? exAudioHTML(s, i) : '').join('');
+  EXS.secs.forEach((s, i) => { if (s.kind === 'listening') exAudioWire(i); });
+  exShowSection(0, { noScroll: true });
+}
+
+function exShowSection(i, opts) {
+  if (!EXS) return; opts = opts || {};
+  i = Math.max(0, Math.min(EXS.secs.length - 1, i)); EXS.cur = i;
+  const s = EXS.secs[i], form = $ex('questionsForm');
+  [...form.children].forEach(el => el.classList.toggle('ex-hide', +el.dataset.sec !== i));
+  const main = document.querySelector('#exBody > main');
+  if (main) main.classList.toggle('ex-single', s.kind !== 'reading');
+  const mt = $ex('exMobileTabs'); if (mt) mt.classList.toggle('ex-hide', s.kind !== 'reading');
+  if (s.kind === 'reading') {
+    const vocab = (currentExam && (currentExam.vocab_list || currentExam.vocab || currentExam.vocabularies || currentExam.vocabulary)) || [];
+    const pb = $ex('passageContent'); if (pb) pb.innerHTML = renderPassageWithVocab(s.content, vocab);
+    const t = $ex('exPassageTitleText'); if (t) t.textContent = s.title || 'Reading Passage';
+    const rs = $ex('readingSection'); if (rs) rs.scrollTop = 0;
+  }
+  document.querySelectorAll('#exAudioHost .ex-audio').forEach(a => a.classList.toggle('hidden', +a.dataset.sec !== i));
+  const ct = $ex('questionCountTag'); if (ct) ct.innerText = s.qs.filter(q => !isTextBlock(q)).length + ' questions';
+  const qh = document.querySelector('#questionsSection h2'); if (qh) qh.lastChild.textContent = (EXS.secs.length > 1 ? s.title || exKindLabel(s.kind) : 'Questions');
+  document.querySelectorAll('.ex-secbtn').forEach(b => b.classList.toggle('active', +b.dataset.sec === i));
+  const active = document.querySelector('.ex-secbtn.active'); if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+  if (s.kind !== 'reading' && typeof switchMobileTab === 'function') switchMobileTab('questions');
+  else if (typeof switchMobileTab === 'function' && !opts.keepTab) switchMobileTab('reading');
+  const qs = $ex('questionsSection'); if (qs && !opts.noScroll) qs.scrollTop = 0;
+  if (EX && !opts.keepCur) { const first = s.qs.find(q => !isTextBlock(q)); if (first) { EX.cur = first._num; EX.lock = Date.now() + 600; } }
+  if (typeof exUpd === 'function') exUpd();
+  exSecUpd();
+}
+function exSecUpd() {
+  if (!EXS || !EX) return;
+  EXS.secs.forEach((s, i) => {
+    const items = EX.items.filter(o => +o.el.dataset.sec === i);
+    const done = items.filter(o => exAnswered(o.el)).length;
+    const c = $ex('exSecCnt_' + i); if (c) { c.textContent = done + '/' + items.length; c.classList.toggle('full', items.length > 0 && done === items.length); }
+  });
+}
+
+/* ---------- Âm thanh Listening (giới hạn số lần nghe) ---------- */
+const EXA = {};
+function exAudioHTML(s, i) {
+  const title = escHTML(s.title || 'Listening'), note = s.note ? `<p class="ex-anote">${escHTML(s.note)}</p>` : '';
+  if (!s.max_plays) {
+    return `<div class="ex-audio hidden" data-sec="${i}"><div class="ex-atitle"><i class="bi bi-headphones"></i> ${title}</div>${note}
+      <audio controls controlsList="nodownload noplaybackrate" preload="auto" src="${escHTML(s.audio_url)}" class="w-full mt-2"></audio></div>`;
+  }
+  return `<div class="ex-audio hidden" data-sec="${i}" data-max="${s.max_plays}">
+    <div class="flex items-center gap-3">
+      <button type="button" class="ex-aplay" id="exAPlay_${i}" onclick="exAudioToggle(${i})" aria-label="Play"><i class="bi bi-play-fill"></i></button>
+      <div class="min-w-0 flex-1">
+        <div class="ex-atitle"><i class="bi bi-headphones"></i> ${title}</div>
+        <div class="ex-abar"><span id="exABar_${i}"></span></div>
+        <div class="ex-ameta"><span id="exATime_${i}">0:00</span><span id="exALeft_${i}"></span></div>
+      </div>
+    </div>${note}
+    <audio preload="auto" id="exAud_${i}" src="${escHTML(s.audio_url)}" oncontextmenu="return false"></audio></div>`;
+}
+function exPlayKey(i) { return 'ru_explays_' + (currentExam && currentExam.id) + '_' + (currentUser ? currentUser.id : '') + '_' + EXS.secs[i].id; }
+function exAudioWire(i) {
+  const s = EXS.secs[i]; if (!s.max_plays) return;
+  let used = 0; try { used = +localStorage.getItem(exPlayKey(i)) || 0; } catch (e) {}
+  EXA[i] = { used, started: false };
+  const a = $ex('exAud_' + i); if (!a) return;
+  const fmt = t => { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+  a.addEventListener('timeupdate', () => { const b = $ex('exABar_' + i); if (b && a.duration) b.style.width = (100 * a.currentTime / a.duration) + '%'; const t = $ex('exATime_' + i); if (t) t.textContent = fmt(a.currentTime) + ' / ' + fmt(a.duration); });
+  a.addEventListener('ended', () => { EXA[i].started = false; exAudioUI(i); });
+  a.addEventListener('play', () => exAudioUI(i)); a.addEventListener('pause', () => exAudioUI(i));
+  a.addEventListener('error', () => { const l = $ex('exALeft_' + i); if (l) l.textContent = 'Cannot load audio'; });
+  // chặn tua: nếu bị tua (phím media...) thì đưa về vị trí cũ
+  let lastT = 0;
+  a.addEventListener('timeupdate', () => { if (Math.abs(a.currentTime - lastT) > 1.5 && !a.paused) a.currentTime = lastT; else lastT = a.currentTime; });
+  exAudioUI(i);
+}
+function exAudioUI(i) {
+  const s = EXS.secs[i], st = EXA[i], a = $ex('exAud_' + i), btn = $ex('exAPlay_' + i); if (!st || !a || !btn) return;
+  const left = Math.max(0, s.max_plays - st.used), playing = !a.paused;
+  btn.innerHTML = `<i class="bi bi-${playing ? 'pause-fill' : 'play-fill'}"></i>`;
+  const noMore = !st.started && left <= 0;
+  btn.disabled = noMore; btn.classList.toggle('off', noMore);
+  const l = $ex('exALeft_' + i);
+  if (l) l.textContent = noMore ? 'No plays left' : (st.started ? 'Playing · ' : '') + 'Plays left: ' + (st.started ? left : left) + '/' + s.max_plays;
+}
+function exAudioToggle(i) {
+  const a = $ex('exAud_' + i), st = EXA[i], s = EXS.secs[i]; if (!a || !st) return;
+  if (!a.paused) { a.pause(); return; }
+  if (st.started && !a.ended && a.currentTime > 0) { a.play().catch(() => {}); return; }
+  if (st.used >= s.max_plays) return exToast('You have used all plays of this recording.');
+  st.used++; st.started = true; try { localStorage.setItem(exPlayKey(i), st.used); } catch (e) {}
+  a.currentTime = 0; a.play().catch(() => { st.used--; st.started = false; try { localStorage.setItem(exPlayKey(i), st.used); } catch (e) {} exToast('Cannot play audio — please try again.'); exAudioUI(i); });
+}
+function exStopAll() {
+  document.querySelectorAll('audio').forEach(a => { try { a.pause(); } catch (e) {} });
+  exGuardStop();
+}
+
+/* ---------- Xem lại sau khi nộp: hiện tất cả phần ---------- */
+function exEnterReview() {
+  exGuardStop();
+  document.querySelectorAll('audio').forEach(a => { if (!a.closest('#exAudioHost')) return; try { a.pause(); } catch (e) {} });
+  const bar = $ex('exSecBar'); if (bar) bar.classList.add('hidden');
+  const mt = $ex('exMobileTabs'); if (mt) mt.classList.remove('ex-hide');
+  const main = document.querySelector('#exBody > main'); if (main) main.classList.remove('ex-single');
+  const host = $ex('exAudioHost'); if (host) host.innerHTML = '';
+  if (EXS) {
+    const vocab = (currentExam && (currentExam.vocab_list || currentExam.vocab || currentExam.vocabularies || currentExam.vocabulary)) || [];
+    const html = EXS.secs.map((s, i) => {
+      const head = `<h3 class="font-extrabold text-[#cf1717] mt-4 mb-2"><i class="bi ${exKindIcon(s.kind)}"></i> ${escHTML(s.title || exKindLabel(s.kind))}</h3>`;
+      if (s.kind === 'reading') return head + renderPassageWithVocab(s.content, vocab);
+      if (s.kind === 'listening') return head + (s.audio_url ? `<audio controls preload="none" src="${escHTML(s.audio_url)}" class="w-full"></audio>` : '') + (s.note ? `<p class="text-xs italic text-gray-500 mt-1">${escHTML(s.note)}</p>` : '');
+      return '';
+    }).join('');
+    const pb = $ex('passageContent'); if (pb) pb.innerHTML = html;
+    const t = $ex('exPassageTitleText'); if (t) t.textContent = 'Passages & Audio';
+    const qh = document.querySelector('#questionsSection h2'); if (qh) qh.lastChild.textContent = 'Questions';
+    const ct = $ex('questionCountTag'); if (ct && currentExam) ct.innerText = (currentExam.questions || []).filter(q => !isTextBlock(q)).length + ' questions';
+  }
+}
+function exFillSectionScores(questions) {
+  const box = $ex('finalSections'); if (!box) return;
+  if (!EXS || EXS.secs.length < 2) { box.classList.add('hidden'); return; }
+  const pm = computePointsMap(questions);
+  box.innerHTML = '<p class="text-[10px] font-bold uppercase text-gray-400">Score by section (out of the exam\'s 10 points)</p>' + EXS.secs.map(s => {
+    let got = 0, max = 0;
+    s.qs.forEach(q => { if (isTextBlock(q)) return; max += pm.get(q) || 0; got += Number(q.earnedPoints) || 0; });
+    return `<div class="flex items-center justify-between text-xs"><span class="font-bold flex items-center gap-1.5"><i class="bi ${exKindIcon(s.kind)} text-[#cf1717]"></i>${escHTML(s.title || exKindLabel(s.kind))}</span><span class="font-black text-[#cf1717]">${got.toFixed(2).replace(/\.?0+$/, '')} / ${max.toFixed(2).replace(/\.?0+$/, '')}</span></div>`;
+  }).join('');
+  box.classList.remove('hidden');
+}
+
+/* ---------- Toàn màn hình (không giới hạn thoát) ---------- */
+function exFsEl() { return document.fullscreenElement || document.webkitFullscreenElement; }
+function exInitFsButton() {
+  const d = document.documentElement, b = $ex('exFsBtn'); if (!b) return;
+  if (!(d.requestFullscreen || d.webkitRequestFullscreen)) return;   // iPhone/iPad Safari không hỗ trợ → ẩn nút, vẫn thi bình thường
+  b.classList.remove('hidden'); b.classList.add('flex');
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, exFsUI));
+  exFsUI();
+}
+function exFsUI() {
+  const on = !!exFsEl(), i = $ex('exFsIcon'), t = $ex('exFsText');
+  if (i) i.className = 'bi ' + (on ? 'bi-fullscreen-exit' : 'bi-arrows-fullscreen');
+  if (t) t.textContent = on ? 'Exit full screen' : 'Full screen';
+}
+async function exToggleFs() {
+  const d = document.documentElement;
+  try {
+    if (exFsEl()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else await (d.requestFullscreen || d.webkitRequestFullscreen).call(d);
+  } catch (e) { exToast('Your browser did not allow full screen.'); }
+}
+
+/* ---------- Chặn tiện ích AI / công cụ chèn vào trang (giống test.html, KHÔNG phạt khi thoát toàn màn hình) ---------- */
+const EXG_KEEP_TAGS = new Set(['SCRIPT', 'STYLE', 'LINK', 'META', 'NOSCRIPT', 'TITLE', 'HEAD', 'BODY']);
+const EXG_EXT_RE = /grammarly|gramm_|languagetool|lt-toolbar|questionai|quillbot|wordtune|chatgpt|copilot|gemini|ai-assist/i;
+const EXG_OURS_RE = /^(ru|ruhl|rue|rup|ex|vocab|text|print|result|room|bi)/i;
+const EXG_NAMES = [[/questionai|question-ai|qai/i, 'QuestionAI'], [/grammarly|gramm_/i, 'Grammarly'], [/languagetool|lt-/i, 'LanguageTool'], [/quillbot/i, 'QuillBot'], [/wordtune/i, 'Wordtune'], [/chatgpt|openai/i, 'ChatGPT'], [/gemini|bard/i, 'Google Gemini'], [/copilot/i, 'Copilot'], [/claude/i, 'Claude'], [/photomath|brainly|quizlet|chegg|socratic/i, 'a homework solver']];
+let exGObs = null, exGTimer = null, exGSeen = {}, exGBase = new WeakSet();
+const exCls = el => String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className || '');
+function exIsOurs(el) { return el.hasAttribute('data-ru-keep') || EXG_OURS_RE.test(el.id || '') || EXG_OURS_RE.test(exCls(el).trim().split(/\s+/)[0] || ''); }
+function exForeignTop(el) { return el && el.nodeType === 1 && !EXG_KEEP_TAGS.has(el.tagName) && !exGBase.has(el) && !exIsOurs(el); }
+function exForeignDeep(el) {
+  if (!el || el.nodeType !== 1 || EXG_KEEP_TAGS.has(el.tagName) || exGBase.has(el)) return false;
+  if (el.closest('.qcontent,#passageContent,.ex-audio')) return false;
+  return el.tagName.includes('-') || !!el.shadowRoot || el.tagName === 'IFRAME' || (EXG_EXT_RE.test((el.id || '') + ' ' + exCls(el)) && !exIsOurs(el));
+}
+function exKill(el) {
+  const sig = (el.tagName + '#' + (el.id || '') + '.' + exCls(el).split(' ')[0]).toLowerCase();
+  const txt = sig + ' ' + (el.outerHTML ? el.outerHTML.slice(0, 400) : '');
+  try { el.remove(); } catch (e) { el.style.setProperty('display', 'none', 'important'); }
+  if (!exGSeen[sig]) { exGSeen[sig] = 1; const f = EXG_NAMES.find(t => t[0].test(txt)); exToast(f ? 'A third-party tool was blocked: ' + f[1] : 'A third-party tool was blocked on this page.'); }
+}
+function exSweep() {
+  [document.documentElement, document.body].forEach(root => { if (root) [...root.children].forEach(el => { if (exForeignTop(el)) exKill(el); }); });
+  document.querySelectorAll('body *').forEach(el => { if (exForeignDeep(el)) exKill(el); });
+}
+function exGuardStart() {
+  exGuardStop();
+  exGBase = new WeakSet(); document.querySelectorAll('html > *, body > *').forEach(el => exGBase.add(el));
+  exSweep();
+  exGObs = new MutationObserver(exSweep); exGObs.observe(document.documentElement, { childList: true, subtree: true });
+  exGTimer = setInterval(exSweep, 700);
+}
+function exGuardStop() { if (exGObs) { exGObs.disconnect(); exGObs = null; } clearInterval(exGTimer); }
+function exToast(msg) {
+  let t = $ex('exToast');
+  if (!t) { t = document.createElement('div'); t.id = 'exToast'; t.className = 'ex-toast'; document.body.appendChild(t); exGBase.add(t); }
+  t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 4000);
 }

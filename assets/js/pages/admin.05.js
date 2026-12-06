@@ -171,15 +171,14 @@
   // TẠO & SỬA BÀI THI
   function openExamModal() {
     document.getElementById('editingExamId').value = '';
-    document.getElementById('examModalTitle').innerText = 'Tạo Bài Reading Mới';
+    document.getElementById('examModalTitle').innerText = 'Tạo Bài Thi Mới';
     
     // Reset toàn bộ ô nhập liệu về trạng thái trống
     document.getElementById('examTitle').value = '';
     document.getElementById('examTopic').value = '';
     document.getElementById('examTime').value = '60';
     document.getElementById('examNotes').value = '';
-    setPassageMode('word'); setPassageHtml('');
-    qbLoad([]);
+    secLoad(null);
     
     const vocabElem = document.getElementById('examVocab');
     if (vocabElem) vocabElem.value = '[]';
@@ -195,13 +194,12 @@
     const exam = allExams.find(e => e.id === id);
     if (!exam) return;
     document.getElementById('editingExamId').value = exam.id;
-    document.getElementById('examModalTitle').innerText = 'Chỉnh Sửa Bài Reading';
+    document.getElementById('examModalTitle').innerText = 'Chỉnh Sửa Bài Thi';
     document.getElementById('examTitle').value = exam.title || '';
     document.getElementById('examTopic').value = exam.topic || '';
     document.getElementById('examTime').value = exam.time_limit || 60;
     document.getElementById('examNotes').value = exam.notes || '';
-    setPassageMode('word'); setPassageHtml(exam.passage_html || '');
-    qbLoad(exam.questions || []);
+    secLoad(exam);
     
     // 💥 BỔ SUNG: Đổ dữ liệu từ vựng hiện tại vào ô examVocab
     const vocabElem = document.getElementById('examVocab');
@@ -218,11 +216,12 @@
   async function handleSaveExam(e) {
   e.preventDefault();
   const id = document.getElementById('editingExamId').value;
-  const passageHtml = getPassageHtml();
-  if (!passageHtml) { alert('Bạn chưa nhập đoạn văn Reading!'); return; }
-  const qbErr = qbValidate(); if (qbErr) { alert(qbErr); return; }
+  const col = secCollect();
+  if (col.error) { alert(col.error); return; }
+  const firstReading = col.sections.find(s => s.kind === 'reading');
+  const passageHtml = firstReading ? firstReading.content : '';
   try {
-    const questionsJson = qbGetData();
+    const questionsJson = col.sections;
     const vocabVal = document.getElementById('examVocab')?.value.trim();
     const vocabularyJson = vocabVal ? JSON.parse(vocabVal) : [];
 

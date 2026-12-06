@@ -467,3 +467,47 @@ body.h-screen{height:100vh;height:100dvh}
   main{min-height:0;padding-bottom:.25rem}
   #questionsSection,#readingSection{min-height:0}
 }
+
+/* ===== Multi-section exam room ===== */
+.ex-hide{display:none!important}
+#exBody{min-height:0}
+.ex-secbar{flex:0 0 auto;display:flex;gap:.4rem;padding:.4rem .5rem;overflow-x:auto;background:rgba(255,255,255,.9);border-bottom:1px solid #e5e7eb;scrollbar-width:none}
+.ex-secbar::-webkit-scrollbar{display:none}
+.ex-secbar.hidden{display:none}
+.dark .ex-secbar{background:rgba(24,24,27,.9);border-color:#3f3f46}
+.ex-secbtn{flex:0 0 auto;display:flex;align-items:center;gap:.4rem;padding:.45rem .7rem;border-radius:.75rem;border:1px solid #e5e7eb;background:#fff;color:#4b5563;font-size:.72rem;font-weight:800;cursor:pointer;transition:.15s;max-width:12rem}
+.dark .ex-secbtn{background:#27272a;border-color:#3f3f46;color:#d4d4d8}
+.ex-secbtn .bi{font-size:1rem}
+.ex-seclbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ex-seccnt{font-size:.62rem;font-weight:700;padding:.05rem .35rem;border-radius:999px;background:#f3f4f6;color:#6b7280}
+.dark .ex-seccnt{background:#3f3f46;color:#a1a1aa}
+.ex-seccnt.full{background:#dcfce7;color:#15803d}
+.ex-secbtn:hover{border-color:#cf1717;color:#cf1717}
+.ex-secbtn.active{background:#cf1717;border-color:#cf1717;color:#fff;box-shadow:0 4px 12px rgba(207,23,23,.3)}
+.ex-secbtn.active .ex-seccnt{background:rgba(255,255,255,.25);color:#fff}
+@media(min-width:1024px){
+  .ex-secbar{flex-direction:column;width:5.4rem;overflow-x:hidden;overflow-y:auto;border-bottom:0;border-right:1px solid #e5e7eb;padding:.6rem .4rem;gap:.5rem}
+  .dark .ex-secbar{border-color:#3f3f46}
+  .ex-secbtn{flex-direction:column;justify-content:center;text-align:center;gap:.2rem;padding:.6rem .2rem;max-width:none;width:100%}
+  .ex-secbtn .bi{font-size:1.35rem}
+  .ex-seclbl{font-size:.62rem;white-space:normal;line-height:1.15;max-height:2.3em;word-break:break-word}
+}
+main.ex-single #readingSection{display:none!important}
+main.ex-single #questionsSection{display:block!important;grid-column:1/-1}
+main.ex-single #questionsSection>div{max-width:52rem;margin-left:auto;margin-right:auto}
+/* Listening player */
+.ex-audio{position:sticky;top:3.35rem;z-index:9;padding:.8rem .9rem;border-radius:1rem;background:linear-gradient(135deg,#fff5f5,#fff);border:1px solid #fecaca;box-shadow:0 6px 18px rgba(207,23,23,.08)}
+.ex-audio.hidden{display:none}
+.dark .ex-audio{background:linear-gradient(135deg,#2a1516,#18181b);border-color:#7f1d1d}
+.ex-atitle{font-size:.78rem;font-weight:800;color:#cf1717;display:flex;align-items:center;gap:.4rem}
+.ex-anote{font-size:.72rem;color:#6b7280;margin-top:.4rem;font-style:italic}
+.ex-aplay{flex:0 0 auto;width:2.8rem;height:2.8rem;border-radius:50%;background:#cf1717;color:#fff;font-size:1.4rem;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(207,23,23,.35);cursor:pointer}
+.ex-aplay.off{background:#9ca3af;box-shadow:none;cursor:not-allowed}
+.ex-abar{height:.4rem;margin:.45rem 0 .3rem;border-radius:999px;background:#e5e7eb;overflow:hidden}
+.dark .ex-abar{background:#3f3f46}
+.ex-abar span{display:block;height:100%;width:0;background:#cf1717;transition:width .25s linear}
+.ex-ameta{display:flex;justify-content:space-between;gap:.5rem;font-size:.68rem;font-weight:700;color:#6b7280}
+/* Section separators in the bottom strip */
+.ex-sep{flex:0 0 auto;align-self:center;display:inline-flex;align-items:center;gap:.3rem;padding:.2rem .55rem;margin:0 .15rem 0 .4rem;border-radius:999px;background:#cf1717;color:#fff;font-size:.62rem;font-weight:800;white-space:nowrap;max-width:9rem;overflow:hidden;text-overflow:ellipsis}
+.ex-toast{position:fixed;left:50%;bottom:5.5rem;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:99999;max-width:90vw;padding:.65rem 1rem;border-radius:.9rem;background:#18181b;color:#fff;font-size:.78rem;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:.25s}
+.ex-toast.show{opacity:1;transform:translate(-50%,0)}
