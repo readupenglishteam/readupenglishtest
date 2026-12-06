@@ -585,6 +585,7 @@
             <input type="text" name="q_idx_${idx}" placeholder="Type your answer..." class="w-full p-2 sm:p-2.5 text-xs sm:text-sm rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 focus:outline-none focus:ring-2 focus:ring-[#cf1717]">
           </div>`;
       }).join('');
+      exSetupNav(questions);
     }
 
     function cleanIELTSAnswer(str) {
@@ -657,6 +658,7 @@
 
     function renderResultMode(questions) {
       const questionBox = document.getElementById('questionsForm'); 
+      exHideNav();
       if (!questionBox) return;
 
       const htmlContent = questions.map((q, idx) => {
@@ -1225,3 +1227,110 @@ async function onExamFinished(score, totalQuestions, timeInSeconds) {
     verifyAndReveal();
   }
 }());
+
+
+/* =====================================================================
+   BOTTOM QUESTION NAVIGATION STRIP: horizontal (left → right), flags
+   ===================================================================== */
+let EX = null;
+function exAnswered(card) {
+  return !!card.querySelector('input[type=radio]:checked,input[type=checkbox]:checked') ||
+    [...card.querySelectorAll('textarea,input[type=text]')].some(t => t.value.trim() !== '');
+}
+function exSetupNav(questions) {
+  const form = document.getElementById('questionsForm'), bar = document.getElementById('exNavBar'), strip = document.getElementById('exNavStrip');
+  if (!form || !bar || !strip) return;
+  if (EX && EX.io) EX.io.disconnect();
+  const kids = [...form.children], items = [];
+  questions.forEach((q, i) => {
+    const el = kids[i];
+    if (!el || isTextBlock(q)) return;
+    const n = q._num || (items.length + 1);
+    el.classList.add('ex-q'); el.dataset.qn = n; el.id = 'exq_' + n;
+    const id = q._key || ('q' + i);
+    const head = el.querySelector('.qhead');
+    if (head && !head.querySelector('.exflag')) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'exflag'; b.dataset.n = n; b.setAttribute('aria-pressed', 'false');
+      b.innerHTML = '<i class="bi bi-flag"></i><span>Flag question</span>';
+      b.onclick = () => exToggleFlag(n);
+      const qnum = head.querySelector('.qnum');
+      if (qnum) { qnum.style.display = 'flex'; qnum.style.alignItems = 'center'; qnum.appendChild(b); }
+    }
+    items.push({ n, id, el });
+  });
+  if (!items.length) { bar.classList.add('hidden'); return; }
+  const fkey = 'ru_exflag_' + (currentExam && currentExam.id) + '_' + (currentUser ? currentUser.id : '');
+  let flags = {}; try { flags = JSON.parse(sessionStorage.getItem(fkey) || '{}'); } catch { flags = {}; }
+  EX = { items, flags, fkey, cur: items[0].n, lock: 0, strip };
+  strip.innerHTML = items.map(o => `<button type="button" role="listitem" class="qnb" data-n="${o.n}" onclick="exGoQ(${o.n})" aria-label="Question ${o.n}"><span class="qnb-n">${o.n}</span><i class="bi bi-flag-fill qnb-f"></i><span class="qnb-s"></span></button>`).join('');
+  bar.classList.remove('hidden');
+  form.addEventListener('input', exUpd); form.addEventListener('change', exUpd);
+  form.addEventListener('focusin', e => { const c = e.target.closest && e.target.closest('[data-qn]'); if (c && EX) { EX.cur = +c.dataset.qn; exUpd(); } });
+  const root = document.getElementById('questionsSection');
+  const vis = new Set();
+  EX.io = new IntersectionObserver(es => {
+    es.forEach(e => { const n = +e.target.dataset.qn; e.isIntersecting ? vis.add(n) : vis.delete(n); });
+    if (!vis.size || Date.now() < EX.lock) return;
+    EX.cur = Math.min(...vis); exUpd();
+  }, { root, threshold: .2 });
+  items.forEach(o => EX.io.observe(o.el));
+  items.forEach(o => exPaintFlag(o.n));
+  exUpd();
+}
+function exHideNav() { const bar = document.getElementById('exNavBar'); if (bar) bar.classList.add('hidden'); if (EX && EX.io) EX.io.disconnect(); }
+function exUpd() {
+  if (!EX) return;
+  let ans = 0, fl = 0;
+  EX.strip.querySelectorAll('.qnb').forEach((b, i) => {
+    const o = EX.items[i], done = exAnswered(o.el), f = !!EX.flags[o.n], cur = o.n === EX.cur;
+    if (done) ans++; if (f) fl++;
+    b.classList.toggle('ans', done); b.classList.toggle('flg', f);
+    if (b.classList.contains('cur') !== cur) { b.classList.toggle('cur', cur); if (cur) exCenter(b); }
+  });
+  const st = document.getElementById('exNavStat');
+  if (st) st.innerHTML = `Answered <b>${ans}/${EX.items.length}</b>${fl ? ` · Flagged <b>${fl}</b>` : ''}`;
+  exPaintFlag(EX.cur, true);
+}
+function exCenter(b) {
+  const s = EX.strip; if (!s) return;
+  const target = b.offsetLeft - (s.clientWidth - b.offsetWidth) / 2;
+  s.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
+}
+function exNavScroll(dir) { if (EX) EX.strip.scrollBy({ left: dir * EX.strip.clientWidth * .7, behavior: 'smooth' }); }
+function exPaintFlag(n, curOnly) {
+  if (!EX) return;
+  const on = !!EX.flags[n];
+  if (!curOnly) document.querySelectorAll(`.exflag[data-n="${n}"]`).forEach(b => {
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    b.querySelector('i').className = 'bi bi-flag' + (on ? '-fill' : '');
+    b.querySelector('span').textContent = on ? 'Remove flag' : 'Flag question';
+  });
+  if (n === EX.cur) {
+    const c = document.getElementById('exFlagCur');
+    if (c) {
+      c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on));
+      c.querySelector('i').className = 'bi bi-flag' + (on ? '-fill' : '');
+      c.querySelector('span').textContent = on ? 'Remove flag' : 'Flag question';
+    }
+  }
+}
+function exToggleFlag(n) {
+  if (!EX) return;
+  n = n || EX.cur;
+  if (EX.flags[n]) delete EX.flags[n]; else EX.flags[n] = 1;
+  try { sessionStorage.setItem(EX.fkey, JSON.stringify(EX.flags)); } catch {}
+  exPaintFlag(n); exUpd();
+}
+function exGoQ(n) {
+  if (!EX) return;
+  const o = EX.items.find(x => x.n === n); if (!o) return;
+  // mobile: questions live in their own tab
+  const qs = document.getElementById('questionsSection');
+  if (qs && getComputedStyle(qs).display === 'none' && typeof switchMobileTab === 'function') switchMobileTab('questions');
+  EX.cur = n; EX.lock = Date.now() + 1000; exUpd();
+  setTimeout(() => {
+    o.el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    o.el.classList.remove('exflash'); void o.el.offsetWidth; o.el.classList.add('exflash');
+  }, 30);
+}

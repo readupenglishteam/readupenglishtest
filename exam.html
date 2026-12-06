@@ -126,6 +126,23 @@
 
   </main>
 
+  <!-- QUESTION NAVIGATION STRIP (bottom, left → right) -->
+  <footer id="exNavBar" class="ex-nav hidden" aria-label="Question navigation">
+    <div class="ex-nav-inner">
+      <div class="ex-nav-lead">
+        <span class="ex-nav-title"><i class="bi bi-grid-3x3-gap-fill"></i><span class="ex-hide-sm">Question navigation</span></span>
+        <span id="exNavStat" class="ex-nav-stat"></span>
+      </div>
+      <button type="button" class="ex-arrow" onclick="exNavScroll(-1)" aria-label="Scroll left"><i class="bi bi-chevron-left"></i></button>
+      <div id="exNavStrip" class="ex-nav-strip" role="list"></div>
+      <button type="button" class="ex-arrow" onclick="exNavScroll(1)" aria-label="Scroll right"><i class="bi bi-chevron-right"></i></button>
+      <div class="ex-nav-tail">
+        <button type="button" id="exFlagCur" class="ex-flagcur" onclick="exToggleFlag()" aria-pressed="false"><i class="bi bi-flag"></i><span>Flag question</span></button>
+        <div class="ex-legend ex-hide-md"><span><i class="lg lg-ans"></i>Answered</span><span><i class="lg lg-no"></i>Not yet</span><span><i class="bi bi-flag-fill" style="color:#cf1717"></i>Flagged</span></div>
+      </div>
+    </div>
+  </footer>
+
   <!-- RESULT MODAL -->
   <div id="resultModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
     <div class="bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl p-6 sm:p-8 w-full max-w-md shadow-2xl text-center space-y-5 sm:space-y-6">
