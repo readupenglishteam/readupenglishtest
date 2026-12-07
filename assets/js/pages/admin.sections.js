@@ -25,11 +25,14 @@ function secMake(kind, extra) {
 }
 
 /* ---------- Nạp / thu thập ---------- */
+function secSettingsSet(st) { secEl('secAntiAI').checked = st.anti_ai !== false; secEl('secAntiCopy').checked = !!st.anti_copy; secEl('secAntiPaste').checked = !!st.anti_paste; }
+function secSettingsGet() { return { anti_ai: secEl('secAntiAI').checked, anti_copy: secEl('secAntiCopy').checked, anti_paste: secEl('secAntiPaste').checked }; }
 function secLoad(exam) {
   secList = []; secCur = 0;
+  secSettingsSet(exam ? { anti_ai: true } : { anti_ai: true, anti_copy: true, anti_paste: true });
   if (exam) {
     const qs = secParse(exam.questions);
-    if (secIsSectioned(qs)) secList = JSON.parse(JSON.stringify(qs));
+    if (secIsSectioned(qs)) { secList = JSON.parse(JSON.stringify(qs)); if (secList[0] && secList[0].settings) secSettingsSet(secList[0].settings); }
     else secList = [secMake('reading', { title: 'Reading', content: exam.passage_html || '', blocks: qs })];
   }
   if (!secList.length) secList = [secMake('reading', { title: 'Reading' })];
@@ -125,6 +128,7 @@ function secCollect() {
   }
   if (!total) return { error: 'Đề thi chưa có câu hỏi nào.' };
   const out = JSON.parse(JSON.stringify(secList));
+  out.forEach((s, i) => { if (i) delete s.settings; }); out[0].settings = secSettingsGet();
   if (out.some(s => /^data:/.test(s.audio_url || ''))) return { error: 'Âm thanh đang được nhúng thẳng vào đề (quá nặng, gây lỗi "statement timeout"). Hãy tải lại file âm thanh (sẽ lên Storage) hoặc dán link.' };
   const size = JSON.stringify(out).length;
   if (size > 1500000) return { error: 'Dữ liệu đề quá nặng (' + (size / 1048576).toFixed(1) + 'MB), dễ gây lỗi "statement timeout". Thường do ảnh/âm thanh được dán nhúng thẳng trong nội dung. Hãy dùng ảnh/âm thanh dạng link.' };

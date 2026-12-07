@@ -393,6 +393,12 @@
             <p class="text-xs font-extrabold uppercase text-[#cf1717]"><i class="bi bi-layers-fill"></i> Các phần của đề thi</p>
             <span class="text-[10px] font-semibold text-gray-500"><i class="bi bi-info-circle-fill"></i> Dù có bao nhiêu phần/câu, điểm cả đề tự quy về thang 10 theo "Điểm" của từng câu.</span>
           </div>
+          <div class="p-3 rounded-xl bg-white dark:bg-zinc-900 border dark:border-zinc-700 space-y-2">
+            <p class="text-xs font-extrabold uppercase text-[#cf1717]"><i class="bi bi-shield-lock-fill"></i> Bảo mật phòng thi (áp dụng cho cả đề)</p>
+            <label class="flex items-start gap-2 text-xs cursor-pointer"><input type="checkbox" id="secAntiAI" class="mt-0.5 accent-[#cf1717]"><span><b>Chặn công cụ AI / tiện ích</b> (QuestionAI, Grammarly, ChatGPT...): tự gỡ phần tử lạ chèn vào trang, tắt gợi ý chính tả.</span></label>
+            <label class="flex items-start gap-2 text-xs cursor-pointer"><input type="checkbox" id="secAntiCopy" class="mt-0.5 accent-[#cf1717]"><span><b>Chặn sao chép</b>: không bôi đen/copy/cut nội dung đề, tắt chuột phải, F12, Ctrl+C/A/P/S/U, PrintScreen, ẩn nút In PDF khi đang làm bài.</span></label>
+            <label class="flex items-start gap-2 text-xs cursor-pointer"><input type="checkbox" id="secAntiPaste" class="mt-0.5 accent-[#cf1717]"><span><b>Chặn dán</b>: không cho Ctrl+V / dán / kéo-thả văn bản vào ô trả lời.</span></label>
+          </div>
           <div id="secTabs" class="flex flex-wrap gap-2"></div>
           <div class="flex flex-wrap gap-2 text-xs">
             <button type="button" onclick="secAdd('reading')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-book-half"></i> + Phần Reading (chia đôi)</button>

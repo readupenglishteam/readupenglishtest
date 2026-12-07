@@ -554,3 +554,8 @@ main.ex-single #questionsSection>div{max-width:52rem;margin-left:auto;margin-rig
   .ex-act{padding:.4rem .6rem}.ex-nav-tail .ex-flagcur{padding:.4rem .6rem}
 }
 .ex-prevbadge{position:fixed;top:.5rem;left:50%;transform:translateX(-50%);z-index:99998;padding:.3rem .8rem;border-radius:999px;background:#f59e0b;color:#111;font-size:.68rem;font-weight:800;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+
+/* Anti-copy mode */
+body.ex-nocopy{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.ex-nocopy :is(input[type=text],textarea){-webkit-user-select:text;user-select:text}
+@media print{body.ex-nocopy #exBody,body.ex-nocopy header{display:none!important}}

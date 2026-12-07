@@ -273,7 +273,9 @@
       if (savedProg) { exApplyProgress(savedProg); startTimer(Math.max(1, savedProg.left || 1) / 60); }
       else startTimer(exam.time_limit || 60);
       exInitProgress();
-      exGuardStart();
+      const set = exSettings();
+      if (set.anti_ai !== false) { exGuardStart(); exNoSpell(); }
+      exInitCopyGuard(set);
       exInitFsButton();
     }
 
@@ -612,7 +614,7 @@
 
     async function submitExam() {
       clearInterval(timerInterval);
-      exStopAll(); exDone = true; exClearProgress();
+      exStopAll(); exDone = true; exClearProgress(); exLockOff();
       const questions = currentExam.questions || [];
       const graded = gradeQuestions(questions, readAnswerFromDOM);
       const userAnswers = graded.answers;
@@ -1375,7 +1377,7 @@ function exPrepare(exam) {
     });
     const norm = normalizeQuestions(flat);
     norm.forEach(q => { if (secs[q._sec]) secs[q._sec].qs.push(q); });
-    EXS = { secs, cur: 0 };
+    EXS = { secs, cur: 0, settings: (raw[0] && raw[0].settings) || {} };
     exam.passage_html = secs.filter(s => s.kind === 'reading').map(s => s.content).join('<hr>');
     return norm;
   }
@@ -1491,7 +1493,7 @@ function exStopAll() {
 
 /* ---------- Xem lại sau khi nộp: hiện tất cả phần ---------- */
 function exEnterReview() {
-  exGuardStop();
+  exGuardStop(); exLockOff();
   document.querySelectorAll('audio').forEach(a => { if (!a.closest('#exAudioHost')) return; try { a.pause(); } catch (e) {} });
   const bar = $ex('exSecBar'); if (bar) bar.classList.add('hidden');
   const mt = $ex('exMobileTabs'); if (mt) mt.classList.remove('ex-hide');
@@ -1552,14 +1554,14 @@ async function exToggleFs() {
 /* ---------- Chặn tiện ích AI / công cụ chèn vào trang (giống test.html, KHÔNG phạt khi thoát toàn màn hình) ---------- */
 const EXG_KEEP_TAGS = new Set(['SCRIPT', 'STYLE', 'LINK', 'META', 'NOSCRIPT', 'TITLE', 'HEAD', 'BODY']);
 const EXG_EXT_RE = /grammarly|gramm_|languagetool|lt-toolbar|questionai|quillbot|wordtune|chatgpt|copilot|gemini|ai-assist/i;
-const EXG_OURS_RE = /^(ru|ruhl|rue|rup|ex|vocab|text|print|result|room|bi)/i;
+const EXG_OURS_RE = /^(ru-|ruhl|rue-|rup-|ex[A-Z]|ex-|vocabTooltip$|textSelectionMenu$|printArea$|resultModal$|roomLeaderboardModal$|toast$)/;
 const EXG_NAMES = [[/questionai|question-ai|qai/i, 'QuestionAI'], [/grammarly|gramm_/i, 'Grammarly'], [/languagetool|lt-/i, 'LanguageTool'], [/quillbot/i, 'QuillBot'], [/wordtune/i, 'Wordtune'], [/chatgpt|openai/i, 'ChatGPT'], [/gemini|bard/i, 'Google Gemini'], [/copilot/i, 'Copilot'], [/claude/i, 'Claude'], [/photomath|brainly|quizlet|chegg|socratic/i, 'a homework solver']];
 let exGObs = null, exGTimer = null, exGSeen = {}, exGBase = new WeakSet();
 const exCls = el => String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className || '');
-function exIsOurs(el) { return el.hasAttribute('data-ru-keep') || EXG_OURS_RE.test(el.id || '') || EXG_OURS_RE.test(exCls(el).trim().split(/\s+/)[0] || ''); }
-function exForeignTop(el) { return el && el.nodeType === 1 && !EXG_KEEP_TAGS.has(el.tagName) && !exGBase.has(el) && !exIsOurs(el); }
+function exIsOurs(el) { return ['HEADER', 'FOOTER', 'ASIDE', 'MAIN'].includes(el.tagName) || exCls(el).includes('-z-10') || el.hasAttribute('data-ru-keep') || EXG_OURS_RE.test(el.id || '') || EXG_OURS_RE.test(exCls(el).trim().split(/\s+/)[0] || ''); }
+function exForeignTop(el) { return el && el.nodeType === 1 && !EXG_KEEP_TAGS.has(el.tagName) && !exIsOurs(el); }
 function exForeignDeep(el) {
-  if (!el || el.nodeType !== 1 || EXG_KEEP_TAGS.has(el.tagName) || exGBase.has(el)) return false;
+  if (!el || el.nodeType !== 1 || EXG_KEEP_TAGS.has(el.tagName)) return false;
   if (el.closest('.qcontent,#passageContent,.ex-audio')) return false;
   return el.tagName.includes('-') || !!el.shadowRoot || el.tagName === 'IFRAME' || (EXG_EXT_RE.test((el.id || '') + ' ' + exCls(el)) && !exIsOurs(el));
 }
@@ -1575,7 +1577,6 @@ function exSweep() {
 }
 function exGuardStart() {
   exGuardStop();
-  exGBase = new WeakSet(); document.querySelectorAll('html > *, body > *').forEach(el => exGBase.add(el));
   exSweep();
   exGObs = new MutationObserver(exSweep); exGObs.observe(document.documentElement, { childList: true, subtree: true });
   exGTimer = setInterval(exSweep, 700);
@@ -1583,7 +1584,7 @@ function exGuardStart() {
 function exGuardStop() { if (exGObs) { exGObs.disconnect(); exGObs = null; } clearInterval(exGTimer); }
 function exToast(msg) {
   let t = $ex('exToast');
-  if (!t) { t = document.createElement('div'); t.id = 'exToast'; t.className = 'ex-toast'; document.body.appendChild(t); exGBase.add(t); }
+  if (!t) { t = document.createElement('div'); t.id = 'exToast'; t.className = 'ex-toast'; document.body.appendChild(t); }
   t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 4000);
 }
 
@@ -1656,4 +1657,46 @@ function exApplyZoom() {
   const z = EXZ / 100;
   ['questionsForm', 'exAudioHost', 'passageContent'].forEach(id => { const e = $ex(id); if (e) e.style.zoom = z; });
   const l = $ex('exZoomVal'); if (l) l.textContent = EXZ + '%';
+}
+
+
+/* =====================================================================
+   BẢO MẬT PHÒNG THI theo tuỳ chọn của admin: chặn AI / chặn sao chép / chặn dán (giống test.html)
+   ===================================================================== */
+const exSettings = () => (EXS && EXS.settings) || {};
+let exLocked = false;
+function exLockOff() { exLocked = false; document.body.classList.remove('ex-nocopy'); const p = document.querySelector('[onclick="triggerPDFPrint()"]'); if (p) p.style.display = ''; }
+// Tắt gợi ý chính tả/ngữ pháp để các tiện ích (Grammarly, LanguageTool...) không bám vào ô trả lời
+function exNoSpell() {
+  const set = () => document.querySelectorAll('#questionsForm textarea,#questionsForm input[type=text]').forEach(e => {
+    ['data-gramm', 'data-gramm_editor', 'data-enable-grammarly', 'data-lt-active', 'data-ms-editor'].forEach(a => e.setAttribute(a, 'false'));
+    e.setAttribute('spellcheck', 'false'); e.setAttribute('autocomplete', 'off'); e.setAttribute('autocorrect', 'off'); e.setAttribute('autocapitalize', 'off');
+  });
+  set(); setInterval(set, 3000);
+}
+function exInitCopyGuard(set) {
+  if (!set.anti_copy && !set.anti_paste) return;
+  exLocked = true;
+  const inField = e => { const t = e.target && e.target.nodeType === 1 ? e.target : e.target && e.target.parentElement; return !!(t && t.matches && t.matches('input[type=text],textarea,input[type=password],input[type=email]')); };
+  if (set.anti_copy) {
+    document.body.classList.add('ex-nocopy');
+    const p = document.querySelector('[onclick="triggerPDFPrint()"]'); if (p) p.style.display = 'none';
+    ['copy', 'cut', 'dragstart', 'selectstart'].forEach(ev => document.addEventListener(ev, e => { if (!exLocked) return; if (!inField(e) || ev === 'copy') e.preventDefault(); }));
+    document.addEventListener('contextmenu', e => { if (exLocked) e.preventDefault(); });
+    document.addEventListener('keydown', e => {
+      if (!exLocked) return;
+      const k = (e.key || '').toLowerCase();
+      if (e.key === 'F12' || e.key === 'PrintScreen' || ((e.ctrlKey || e.metaKey) && ['c', 'x', 'a', 'p', 's', 'u'].includes(k) && !(inField(e) && ['a', 'x'].includes(k))) || (e.ctrlKey && e.shiftKey && ['i', 'j', 'c'].includes(k))) {
+        e.preventDefault(); if (e.key === 'PrintScreen' && navigator.clipboard) navigator.clipboard.writeText('').catch(() => {});
+      }
+    });
+  }
+  if (set.anti_paste) {
+    ['paste', 'drop'].forEach(ev => document.addEventListener(ev, e => { if (exLocked) { e.preventDefault(); exToast('Pasting is disabled in this exam.'); } }, true));
+    document.addEventListener('beforeinput', e => { if (exLocked && /insertFromPaste|insertFromDrop|insertFromYank/.test(e.inputType || '')) e.preventDefault(); }, true);
+    document.addEventListener('keydown', e => {
+      if (!exLocked) return;
+      if (((e.ctrlKey || e.metaKey) && (e.key || '').toLowerCase() === 'v') || (e.shiftKey && e.key === 'Insert')) { e.preventDefault(); exToast('Pasting is disabled in this exam.'); }
+    }, true);
+  }
 }
