@@ -607,3 +607,19 @@ body.ex-nocopy :is(input[type=text],textarea){-webkit-user-select:text;user-sele
   .ex-legend{display:none}
   .ex-toast{bottom:6.5rem}
 }
+
+/* ===== Result celebration ===== */
+@keyframes exBounceIn{0%{transform:scale(0) rotate(-25deg);opacity:0}45%{transform:scale(1.35) rotate(10deg);opacity:1}62%{transform:scale(.88) rotate(-6deg)}78%{transform:scale(1.12) rotate(3deg)}90%{transform:scale(.97)}100%{transform:scale(1) rotate(0)}}
+@keyframes exRing{0%{box-shadow:0 0 0 0 rgba(207,23,23,.45)}100%{box-shadow:0 0 0 26px rgba(207,23,23,0)}}
+@keyframes exHop{0%,100%{transform:translateY(0)}40%{transform:translateY(-9px)}60%{transform:translateY(0)}78%{transform:translateY(-4px)}}
+.ex-resicon.ex-bounce{animation:exBounceIn .85s cubic-bezier(.2,.9,.3,1) both,exRing 1.1s .55s ease-out 2,exHop 1.6s 1.5s ease-in-out 2}
+@keyframes exRise{0%{transform:translateY(28px) scale(.94);opacity:0}100%{transform:none;opacity:1}}
+#exResCard.ex-rise{animation:exRise .45s cubic-bezier(.2,.9,.3,1) both}
+#finalScore{display:inline-block;font-variant-numeric:tabular-nums;min-width:6ch}
+#finalScore.ex-rolling{filter:blur(.4px);opacity:.85;transform:translateY(-1px)}
+@keyframes exLand{0%{transform:scale(1.5)}55%{transform:scale(.92)}100%{transform:scale(1)}}
+#finalScore.ex-landed{animation:exLand .6s cubic-bezier(.2,.9,.3,1)}
+@keyframes exFade{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+.ex-fadein{animation:exFade .5s ease-out both}
+.ex-confetti{position:absolute;z-index:5;border-radius:2px;pointer-events:none;animation:exConf 1.9s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes exConf{0%{transform:translate(0,0) rotate(0);opacity:1}70%{opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 190px)) rotate(var(--r));opacity:0}}

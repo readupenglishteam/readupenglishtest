@@ -298,7 +298,7 @@
       disableSubmitBtn();
 
       const resultModal = document.getElementById('resultModal');
-      if (resultModal) resultModal.classList.remove('hidden');
+      if (resultModal) { resultModal.classList.remove('hidden'); exPlayResult(); }
     }
 
     // [FIX] Xem lại bài đã nộp theo id lượt làm bài (exam_results.id) - dùng cho nút "Xem đáp án" ở Lịch sử & kết quả thi
@@ -665,7 +665,7 @@
       if (timeElem) timeElem.innerText = Math.floor(timeSpentSeconds / 60) + 'm ' + (timeSpentSeconds % 60) + 's';
       
       const resultModal = document.getElementById('resultModal');
-      if (resultModal) resultModal.classList.remove('hidden');
+      if (resultModal) { resultModal.classList.remove('hidden'); exPlayResult(); }
       disableSubmitBtn();
     }
 
@@ -1698,5 +1698,47 @@ function exInitCopyGuard(set) {
       if (!exLocked) return;
       if (((e.ctrlKey || e.metaKey) && (e.key || '').toLowerCase() === 'v') || (e.shiftKey && e.key === 'Insert')) { e.preventDefault(); exToast('Pasting is disabled in this exam.'); }
     }, true);
+  }
+}
+
+
+/* =====================================================================
+   HIỆU ỨNG KẾT QUẢ: icon nhảy + pháo giấy, điểm chạy số như quay số rồi dừng lại ở điểm thật
+   ===================================================================== */
+function exPlayResult() {
+  const scoreEl = $ex('finalScore'), icon = $ex('exResIcon'), card = $ex('exResCard'); if (!scoreEl || !icon || !card) return;
+  const text = scoreEl.innerText, m = text.match(/-?\d+(\.\d+)?/), target = m ? parseFloat(m[0]) : 0, suffix = text.replace(m ? m[0] : '', '');
+  const decimals = m && m[1] ? m[1].length - 1 : 0;
+  const tier = target >= 8 ? 'top' : target >= 5 ? 'ok' : 'low';
+  const iconName = tier === 'top' ? 'bi-trophy-fill' : tier === 'ok' ? 'bi-emoji-smile-fill' : 'bi-emoji-neutral-fill';
+  icon.innerHTML = `<i class="bi ${iconName}"></i>`;
+  const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  card.querySelectorAll('.ex-confetti').forEach(n => n.remove());
+  if (still) { scoreEl.innerText = text; return; }
+  // icon: nhảy vào + vòng sóng
+  icon.classList.remove('ex-bounce'); void icon.offsetWidth; icon.classList.add('ex-bounce');
+  card.classList.remove('ex-rise'); void card.offsetWidth; card.classList.add('ex-rise');
+  // điểm: quay số
+  const total = 2300, t0 = performance.now(); let last = 0, gap = 50;
+  scoreEl.classList.add('ex-rolling');
+  const rnd = () => (Math.random() * 10).toFixed(decimals);
+  const tick = now => {
+    const el = now - t0;
+    if (el >= total) { scoreEl.innerText = text; scoreEl.classList.remove('ex-rolling'); scoreEl.classList.add('ex-landed'); setTimeout(() => scoreEl.classList.remove('ex-landed'), 700); if (tier !== 'low') exConfetti(card, tier === 'top' ? 56 : 30); return; }
+    gap = 45 + 190 * Math.pow(el / total, 3);           // càng về cuối càng chậm
+    if (now - last >= gap) { last = now; scoreEl.innerText = rnd() + suffix; }
+    requestAnimationFrame(tick);
+  };
+  scoreEl.innerText = rnd() + suffix; requestAnimationFrame(tick);
+  // thời gian & điểm từng phần hiện dần
+  card.querySelectorAll('#finalTime,#finalSections').forEach((n, i) => { n.classList.remove('ex-fadein'); void n.offsetWidth; n.style.animationDelay = (1.9 + i * .25) + 's'; n.classList.add('ex-fadein'); });
+}
+function exConfetti(card, n) {
+  const colors = ['#cf1717', '#f59e0b', '#16a34a', '#2563eb', '#a855f7', '#ec4899'];
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('i'); c.className = 'ex-confetti';
+    const ang = Math.random() * Math.PI * 2, dist = 90 + Math.random() * 170;
+    c.style.cssText = `left:50%;top:22%;background:${colors[i % colors.length]};--dx:${Math.cos(ang) * dist}px;--dy:${Math.sin(ang) * dist - 40}px;--r:${Math.random() * 720 - 360}deg;animation-delay:${Math.random() * .15}s;width:${5 + Math.random() * 6}px;height:${8 + Math.random() * 8}px`;
+    card.appendChild(c); setTimeout(() => c.remove(), 2200);
   }
 }
