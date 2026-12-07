@@ -559,3 +559,51 @@ main.ex-single #questionsSection>div{max-width:52rem;margin-left:auto;margin-rig
 body.ex-nocopy{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body.ex-nocopy :is(input[type=text],textarea){-webkit-user-select:text;user-select:text}
 @media print{body.ex-nocopy #exBody,body.ex-nocopy header{display:none!important}}
+
+/* =====================================================================
+   MOBILE OPTIMISATION (phone / small tablet)
+   ===================================================================== */
+.ex-sm{display:none}
+@media(max-width:900px){.ex-act span{display:inline}.ex-act .ex-lg{display:none}.ex-act .ex-sm{display:inline}}
+@media(max-width:1023px){
+  /* more room for the actual questions */
+  #exBody>main{padding:.4rem!important;gap:.4rem}
+  #questionsSection,#readingSection{padding:0 .7rem .8rem!important;border-radius:14px}
+  #readingSection{padding-top:.7rem!important}
+  /* section title bar is redundant with the section chips on phones, and it overlapped scrolled content */
+  #questionsSection>div>div.sticky{display:none}
+  #questionsSection>div{padding-top:.7rem}
+  .ex-audio{top:0;padding:.55rem .7rem;border-radius:.8rem;margin-bottom:.5rem}
+  .ex-aplay{width:2.4rem;height:2.4rem;font-size:1.2rem}
+  /* bigger, comfortable text; 16px inputs stop iOS from zooming the page on focus */
+  #questionsForm .qhead,#questionsForm .qhead.font-bold{font-size:16px!important}
+  #questionsForm label{font-size:15.5px}
+  #questionsForm :is(textarea,input.fill-auto,input[type=text]){font-size:16px}
+  #questionsForm input.fill-auto{min-width:6.5rem;max-width:100%;padding:.25rem .5rem}
+  #questionsForm input[type=radio],#questionsForm input[type=checkbox]{width:1.15rem;height:1.15rem;flex:0 0 auto}
+  #questionsForm label{padding:.7rem .75rem}
+  #questionsForm>div{padding:.8rem!important}
+  #passageContent{font-size:16px;line-height:1.7}
+  /* tables stay visible, scroll sideways instead of being clipped */
+  :is(#questionsForm,#passageContent) table{display:block;width:max-content;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;font-size:14.5px;margin:.5em 0}
+  :is(#questionsForm,#passageContent) :is(td,th){padding:6px 8px;min-width:3.2rem;white-space:normal}
+  .ex-q{scroll-margin-top:.5rem}
+}
+@media(max-width:640px){
+  /* compact bottom bar: numbers strip on top row, 4 action buttons on the second row */
+  .ex-nav-inner{display:grid!important;grid-template-columns:auto 1fr;grid-template-areas:"lead strip" "tail tail";gap:.3rem .45rem;padding:.35rem .5rem .4rem!important;padding-right:5.1rem!important;align-items:center}
+  .ex-nav-lead{grid-area:lead}
+  .ex-nav-title{display:none}
+  .ex-nav-stat{font-size:.62rem;line-height:1.15;white-space:normal;max-width:4.2rem}
+  .ex-arrow{display:none}
+  .ex-nav-strip{grid-area:strip;padding:.15rem .1rem;gap:.3rem}
+  .ex-nav-strip .qnb{flex:0 0 2.15rem;width:2.15rem}
+  .qnb{height:2.2rem;font-size:.78rem}
+  .ex-sep{font-size:.58rem;padding:.15rem .45rem;max-width:6.5rem}
+  .ex-nav-tail{grid-area:tail;display:grid!important;grid-template-columns:repeat(4,1fr);gap:.3rem!important;width:auto}
+  .ex-nav-tail>button{justify-content:center;padding:.42rem .15rem!important;font-size:.64rem;gap:.25rem}
+  .ex-flagcur span{display:none!important}
+  .ex-flagcur{border-radius:999px}
+  .ex-legend{display:none}
+  .ex-toast{bottom:6.5rem}
+}
