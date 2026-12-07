@@ -1411,7 +1411,7 @@ function exShowSection(i, opts) {
     const t = $ex('exPassageTitleText'); if (t) t.textContent = s.title || 'Reading Passage';
     const rs = $ex('readingSection'); if (rs) rs.scrollTop = 0;
   }
-  document.querySelectorAll('#exAudioHost .ex-audio').forEach(a => a.classList.toggle('hidden', +a.dataset.sec !== i));
+  document.querySelectorAll('#exAudioHost .ex-audio').forEach(a => { const mine = +a.dataset.sec === i; a.classList.toggle('hidden', !mine); if (!mine) a.querySelectorAll('audio').forEach(x => { try { x.pause(); } catch (e) {} }); });
   const ct = $ex('questionCountTag'); if (ct) ct.innerText = s.qs.filter(q => !isTextBlock(q)).length + ' questions';
   const qh = document.querySelector('#questionsSection h2'); if (qh) qh.lastChild.textContent = (EXS.secs.length > 1 ? s.title || exKindLabel(s.kind) : 'Questions');
   document.querySelectorAll('.ex-secbtn').forEach(b => b.classList.toggle('active', +b.dataset.sec === i));
@@ -1463,8 +1463,8 @@ function exAudioWire(i) {
   a.addEventListener('play', () => exAudioUI(i)); a.addEventListener('pause', () => exAudioUI(i));
   a.addEventListener('error', () => { const l = $ex('exALeft_' + i); if (l) l.textContent = 'Cannot load audio'; });
   // chặn tua: nếu bị tua (phím media...) thì đưa về vị trí cũ
-  let lastT = 0;
-  a.addEventListener('timeupdate', () => { if (Math.abs(a.currentTime - lastT) > 1.5 && !a.paused) a.currentTime = lastT; else lastT = a.currentTime; });
+  a._lt = 0;
+  a.addEventListener('timeupdate', () => { if (Math.abs(a.currentTime - a._lt) > 1.5 && !a.paused) a.currentTime = a._lt; else a._lt = a.currentTime; });
   exAudioUI(i);
 }
 function exAudioUI(i) {
@@ -1482,7 +1482,7 @@ function exAudioToggle(i) {
   if (st.started && !a.ended && a.currentTime > 0) { a.play().catch(() => {}); return; }
   if (st.used >= s.max_plays) return exToast('You have used all plays of this recording.');
   st.used++; st.started = true; try { localStorage.setItem(exPlayKey(i), st.used); } catch (e) {}
-  a.currentTime = 0; a.play().catch(() => { st.used--; st.started = false; try { localStorage.setItem(exPlayKey(i), st.used); } catch (e) {} exToast('Cannot play audio — please try again.'); exAudioUI(i); });
+  a._lt = 0; a.currentTime = 0; a.play().catch(() => { st.used--; st.started = false; try { localStorage.setItem(exPlayKey(i), st.used); } catch (e) {} exToast('Cannot play audio — please try again.'); exAudioUI(i); });
 }
 function exStopAll() {
   document.querySelectorAll('audio').forEach(a => { try { a.pause(); } catch (e) {} });
@@ -1613,7 +1613,7 @@ function exLoadProgress() {
   if (IS_PREVIEW || !currentExam || !currentUser) return null;
   try { const p = JSON.parse(localStorage.getItem(exPKey()) || 'null'); return p && p.ans ? p : null; } catch (e) { return null; }
 }
-function exClearProgress() { try { localStorage.removeItem(exPKey()); } catch (e) {} }
+function exClearProgress() { try { localStorage.removeItem(exPKey()); Object.keys(localStorage).filter(k => k.startsWith('ru_explays_' + currentExam.id + '_')).forEach(k => localStorage.removeItem(k)); } catch (e) {} }
 function exApplyProgress(p) {
   (currentExam.questions || []).forEach((q, i) => {
     if (isTextBlock(q)) return;

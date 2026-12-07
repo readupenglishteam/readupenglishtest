@@ -89,15 +89,24 @@ function secSetPlays(v) { secList[secCur].max_plays = parseInt(v) || 0; }
 function secSetNote(v) { secList[secCur].note = v; }
 function secPreviewAudio() {
   const a = secEl('secAudioPrev'), st = secEl('secAudioStatus'), url = secList[secCur].audio_url;
-  if (url) { a.src = url; a.classList.remove('hidden'); st.innerHTML = /^data:/.test(url) ? '<i class="bi bi-check-circle-fill text-green-600"></i> Đã tải file âm thanh lên đề.' : '<i class="bi bi-link-45deg"></i> Đang dùng link âm thanh.'; }
+  if (url) { a.src = url; a.classList.remove('hidden'); st.innerHTML = /^data:/.test(url) ? '<i class="bi bi-check-circle-fill text-green-600"></i> Đã có file âm thanh.' : '<i class="bi bi-link-45deg"></i> Đang dùng link âm thanh.'; }
   else { a.removeAttribute('src'); a.classList.add('hidden'); st.innerHTML = '<i class="bi bi-exclamation-triangle-fill text-amber-500"></i> Chưa có âm thanh.'; }
 }
-function secUploadAudio(input) {
+async function secUploadAudio(input) {
   const file = input.files[0]; input.value = ''; if (!file) return;
-  if (file.size > 8 * 1024 * 1024) return alert('File âm thanh quá 8MB. Hãy nén nhỏ hơn, hoặc dán link file âm thanh vào ô bên cạnh.');
-  const r = new FileReader();
-  r.onload = () => { secList[secCur].audio_url = r.result; secEl('secAudioUrl').value = ''; secPreviewAudio(); };
-  r.readAsDataURL(file);
+  const st = secEl('secAudioStatus');
+  if (file.size > 50 * 1024 * 1024) return alert('File âm thanh quá 50MB. Hãy nén nhỏ hơn.');
+  st.innerHTML = '<i class="bi bi-hourglass-split"></i> Đang tải âm thanh lên Supabase Storage...';
+  const ext = (file.name.split('.').pop() || 'mp3').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const path = Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+  try {
+    const { error } = await sbClient.storage.from('exam-audio').upload(path, file, { contentType: file.type || 'audio/mpeg', cacheControl: '31536000' });
+    if (error) throw error;
+    const { data } = sbClient.storage.from('exam-audio').getPublicUrl(path);
+    secList[secCur].audio_url = data.publicUrl; secEl('secAudioUrl').value = data.publicUrl; secPreviewAudio();
+  } catch (e) {
+    st.innerHTML = '<i class="bi bi-x-circle-fill text-red-500"></i> Tải lên thất bại: ' + secEsc(e.message || e) + '. Hãy chạy file exam_audio_storage.sql trên Supabase (tạo bucket "exam-audio") hoặc dán link âm thanh vào ô bên cạnh.';
+  }
 }
 
 /* ---------- Thu thập để lưu ---------- */
@@ -115,7 +124,11 @@ function secCollect() {
     }
   }
   if (!total) return { error: 'Đề thi chưa có câu hỏi nào.' };
-  return { sections: JSON.parse(JSON.stringify(secList)) };
+  const out = JSON.parse(JSON.stringify(secList));
+  if (out.some(s => /^data:/.test(s.audio_url || ''))) return { error: 'Âm thanh đang được nhúng thẳng vào đề (quá nặng, gây lỗi "statement timeout"). Hãy tải lại file âm thanh (sẽ lên Storage) hoặc dán link.' };
+  const size = JSON.stringify(out).length;
+  if (size > 1500000) return { error: 'Dữ liệu đề quá nặng (' + (size / 1048576).toFixed(1) + 'MB), dễ gây lỗi "statement timeout". Thường do ảnh/âm thanh được dán nhúng thẳng trong nội dung. Hãy dùng ảnh/âm thanh dạng link.' };
+  return { sections: out };
 }
 
 /* ---------- Xem thử (dùng khung xem thử có sẵn) ---------- */
