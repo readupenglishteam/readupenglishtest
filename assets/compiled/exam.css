@@ -511,3 +511,46 @@ main.ex-single #questionsSection>div{max-width:52rem;margin-left:auto;margin-rig
 .ex-sep{flex:0 0 auto;align-self:center;display:inline-flex;align-items:center;gap:.3rem;padding:.2rem .55rem;margin:0 .15rem 0 .4rem;border-radius:999px;background:#cf1717;color:#fff;font-size:.62rem;font-weight:800;white-space:nowrap;max-width:9rem;overflow:hidden;text-overflow:ellipsis}
 .ex-toast{position:fixed;left:50%;bottom:5.5rem;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:99999;max-width:90vw;padding:.65rem 1rem;border-radius:.9rem;background:#18181b;color:#fff;font-size:.78rem;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:.25s}
 .ex-toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ===== Typography fix: keep authored bold / light / colour; readable sizes; tables fit ===== */
+#questionsForm .qhead,#questionsForm .qhead.font-bold{font-weight:500;font-size:15px!important}
+#questionsForm .qhead .qcontent{font-weight:600}
+#questionsForm .qhead .qcontent:has(input.fill-auto){font-weight:500}
+#questionsForm .qhead .qnum{font-size:.85em}
+:is(#questionsForm,#passageContent,#exAudioHost) :is(b,strong){font-weight:800}
+#questionsForm label,#questionsForm textarea,#questionsForm input.fill-auto{font-size:14.5px}
+#questionsForm .text-xs{font-size:13.5px}
+#questionsForm .leading-relaxed{font-size:14.5px;line-height:1.7}
+#passageContent{font-size:15px;line-height:1.75}
+:is(#questionsForm,#passageContent) table{display:block;max-width:100%;width:max-content;min-width:50%;overflow-x:auto;border-collapse:collapse;font-size:1em;margin:.6em 0}
+:is(#questionsForm,#passageContent) :is(td,th){border:1px solid #d3dae4;padding:7px 10px;vertical-align:top;font-size:inherit!important}
+:is(#questionsForm,#passageContent) th{background:#f3f5fa;font-weight:800}
+.dark :is(#questionsForm,#passageContent) th{background:#2f3742;color:#f3f4f6}
+.dark :is(#questionsForm,#passageContent) td{color:inherit;border-color:#52525b}
+.dark :is(#questionsForm,#passageContent) blockquote{color:#d1d5db}
+:is(#questionsForm,#passageContent) img{max-width:100%;height:auto}
+/* Zoom + header tools */
+.ex-zoom{display:inline-flex;align-items:center;border:1px solid rgba(156,163,175,.4);border-radius:.75rem;overflow:hidden;background:rgba(243,244,246,.8);flex:0 0 auto}
+.dark .ex-zoom{background:rgba(39,39,42,.8);border-color:#3f3f46}
+.ex-zoom button{padding:.45rem .55rem;font-size:.72rem;font-weight:800;color:#4b5563;cursor:pointer;min-width:1.8rem}
+.dark .ex-zoom button{color:#d4d4d8}
+.ex-zoom button:hover{color:#cf1717}
+.ex-zoom #exZoomVal{min-width:2.9rem;font-size:.68rem}
+@media(max-width:640px){.ex-zoom button{padding:.4rem .4rem;min-width:1.5rem}.ex-zoom #exZoomVal{display:none}}
+/* Bottom bar: leave room for the floating translate button, action buttons */
+.ex-nav-inner{padding-right:5.8rem;flex-wrap:nowrap}
+.ex-nav-tail{flex-direction:row!important;align-items:center!important;gap:.4rem!important}
+.ex-act{display:inline-flex;align-items:center;gap:.35rem;padding:.4rem .75rem;border-radius:999px;border:1px solid #d1d5db;background:#fff;color:#374151;font-size:.7rem;font-weight:800;cursor:pointer;white-space:nowrap;transition:.15s}
+.ex-act:hover{border-color:#cf1717;color:#cf1717}
+.ex-act.primary{background:#cf1717;border-color:#cf1717;color:#fff}.ex-act.primary:hover{background:#b01212;color:#fff}
+.ex-act.danger:hover{background:#fef2f2}
+.ex-act.ok{background:#16a34a;border-color:#16a34a;color:#fff}
+.dark .ex-act{background:#27272a;border-color:#52525b;color:#e4e4e7}.dark .ex-act.primary{background:#cf1717;border-color:#cf1717;color:#fff}
+@media(max-width:900px){.ex-act span{display:none}.ex-act{padding:.5rem .6rem}}
+@media(max-width:640px){
+  .ex-nav-inner{flex-wrap:wrap;padding-right:5.2rem}
+  .ex-nav-tail{order:3;width:100%;justify-content:flex-start}
+  .ex-flagcur span,.ex-act span{display:inline}
+  .ex-act{padding:.4rem .6rem}.ex-nav-tail .ex-flagcur{padding:.4rem .6rem}
+}
+.ex-prevbadge{position:fixed;top:.5rem;left:50%;transform:translateX(-50%);z-index:99998;padding:.3rem .8rem;border-radius:999px;background:#f59e0b;color:#111;font-size:.68rem;font-weight:800;box-shadow:0 4px 12px rgba(0,0,0,.2)}

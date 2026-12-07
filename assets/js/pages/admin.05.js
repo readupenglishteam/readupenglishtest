@@ -242,14 +242,14 @@
       token: generatedToken
     };
 
-    if (id) {
-      await sbClient.from('exams').update(examData).eq('id', id);
-    } else {
-      await sbClient.from('exams').insert([examData]);
-    }
+    const res = id
+      ? await sbClient.from('exams').update(examData).eq('id', id).select('id')
+      : await sbClient.from('exams').insert([examData]).select('id');
+    if (res.error) { alert('Lưu bài thi THẤT BẠI: ' + res.error.message); return; }
+    if (!res.data || !res.data.length) { alert('Lưu bài thi THẤT BẠI: Supabase không cập nhật dòng nào (thường do thiếu quyền UPDATE/RLS cho bảng exams). Dữ liệu cũ vẫn được giữ nguyên.'); return; }
 
     closeExamModal();
-    loadAdminExams();
+    await loadAdminExams();
   } catch (err) { 
     alert("Dữ liệu JSON không hợp lệ! Vui lòng kiểm tra lại cú pháp ở ô Câu hỏi hoặc Từ vựng."); 
   }

@@ -132,13 +132,11 @@ function secToPreview(sections) {
   });
   return out;
 }
+// "Xem thử" trong danh sách: mở đúng phòng thi thật (không lưu kết quả)
 function previewExam(token) {
-  const ex = allExams.find(e => e.token === token);
-  if (!ex) return alert('Không tìm thấy bài thi này.');
-  const qs = secParse(ex.questions);
-  if (secIsSectioned(qs)) return RUPreview.open({ title: ex.title, description: ex.notes, passage_html: '', questions: secToPreview(qs), time_limit: ex.time_limit, is_test: true });
-  RUPreview.open({ title: ex.title, description: ex.notes, passage_html: ex.passage_html, questions: qs, time_limit: ex.time_limit, is_test: true });
+  window.open('exam.html?token=' + encodeURIComponent(token) + '&preview=1', '_blank');
 }
+// Bản nháp đang soạn: vẫn dùng khung xem thử nhanh
 function previewDraftExam() {
   const r = secCollectLoose(); if (r.error) return alert(r.error);
   RUPreview.open({ title: document.getElementById('examTitle').value || 'Bài thi mới', description: document.getElementById('examNotes').value,

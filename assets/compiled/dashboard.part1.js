@@ -1,3 +1,4 @@
+function exHasProg(id){try{const p='ru_exprog_'+id+'_';for(let i=0;i<localStorage.length;i++){if(localStorage.key(i).startsWith(p))return true;}}catch(e){}return false;}
 /* Source: assets/js/pages/dashboard.04.js */
 
         (function () {
@@ -462,7 +463,7 @@
           </div>
 
           <button onclick="window.location.href='exam.html?token=${exam.token}'" class="px-3 sm:px-4 py-2 bg-[#cf1717] hover:bg-red-700 text-white font-bold text-xs rounded-lg shadow transition whitespace-nowrap">
-            Vào làm bài <i class="bi bi-arrow-right"></i>
+            ${exHasProg(exam.id) ? 'Làm tiếp' : 'Vào làm bài'} <i class="bi bi-arrow-right"></i>
           </button>
         </div>
       </div>
@@ -2153,7 +2154,7 @@ async function handleAISearch() {
               ${exam.topic || 'General'}
             </span>
             <span class="text-xs font-bold text-[#cf1717] dark:text-red-400 group-hover:translate-x-1 transition-transform">
-              Vào làm bài <i class="bi bi-arrow-right"></i>
+              ${exHasProg(exam.id) ? 'Làm tiếp' : 'Vào làm bài'} <i class="bi bi-arrow-right"></i>
             </span>
           </div>
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ReadUp English - Reading Exam Room</title>
+  <title>ReadUp English - Exam Room</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -65,6 +65,12 @@
       </div>
 
       <div class="flex items-center gap-2">
+        <div class="ex-zoom" title="Text size">
+          <button type="button" onclick="exZoom(-1)" aria-label="Smaller text"><i class="bi bi-dash-lg"></i></button>
+          <button type="button" onclick="exZoom(0)" id="exZoomVal" aria-label="Reset text size">100%</button>
+          <button type="button" onclick="exZoom(1)" aria-label="Larger text"><i class="bi bi-plus-lg"></i></button>
+        </div>
+
         <button id="exFsBtn" type="button" onclick="exToggleFs()" class="hidden px-3 py-2 bg-gray-100/80 dark:bg-zinc-800/80 hover:bg-gray-200 dark:hover:bg-zinc-700 text-gray-700 dark:text-gray-200 font-bold text-xs rounded-xl border border-gray-200/50 dark:border-zinc-700/50 transition items-center gap-1.5 flex-shrink-0" title="Full screen">
           <i id="exFsIcon" class="bi bi-arrows-fullscreen"></i>
           <span id="exFsText" class="hidden md:inline">Full screen</span>
@@ -106,10 +112,10 @@
   <div id="exBody" class="flex-1 min-h-0 flex flex-col lg:flex-row">
   <!-- SECTION SIDEBAR (Reading / Listening / ...) : left on desktop, top strip on mobile -->
   <aside id="exSecBar" class="ex-secbar hidden" aria-label="Exam sections"></aside>
-  <main class="flex-1 min-h-0 min-w-0 max-w-7xl w-full mx-auto p-2 sm:p-4 grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 overflow-hidden">
+  <main class="ex-single flex-1 min-h-0 min-w-0 max-w-7xl w-full mx-auto p-2 sm:p-4 grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 overflow-hidden">
     
     <!-- PASSAGE -->
-    <section id="readingSection" class="bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl p-4 sm:p-6 h-full overflow-y-auto shadow-sm space-y-4">
+    <section id="readingSection" class="lg:block bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl p-4 sm:p-6 h-full overflow-y-auto shadow-sm space-y-4">
       <div class="flex items-center justify-between border-b dark:border-zinc-800 pb-3 sticky top-0 bg-white dark:bg-zinc-900 z-10">
         <h2 class="font-extrabold text-base sm:text-lg text-gray-900 dark:text-white flex items-center gap-2"><i id="exPassageIcon" class="bi bi-book-half text-[#cf1717]"></i><span id="exPassageTitleText">Reading Passage</span></h2>
         <span id="examTopicTag" class="text-xs font-bold px-2.5 py-1 bg-red-50 dark:bg-red-950 text-[#cf1717] rounded-full">General</span>
@@ -128,7 +134,7 @@
         </div>
         <div id="exAudioHost" class="space-y-3"></div>
         <form id="questionsForm" class="space-y-6">
-          <p class="text-gray-400 text-sm"><i class="bi bi-hourglass-split mr-1"></i>Loading questions...</p>
+          <p class="text-gray-400 text-sm"><i class="bi bi-hourglass-split mr-1"></i>Loading exam...</p>
         </form>
       </div>
     </section>
@@ -148,7 +154,9 @@
       <button type="button" class="ex-arrow" onclick="exNavScroll(1)" aria-label="Scroll right"><i class="bi bi-chevron-right"></i></button>
       <div class="ex-nav-tail">
         <button type="button" id="exFlagCur" class="ex-flagcur" onclick="exToggleFlag()" aria-pressed="false"><i class="bi bi-flag"></i><span>Flag question</span></button>
-        <div class="ex-legend ex-hide-md"><span><i class="lg lg-ans"></i>Answered</span><span><i class="lg lg-no"></i>Not yet</span><span><i class="bi bi-flag-fill" style="color:#cf1717"></i>Flagged</span></div>
+        <button type="button" class="ex-act" id="exSaveBtn" onclick="exSaveProgress(true)"><i class="bi bi-cloud-arrow-up-fill"></i><span>Save progress</span></button>
+        <button type="button" class="ex-act danger" onclick="exResetExam()"><i class="bi bi-arrow-counterclockwise"></i><span>Reset</span></button>
+        <button type="button" class="ex-act primary" onclick="confirmSubmitExam()"><i class="bi bi-send-check-fill"></i><span>Submit</span></button>
       </div>
     </div>
   </footer>

@@ -250,6 +250,8 @@
       currentExam = exam;
       renderExamData();
       exInitSections();
+      exApplyZoom();
+      if (IS_PREVIEW) exPreviewBadge();
 
       // [BỔ SUNG] Nếu đây là phòng đã nộp bài rồi -> Hiển thị luôn Đáp Án & Giải Thích từ dữ liệu đã lưu, KHÔNG bắt làm lại / KHÔNG chạy lại giờ đếm ngược
       const roomCode = urlParams.get('room_code');
@@ -267,7 +269,10 @@
         if (alreadyReviewed) return;
       }
 
-      startTimer(exam.time_limit || 60);
+      const savedProg = exLoadProgress();
+      if (savedProg) { exApplyProgress(savedProg); startTimer(Math.max(1, savedProg.left || 1) / 60); }
+      else startTimer(exam.time_limit || 60);
+      exInitProgress();
       exGuardStart();
       exInitFsButton();
     }
@@ -607,7 +612,7 @@
 
     async function submitExam() {
       clearInterval(timerInterval);
-      exStopAll();
+      exStopAll(); exDone = true; exClearProgress();
       const questions = currentExam.questions || [];
       const graded = gradeQuestions(questions, readAnswerFromDOM);
       const userAnswers = graded.answers;
@@ -626,7 +631,7 @@
         room_code: submitRoomCode // [BỔ SUNG] Liên kết chính xác lượt nộp bài này với đúng phòng đấu
       };
 
-      const { data, error } = await sbClient.from('exam_results').insert([payload]);
+      const { data, error } = IS_PREVIEW ? { data: null, error: null } : await sbClient.from('exam_results').insert([payload]);
 
       if (error) {
         alert("Error saving result: " + error.message);
@@ -634,7 +639,7 @@
       }
       const urlParams = new URLSearchParams(window.location.search);
       const roomCode = urlParams.get('room_code');
-      if (roomCode && currentUser) {
+      if (roomCode && currentUser && !IS_PREVIEW) {
         localStorage.setItem('last_active_room', roomCode);
         await sbClient
           .from('room_participants')
@@ -647,7 +652,7 @@
           .eq('user_id', currentUser.id);
       }
 
-      await rewardXPAndStreak(20);
+      if (!IS_PREVIEW) await rewardXPAndStreak(20);
       renderResultMode(questions);
       exFillSectionScores(questions);
 
@@ -942,9 +947,9 @@ function triggerPDFPrint() {
     }
 
     function startTimer(minutes) {
-      let remaining = minutes * 60;
+      let remaining = Math.round(minutes * 60); exRemaining = remaining;
       timerInterval = setInterval(() => {
-        remaining--;
+        remaining--; exRemaining = remaining;
         timeSpentSeconds++;
         const m = Math.floor(remaining / 60).toString().padStart(2, '0');
         const s = (remaining % 60).toString().padStart(2, '0');
@@ -1378,6 +1383,7 @@ function exPrepare(exam) {
 }
 
 function exInitSections() {
+  const m0 = document.querySelector('#exBody > main'); if (m0 && !EXS) m0.classList.remove('ex-single');
   if (!EXS) return;
   const bar = $ex('exSecBar');
   if (EXS.secs.length > 1) {
@@ -1489,7 +1495,11 @@ function exEnterReview() {
   document.querySelectorAll('audio').forEach(a => { if (!a.closest('#exAudioHost')) return; try { a.pause(); } catch (e) {} });
   const bar = $ex('exSecBar'); if (bar) bar.classList.add('hidden');
   const mt = $ex('exMobileTabs'); if (mt) mt.classList.remove('ex-hide');
-  const main = document.querySelector('#exBody > main'); if (main) main.classList.remove('ex-single');
+  const main = document.querySelector('#exBody > main');
+  const hasPanel = !EXS || EXS.secs.some(s => s.kind === 'reading' || s.kind === 'listening');
+  if (main) main.classList.toggle('ex-single', !hasPanel);
+  const rsec = $ex('readingSection'); if (rsec && hasPanel) rsec.classList.remove('hidden');
+  if (typeof switchMobileTab === 'function') switchMobileTab(hasPanel && !EXS ? 'reading' : 'questions');
   const host = $ex('exAudioHost'); if (host) host.innerHTML = '';
   if (EXS) {
     const vocab = (currentExam && (currentExam.vocab_list || currentExam.vocab || currentExam.vocabularies || currentExam.vocabulary)) || [];
@@ -1575,4 +1585,75 @@ function exToast(msg) {
   let t = $ex('exToast');
   if (!t) { t = document.createElement('div'); t.id = 'exToast'; t.className = 'ex-toast'; document.body.appendChild(t); exGBase.add(t); }
   t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+
+/* =====================================================================
+   LƯU TIẾN TRÌNH / LÀM TIẾP / RESET · THU PHÓNG CỠ CHỮ · CHẾ ĐỘ XEM THỬ (admin)
+   ===================================================================== */
+let exRemaining = 0, exDone = false;
+const IS_PREVIEW = new URLSearchParams(location.search).get('preview') === '1';
+const exPKey = () => 'ru_exprog_' + (currentExam && currentExam.id) + '_' + (currentUser ? currentUser.id : '');
+function exCollectAnswers() {
+  const ans = {};
+  (currentExam.questions || []).forEach((q, i) => { if (!isTextBlock(q)) ans[q._key] = readAnswerFromDOM(q, i); });
+  return ans;
+}
+function exSaveProgress(manual) {
+  if (IS_PREVIEW || exDone || !currentExam || !currentUser || !EX) return;
+  try {
+    localStorage.setItem(exPKey(), JSON.stringify({ ans: exCollectAnswers(), flags: EX.flags || {}, sec: EXS ? EXS.cur : 0, left: exRemaining, spent: timeSpentSeconds, t: Date.now() }));
+    if (manual) {
+      exToast('Progress saved. You can leave and continue later.');
+      const b = $ex('exSaveBtn'); if (b) { b.classList.add('ok'); setTimeout(() => b.classList.remove('ok'), 1500); }
+    }
+  } catch (e) { if (manual) exToast('Could not save progress on this device.'); }
+}
+function exLoadProgress() {
+  if (IS_PREVIEW || !currentExam || !currentUser) return null;
+  try { const p = JSON.parse(localStorage.getItem(exPKey()) || 'null'); return p && p.ans ? p : null; } catch (e) { return null; }
+}
+function exClearProgress() { try { localStorage.removeItem(exPKey()); } catch (e) {} }
+function exApplyProgress(p) {
+  (currentExam.questions || []).forEach((q, i) => {
+    if (isTextBlock(q)) return;
+    const v = p.ans[q._key]; if (v == null) return;
+    const named = document.querySelectorAll(`input[name="q_idx_${i}"]`);
+    if (Array.isArray(v)) named.forEach(inp => { inp.checked = v.map(String).includes(inp.value); });
+    else if (v && typeof v === 'object') document.querySelectorAll(`input[name^="q_idx_${i}_blank_"]`).forEach(inp => { const x = v[inp.getAttribute('data-blank')]; if (x != null) inp.value = x; });
+    else if (named.length && (named[0].type === 'radio' || named[0].type === 'checkbox')) named.forEach(inp => { inp.checked = inp.value === String(v); });
+    else { const el = document.querySelector(`textarea[name="q_idx_${i}"], input[name="q_idx_${i}"]`); if (el) el.value = v; }
+  });
+  timeSpentSeconds = p.spent || 0;
+  if (EX) { EX.flags = p.flags || {}; Object.keys(EX.flags).forEach(n => exPaintFlag(+n)); }
+  if (EXS && p.sec) exShowSection(p.sec, { noScroll: true });
+  if (typeof exUpd === 'function') exUpd();
+  setTimeout(() => exToast('Welcome back — your saved progress was restored.'), 600);
+}
+function exInitProgress() {
+  if (IS_PREVIEW) return;
+  setInterval(() => exSaveProgress(false), 20000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) exSaveProgress(false); });
+  window.addEventListener('pagehide', () => exSaveProgress(false));
+  let h; const f = $ex('questionsForm');
+  if (f) f.addEventListener('input', () => { clearTimeout(h); h = setTimeout(() => exSaveProgress(false), 2500); });
+}
+function exResetExam() {
+  if (!confirm('Reset this exam? All your answers will be cleared and the timer will start over.')) return;
+  exDone = true; exClearProgress();
+  try { Object.keys(localStorage).filter(k => k.startsWith('ru_explays_' + currentExam.id + '_')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  location.reload();
+}
+function exPreviewBadge() {
+  const b = document.createElement('div'); b.id = 'exPrevBadge'; b.className = 'ex-prevbadge';
+  b.innerHTML = '<i class="bi bi-eye-fill"></i> PREVIEW — results are not saved'; document.body.appendChild(b);
+}
+
+/* ---------- Phóng to / thu nhỏ cỡ chữ bài làm ---------- */
+let EXZ = (() => { try { const v = +localStorage.getItem('ru_ex_zoom'); return v >= 70 && v <= 200 ? v : 100; } catch (e) { return 100; } })();
+function exZoom(dir) { EXZ = dir === 0 ? 100 : Math.max(70, Math.min(200, EXZ + dir * 10)); try { localStorage.setItem('ru_ex_zoom', EXZ); } catch (e) {} exApplyZoom(); }
+function exApplyZoom() {
+  const z = EXZ / 100;
+  ['questionsForm', 'exAudioHost', 'passageContent'].forEach(id => { const e = $ex(id); if (e) e.style.zoom = z; });
+  const l = $ex('exZoomVal'); if (l) l.textContent = EXZ + '%';
 }
