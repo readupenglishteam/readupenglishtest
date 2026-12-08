@@ -607,7 +607,10 @@
         attempts = data || [];
       }
       if (seq !== grSeq) return;   // người dùng đã đổi lớp khác trong lúc đang tải
-      grRender(cid, { cfg: { ...GR_DEFAULT_CFG, ...(cfgRaw || {}) }, locks, attRows, sessions, assigns, attempts });
+      const ov = {};
+      try { const o = await sbClient.from('class_grade_overrides').select('col, value').eq('class_id', cid).eq('student_id', currentUser.id); if (!o.error) (o.data || []).forEach(x => { ov[x.col] = Number(x.value); }); } catch (e) {}
+      if (seq !== grSeq) return;
+      grRender(cid, { ov, cfg: { ...GR_DEFAULT_CFG, ...(cfgRaw || {}) }, locks, attRows, sessions, assigns, attempts });
     } catch (err) {
       if (seq !== grSeq) return;
       body.innerHTML = `<p class="text-red-500 text-xs">Lỗi tải kết quả học tập: ${esc(err.message || err)}</p>`;
@@ -615,7 +618,8 @@
   }
 
   function grRender(cid, d) {
-    const { cfg, locks, attRows, sessions, assigns, attempts } = d;
+    const { cfg, locks, attRows, sessions, assigns, attempts } = d, ov = d.ov || {}, hasOv = c => ov[c] !== undefined;
+    const adjI = '<span class="kq-i" title="Your final grade from this activity was manually adjusted.">i</span>';
     const cls = grClasses[String(cid)] || {};
     const studentName = myProfile?.full_name || currentUser.user_metadata?.full_name || (currentUser.email || '').split('@')[0] || 'Học sinh';
 
@@ -624,7 +628,7 @@
     const heldIds = new Set(sessions.filter(s => s.status !== 'suspended' && String(s.session_date).slice(0, 10) <= today && lockedSet.has(s.id)).map(s => s.id));
     const totalDays = heldIds.size;
     const pres = attRows.filter(r => heldIds.has(r.session_id) && (r.status === 'P' || r.status === 'L')).length;
-    const att10 = totalDays ? pres / totalDays * 10 : null;
+    const att10 = hasOv('att') ? ov.att : (totalDays ? pres / totalDays * 10 : null);
 
     // ---- Điểm từng bài (thang 10, lấy lần làm cao nhất)
     // Chỉ hiện các cột giáo viên ĐÃ CHỌN tính điểm VÀ ĐÃ CHỐT. Điểm quá trình / cuối kỳ / tổng kết chỉ hiện khi mọi cột của phần đó đã được chốt.
@@ -642,31 +646,32 @@
       const v = Math.min(10, score / tp * 10);
       if (best[r.assignment_id] === undefined || v > best[r.assignment_id]) best[r.assignment_id] = v;
     });
+    assigns.forEach(a => { if (hasOv(String(a.id))) best[a.id] = ov[String(a.id)]; });
     const pool = (list, ids) => { const arr = []; list.forEach(a => { if (!ids.has(a.id)) return; const v = best[a.id]; if (v !== undefined) arr.push(v); else if (cfg.missingZero) arr.push(0); }); return arr; };
     const aw = cfg.attPct || 0;
     const qtArr = pool(qtAll, qtIds);
     const attInQt = !aw && !!cfg.attInQt && att10 != null;
     if (attInQt) qtArr.push(att10);
-    const qtV = grAvg(qtArr), ckV = grAvg(pool(ckAll, ckIds));
+    const qtV = hasOv('qt') ? ov.qt : grAvg(qtArr), ckV = hasOv('ck') ? ov.ck : grAvg(pool(ckAll, ckIds));
     const qt = qtDone ? qtV : null, ck = ckDone ? ckV : null;
-    const finRaw = (finDone && qtV != null && ckV != null && (!aw || att10 != null)) ? ((aw ? att10 * aw : 0) + qtV * cfg.qtPct + ckV * cfg.ckPct) / 100 : null;
+    const finRaw = (finDone && hasOv('fin')) ? ov.fin : (finDone && qtV != null && ckV != null && (!aw || att10 != null)) ? ((aw ? att10 * aw : 0) + qtV * cfg.qtPct + ckV * cfg.ckPct) / 100 : null;
     const fin = finRaw == null ? null : Math.round(finRaw * 100) / 100;
     const rank = grRank(fin);
 
     // ---- HTML
-    const scoreCell = v => v === undefined ? '<span class="text-gray-400">—</span>' : `<b style="color:${grScoreColor(v)}">${grNum(v)}/10</b>`;
+    const scoreCell = (v, adj) => v === undefined ? '<span class="text-gray-400">—</span>' : `<b style="color:${grScoreColor(v)}">${grNum(v)}/10</b>${adj ? adjI : ''}`;
     const asRows = asList.map((a, i) => {
       const v = best[a.id], on = qtIds.has(a.id);
       const st = v === undefined ? `<span class="kq-badge kq-b-miss">Chưa nộp${on && cfg.missingZero ? ' · tính 0 điểm' : ''}</span>` : (on ? '<span class="kq-badge kq-b-qt">Lấy điểm QT</span>' : '');
-      return `<tr><td class="kq-c">${i + 1}</td><td class="font-semibold">${esc(a.title)}</td><td class="kq-c">${scoreCell(v)}</td><td>${st}</td></tr>`;
+      return `<tr><td class="kq-c">${i + 1}</td><td class="font-semibold">${esc(a.title)}</td><td class="kq-c">${scoreCell(v, hasOv(String(a.id)))}</td><td>${st}</td></tr>`;
     });
-    if (attInQt) asRows.push(`<tr><td class="kq-c">${asList.length + 1}</td><td class="font-semibold">Chuyên cần (${pres}/${totalDays} buổi)</td><td class="kq-c">${scoreCell(att10)}</td><td><span class="kq-badge kq-b-qt">Lấy điểm QT</span></td></tr>`);
+    if (attInQt) asRows.push(`<tr><td class="kq-c">${asList.length + 1}</td><td class="font-semibold">Chuyên cần (${pres}/${totalDays} buổi)</td><td class="kq-c">${scoreCell(att10, hasOv('att'))}</td><td><span class="kq-badge kq-b-qt">Lấy điểm QT</span></td></tr>`);
     const asBody = asRows.join('') || '<tr><td colspan="4" class="text-gray-400 italic">Giáo viên chưa chốt cột điểm quá trình nào.</td></tr>';
 
     const teBody = testList.map((a, i) => {
       const v = best[a.id], on = ckIds.has(a.id);
       const st = v === undefined ? `<span class="kq-badge kq-b-miss">Chưa làm${on && cfg.missingZero ? ' · tính 0 điểm' : ''}</span>` : (on ? '<span class="kq-badge kq-b-ck">Lấy điểm CK</span>' : '');
-      return `<tr><td class="kq-c">${i + 1}</td><td class="font-semibold">${esc(a.title)}</td><td class="kq-c">${scoreCell(v)}</td><td>${st}</td></tr>`;
+      return `<tr><td class="kq-c">${i + 1}</td><td class="font-semibold">${esc(a.title)}</td><td class="kq-c">${scoreCell(v, hasOv(String(a.id)))}</td><td>${st}</td></tr>`;
     }).join('') || '<tr><td colspan="4" class="text-gray-400 italic">Giáo viên chưa chốt cột điểm cuối kỳ nào.</td></tr>';
 
     const attWeight = aw ? aw + '%' : (attInQt ? 'Tính trong ĐQT' : '0%');
@@ -687,22 +692,22 @@
       <div class="space-y-2 pt-2">
         <h3 class="kq-sub text-sky-700 dark:text-sky-400"><i class="bi bi-journal-bookmark-fill"></i> 1. ĐIỂM QUÁ TRÌNH</h3>
         <div class="kq-wrap"><table class="kq-table">${thead(['<th class="kq-th-as kq-c" style="width:60px">STT</th>', '<th class="kq-th-as">Bài tập</th>', '<th class="kq-th-as kq-c" style="width:110px">Điểm</th>', '<th class="kq-th-as">Trạng thái</th>'])}<tbody>${asBody}</tbody></table></div>
-        <span class="kq-sumline bg-sky-100 dark:bg-sky-950/50 text-sky-800 dark:text-sky-300"><i class="bi bi-bar-chart-fill"></i> Điểm quá trình: ${qt == null ? '—' : grNum(qt) + '/10'}</span>
+        <span class="kq-sumline bg-sky-100 dark:bg-sky-950/50 text-sky-800 dark:text-sky-300"><i class="bi bi-bar-chart-fill"></i> Điểm quá trình: ${qt == null ? '—' : grNum(qt) + '/10'}${qt != null && hasOv('qt') ? adjI : ''}</span>
       </div>
 
       <div class="space-y-2 pt-3">
         <h3 class="kq-sub text-violet-700 dark:text-violet-400"><i class="bi bi-pencil-square"></i> 2. ĐIỂM CUỐI KỲ</h3>
         <div class="kq-wrap"><table class="kq-table">${thead(['<th class="kq-th-te kq-c" style="width:60px">STT</th>', '<th class="kq-th-te">Bài kiểm tra</th>', '<th class="kq-th-te kq-c" style="width:110px">Điểm</th>', '<th class="kq-th-te">Trạng thái</th>'])}<tbody>${teBody}</tbody></table></div>
-        <span class="kq-sumline bg-violet-100 dark:bg-violet-950/50 text-violet-800 dark:text-violet-300"><i class="bi bi-award-fill"></i> Điểm cuối kỳ: ${ck == null ? '—' : grNum(ck) + '/10'}</span>
+        <span class="kq-sumline bg-violet-100 dark:bg-violet-950/50 text-violet-800 dark:text-violet-300"><i class="bi bi-award-fill"></i> Điểm cuối kỳ: ${ck == null ? '—' : grNum(ck) + '/10'}${ck != null && hasOv('ck') ? adjI : ''}</span>
       </div>
 
       <div class="space-y-2 pt-3">
         <h3 class="kq-sub text-amber-600 dark:text-amber-400"><i class="bi bi-star-fill"></i> TỔNG KẾT</h3>
         <div class="kq-wrap"><table class="kq-table kq-fin">${thead(['<th class="kq-th-fin">Nội dung</th>', '<th class="kq-th-fin kq-c">Trọng số</th>', '<th class="kq-th-fin kq-c" style="min-width:130px">Điểm</th>'])}<tbody>
           <tr><td class="font-semibold">Chuyên cần</td><td class="kq-c">${attWeight}</td><td class="kq-c font-bold">${totalDays ? `${pres}/${totalDays}` : '—'}</td></tr>
-          <tr><td class="font-semibold">Điểm quá trình</td><td class="kq-c">${cfg.qtPct}%</td><td class="kq-c font-bold" style="color:${grScoreColor(qt)}">${qt == null ? '—' : grNum2(qt) + '/10'}</td></tr>
-          <tr><td class="font-semibold">Điểm cuối kỳ</td><td class="kq-c">${cfg.ckPct}%</td><td class="kq-c font-bold" style="color:${grScoreColor(ck)}">${ck == null ? '—' : grNum2(ck) + '/10'}</td></tr>
-          <tr class="kq-total"><td>ĐIỂM TỔNG KẾT</td><td></td><td class="kq-c" style="color:#cf1717">${fin == null ? '—' : grNum2(fin) + '/10'}</td></tr>
+          <tr><td class="font-semibold">Điểm quá trình</td><td class="kq-c">${cfg.qtPct}%</td><td class="kq-c font-bold" style="color:${grScoreColor(qt)}">${qt == null ? '—' : grNum2(qt) + '/10'}${qt != null && hasOv('qt') ? adjI : ''}</td></tr>
+          <tr><td class="font-semibold">Điểm cuối kỳ</td><td class="kq-c">${cfg.ckPct}%</td><td class="kq-c font-bold" style="color:${grScoreColor(ck)}">${ck == null ? '—' : grNum2(ck) + '/10'}${ck != null && hasOv('ck') ? adjI : ''}</td></tr>
+          <tr class="kq-total"><td>ĐIỂM TỔNG KẾT</td><td></td><td class="kq-c" style="color:#cf1717">${fin == null ? '—' : grNum2(fin) + '/10'}${fin != null && hasOv('fin') ? adjI : ''}</td></tr>
           <tr><td class="font-extrabold">Xếp loại</td><td></td><td class="kq-c">${rankHtml}</td></tr>
           <tr><td class="font-extrabold">Đạt</td><td></td><td class="kq-c">${passHtml}</td></tr>
         </tbody></table></div>

@@ -399,3 +399,5 @@ html,body{max-width:100%;overflow-x:hidden}
   body .ru-dict-fab{width:34px!important;height:34px!important;right:6px!important;bottom:calc(env(safe-area-inset-bottom) + 14px)!important;opacity:.45}
   body .ru-dict-fab:active,body .ru-dict-fab:focus{opacity:1}
 }
+
+.kq-i{display:inline-flex;align-items:center;justify-content:center;width:12px;height:12px;margin-left:3px;border-radius:50%;border:1px solid currentColor;font-size:9px;font-style:italic;font-weight:700;line-height:1;vertical-align:super;cursor:help;opacity:.75;color:#6b7280}

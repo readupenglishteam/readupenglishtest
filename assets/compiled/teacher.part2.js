@@ -2929,6 +2929,7 @@
     return { ...GRADE_DEFAULT_CFG, ...(cfg || {}) };
   }
 
+  let gbOvErr = false;
   async function loadGradebook(force) {
     const cid = pel('gradeClassFilter').value;
     if (gbClassId !== cid) { CF.gb.f = {}; CF.gb.sort = null; }
@@ -2957,7 +2958,9 @@
       if (gbClassId !== cid) return;
       const lastWord = s => (String(s || '').trim().split(/\s+/).pop() || '');
       const students = (stuRes.data || []).slice().sort((a, b) => lastWord(a.full_name).localeCompare(lastWord(b.full_name), 'vi') || (a.full_name || '').localeCompare(b.full_name || '', 'vi'));
-      gbData = { students, sessions: sesRes.data || [], attRows, assigns, attempts };
+      const ov = {}; gbOvErr = false;
+      try { const o = await sbClient.from('class_grade_overrides').select('col, student_id, value').eq('class_id', cid); if (o.error) throw o.error; (o.data || []).forEach(x => { ov[x.col + '|' + x.student_id] = Number(x.value); }); } catch (e) { gbOvErr = true; console.warn('Chưa có bảng class_grade_overrides:', e.message || e); }
+      gbData = { students, sessions: sesRes.data || [], attRows, assigns, attempts, ov };
       gbCfg = cfg;
       renderGradebook();
     } catch (err) {
@@ -2992,8 +2995,9 @@
     const rows = students.map(stu => {
       const sid = stu.student_id;
       const pres = presentOf[sid] || 0;
-      const att10 = totalDays ? pres / totalDays * 10 : null;
-      const sc = id => best[id + '|' + sid];
+      const ovx = c => (gbData.ov || {})[c + '|' + sid], isOv = c => ovx(c) !== undefined;
+      const att10 = isOv('att') ? ovx('att') : (totalDays ? pres / totalDays * 10 : null);
+      const sc = id => isOv(String(id)) ? ovx(String(id)) : best[id + '|' + sid];
       const pool = (list, ids) => {
         const arr = [];
         list.forEach(a => { if (!ids.has(a.id)) return; const v = sc(a.id); if (v !== undefined) arr.push(v); else if (gbCfg.missingZero) arr.push(0); });
@@ -3002,10 +3006,10 @@
       const qtArr = pool(assigns, qtIds);
       const aw = gbCfg.attPct || 0;
       if (gbCfg.attInQt && !aw && att10 != null) qtArr.push(att10);
-      const qt = gAvg(qtArr), ck = gAvg(pool(assigns, ckIds));
+      const qt = isOv('qt') ? ovx('qt') : gAvg(qtArr), ck = isOv('ck') ? ovx('ck') : gAvg(pool(assigns, ckIds));
       const fin = (qt != null && ck != null && (!aw || att10 != null)) ? ((aw ? att10 * aw : 0) + qt * gbCfg.qtPct + ck * gbCfg.ckPct) / 100 : null;
-      const finR = fin == null ? null : Math.round(fin * 100) / 100;
-      return { stu, pres, totalDays, att10, sc, qt, ck, fin: finR, rank: gradeRank(finR) };
+      const finR = isOv('fin') ? ovx('fin') : (fin == null ? null : Math.round(fin * 100) / 100);
+      return { stu, pres, totalDays, att10, sc, qt, ck, fin: finR, rank: gradeRank(finR), isOv };
     });
     return { rows, asList, testList, qtIds, ckIds, totalDays };
   }
@@ -3046,19 +3050,21 @@
       ${th('g-h-fin', hd('Đạt', 'pass', 'enum', [['Đạt', 'Đạt'], ['Không đạt', 'Không đạt'], ['Chưa có', 'Chưa có điểm']]), 'rowspan="2" style="min-width:60px"')}
     </tr>`;
     const head2 = (nAs || nTe) ? `<tr class="g2">${asH}${teH}</tr>` : '';
-    const cell = (v, on) => `<td>${gFmt(v)}</td>`;
+    const ownerEd = isOwnerRole();
+    const iMark = '<span class="gb-i" title="Your final grade from this activity was manually adjusted.">i</span>';
+    const ecell = (v, col, r, cls) => `<td class="${cls || ''}${ownerEd ? ' gb-ed' : ''}" ${ownerEd ? `ondblclick="gbEditCell('${col}','${r.stu.student_id}')" title="Nhấp đúp để sửa điểm"` : ''}>${gFmt(v)}${r.isOv(col) ? iMark : ''}</td>`;
     const shown = cfRun('gb', g.rows, gbGet);
     const body = shown.map((r, i) => {
-      const asC = g.asList.map(a => cell(r.sc(a.id), g.qtIds.has(a.id) || g.ckIds.has(a.id))).join('');
-      const teC = g.testList.map(a => cell(r.sc(a.id), g.qtIds.has(a.id) || g.ckIds.has(a.id))).join('');
+      const asC = g.asList.map(a => ecell(r.sc(a.id), String(a.id), r)).join('');
+      const teC = g.testList.map(a => ecell(r.sc(a.id), String(a.id), r)).join('');
       const pass = r.fin == null ? '<span class="text-gray-400">—</span>'
         : r.fin >= 7 ? '<i class="bi bi-check-circle-fill" title="Đạt" style="color:#166534;font-size:19px"></i>'
                      : '<i class="bi bi-x-circle-fill" title="Không đạt" style="color:#991b1b;font-size:19px"></i>';
       return `<tr>
         <td class="g-s1">${i + 1}</td><td class="g-s2">${esc(r.stu.full_name || '(chưa có tên)')}</td>
-        <td title="${r.pres}/${r.totalDays} buổi"><b>${r.pres}/${r.totalDays}</b></td><td class="g-calc">${gFmt(r.att10)}</td>
+        <td title="${r.pres}/${r.totalDays} buổi"><b>${r.pres}/${r.totalDays}</b></td>${ecell(r.att10, 'att', r, 'g-calc')}
         ${asC}${teC}
-        <td class="g-calc">${gFmt(r.qt)}</td><td class="g-calc">${gFmt(r.ck)}</td><td class="g-calc" style="color:#cf1717">${gFmt(r.fin)}</td>
+        ${ecell(r.qt, 'qt', r, 'g-calc')}${ecell(r.ck, 'ck', r, 'g-calc')}${ecell(r.fin, 'fin', r, 'g-calc').replace('<td class="', '<td style="color:#cf1717" class="')}
         <td>${r.rank ? `<span class="g-rank ${r.rank.c}">${r.rank.t}</span>` : '<span class="text-gray-400">—</span>'}</td>
         <td>${pass}</td>
       </tr>`;
@@ -3069,6 +3075,45 @@
     const passN = g.rows.filter(r => r.fin != null && r.fin >= 7).length, graded = g.rows.filter(r => r.fin != null).length;
     pel('gradeSummaryLine').innerHTML = `${shown.length === g.rows.length ? g.rows.length : shown.length + '/' + g.rows.length} học sinh · ${g.totalDays} buổi đã học · ${nAs} bài tính ĐQT · ${nTe} bài tính ĐCK · đã có điểm tổng kết: ${graded} · đạt (≥ 7,0): <b>${passN}</b>` +
       (!nTe ? ' · <span class="text-amber-600">Chưa chọn bài nào cho điểm cuối kỳ nên chưa tính được điểm tổng kết.</span>' : '');
+  }
+
+  // ---- Sửa điểm thủ công trên bảng điểm (điểm thật trong bài làm / kết quả KHÔNG đổi) ----
+  async function gbEditCell(col, sid) {
+    if (!isOwnerRole()) return notify('⚠️ Chỉ giáo viên (teacher) mới sửa được điểm.');
+    if (!gbData) return;
+    if (gbOvErr) return notify('⚠️ Chưa có bảng lưu điểm đã sửa. Hãy chạy file grade_overrides.sql trong Supabase rồi tải lại bảng điểm.');
+    const row = gbRows && gbRows.rows.find(r => String(r.stu.student_id) === String(sid)); if (!row) return;
+    const cur = col === 'att' ? row.att10 : col === 'qt' ? row.qt : col === 'ck' ? row.ck : col === 'fin' ? row.fin : row.sc(col);
+    const had = row.isOv(col), key = col + '|' + sid;
+    const inp = prompt((row.stu.full_name || '') + '\nNhập điểm mới (thang 10, ví dụ 8,5).' + (had ? '\nĐể TRỐNG để khôi phục điểm gốc.' : ''), cur == null ? '' : String(Math.round(cur * 100) / 100).replace('.', ','));
+    if (inp === null) return;
+    const txt = inp.trim().replace(',', '.');
+    let nv = null;
+    if (txt !== '') { nv = Number(txt); if (!isFinite(nv) || nv < 0 || nv > 10) return notify('⚠️ Điểm phải từ 0 đến 10.'); nv = Math.round(nv * 100) / 100; }
+    if (nv === null && !had) return;
+    const by = (currentUser && ((currentUser.user_metadata && currentUser.user_metadata.full_name) || currentUser.email)) || '';
+    try {
+      if (nv === null) { const r = await sbClient.from('class_grade_overrides').delete().eq('class_id', gbClassId).eq('col', col).eq('student_id', sid); if (r.error) throw r.error; delete gbData.ov[key]; }
+      else { const r = await sbClient.from('class_grade_overrides').upsert({ class_id: gbClassId, col, student_id: sid, value: nv, updated_by: currentUser.id, updated_at: new Date().toISOString() }, { onConflict: 'class_id,col,student_id' }); if (r.error) throw r.error; gbData.ov[key] = nv; }
+      sbClient.from('class_grade_override_log').insert({ class_id: gbClassId, col, student_id: sid, old_value: cur == null ? null : Math.round(cur * 100) / 100, new_value: nv, by_id: currentUser.id, by_name: by }).then(() => {}, () => {});
+      renderGradebook();
+      notify(nv === null ? '↩️ Đã khôi phục điểm gốc.' : '✅ Đã sửa điểm — học sinh sẽ thấy dấu "i" ghi chú.');
+    } catch (e) { notify('❌ Không lưu được: ' + (e.message || e) + ' (cần chạy grade_overrides.sql trong Supabase)'); }
+  }
+  async function gbShowHistory() {
+    if (!gbData || !gbClassId) return notify('⚠️ Hãy chọn lớp trước.');
+    const nameOf = Object.fromEntries(gbData.students.map(x => [String(x.student_id), x.full_name]));
+    const colName = c => ({ att: 'Điểm danh', qt: 'Điểm quá trình', ck: 'Điểm cuối kỳ', fin: 'Điểm tổng kết' })[c] || ((gbData.assigns.find(a => String(a.id) === String(c)) || {}).title || c);
+    let box = document.getElementById('gbHistModal');
+    if (!box) { box = document.createElement('div'); box.id = 'gbHistModal'; box.className = 'fixed inset-0 z-[9999] bg-black/60 flex items-center justify-center p-4'; box.onclick = e => { if (e.target === box) box.remove(); }; document.body.appendChild(box); }
+    box.innerHTML = '<div class="bg-white dark:bg-zinc-900 rounded-2xl p-5 w-full max-w-3xl max-h-[85vh] overflow-auto"><p class="text-sm text-gray-500">Đang tải…</p></div>';
+    const r = await sbClient.from('class_grade_override_log').select('*').eq('class_id', gbClassId).order('created_at', { ascending: false }).limit(300);
+    const rows = r.error ? [] : (r.data || []);
+    const f = v => v == null ? '—' : String(v).replace('.', ',');
+    box.innerHTML = `<div class="bg-white dark:bg-zinc-900 rounded-2xl p-5 w-full max-w-3xl max-h-[85vh] overflow-auto">
+      <div class="flex items-center justify-between mb-3"><h3 class="font-extrabold text-[#cf1717]"><i class="bi bi-clock-history"></i> Lịch sử sửa điểm</h3><button onclick="document.getElementById('gbHistModal').remove()" class="text-gray-500 text-lg"><i class="bi bi-x-lg"></i></button></div>
+      ${r.error ? '<p class="text-xs text-red-500">Chưa có bảng lịch sử — hãy chạy file grade_overrides.sql trong Supabase.</p>' : !rows.length ? '<p class="text-xs text-gray-400 italic">Chưa có lần sửa điểm nào.</p>' :
+      `<table class="w-full text-xs"><thead><tr class="text-left text-gray-500"><th class="p-1">Thời gian</th><th class="p-1">Học sinh</th><th class="p-1">Cột điểm</th><th class="p-1">Điểm cũ → mới</th><th class="p-1">Người sửa</th></tr></thead><tbody>${rows.map(x => `<tr class="border-t dark:border-zinc-700"><td class="p-1 whitespace-nowrap">${esc(new Date(x.created_at).toLocaleString('vi-VN'))}</td><td class="p-1">${esc(nameOf[String(x.student_id)] || x.student_id)}</td><td class="p-1">${esc(colName(x.col))}</td><td class="p-1 font-bold">${f(x.old_value)} → ${x.new_value == null ? '<i>khôi phục điểm gốc</i>' : f(x.new_value)}</td><td class="p-1">${esc(x.by_name || '')}</td></tr>`).join('')}</tbody></table>`}</div>`;
   }
 
   // ---- Màn hình setup cách tính điểm ----
