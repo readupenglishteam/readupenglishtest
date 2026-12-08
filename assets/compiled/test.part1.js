@@ -191,7 +191,11 @@ function startExam(d,aid,srv){
   initTestReadingSplits($('exQs'));
   examEmptyNotice(typeof d.questions==='string'?(()=>{try{return JSON.parse(d.questions);}catch(e){return [];}})():d.questions);
   X.paged=String(d.description||'').includes('[[ru:paged]]'); X.page=0;
+  X.exit=false; try{ SB.rpc('test_check_exit',{p_assignment_id:String(aid),p_password:null}).then(r=>{ if(X&&!r.error&&r.data==='required') X.exit=true; },()=>{}); }catch(e){}
+  X.parts=window.RUParts?RUParts.build(X.q):null; X.part=0;
+  if(X.parts){ RUParts.keyBase='ru_pl_'+aid+'_'+mailKey(me.email); RUParts.onMsg=m=>toast(m); RUParts.wire($('exQs')); }
   restoreAnswers(); buildNav(); applyZoom(); setupPages();
+  if(X.parts) showPart(X.parts.of[X.nav.length?0:0]||0,true); else $('exPartBox').innerHTML='';
   if(sv&&X.paged&&+sv.page>0) gotoPage(+sv.page,true);
   persist(); guardStart(); tick(); X.timer=setInterval(tick,500); X.push=setInterval(pushProgress,8000);
   if(sv) toast(`Đã khôi phục bài làm đã lưu. Thời gian còn lại: ${$('exTimer').textContent} (thời gian lúc thoát không bị tính).`,'arrow-counterclockwise');
@@ -285,6 +289,7 @@ function examEmptyNotice(raw){
   $('exQs').insertAdjacentHTML('afterbegin',`<div class="nrm rounded-xl border-2 border-amber-400 bg-amber-50 text-amber-900 p-4 text-sm font-semibold mb-3"><i class="bi bi-exclamation-triangle-fill"></i> The exam content was not received from the server. Please take a screenshot of this box and send it to your teacher.<div class="text-xs font-normal mt-1 break-all">Fields received in block: ${esc(Object.keys(f).join(', ')||'(empty)')} · in options: ${esc(Object.keys(fo).join(', ')||'(none)')}</div></div>`);
 }
 function qHtml(q,next,sub){
+  if(q&&q.part===true&&window.RUParts) return RUParts.headHTML(q);
   const N=sub?'':'nrm ';
   if(q.type==='text') return `<div class="${N}${card} p-5 qc ${q.two_col?'two':''}">${q.content||''}</div>`;
   if(q.type==='reading'){ const a=next.cur()+1, qs=(q.sub_blocks||[]).map(s=>qHtml(s,next,true)).join(''), b=next.cur();
@@ -328,10 +333,18 @@ function violation(reason){
   X.lock=true;
   openModal(`<div class="text-center"><div class="text-5xl mb-2 text-amber-500"><i class="bi bi-exclamation-triangle-fill"></i></div><h2 class="text-lg font-extrabold text-[#cf1717] mb-2">Cảnh báo ${X.viol}/${MAX_VIOL}</h2>
     <p class="text-sm mb-4">${reason}.<br>Nếu vi phạm thêm ${MAX_VIOL-X.viol+1} lần nữa, bài thi sẽ được <b>tự động nộp</b>.</p>
-    <button onclick="resume()" class="w-full py-3 rounded-xl bg-[#cf1717] text-white font-extrabold">Quay lại làm bài (toàn màn hình)</button></div>`);
+    ${X.exit?`<p class="text-xs font-bold text-gray-600 mb-2"><i class="bi bi-lock-fill"></i> Nhập mật khẩu giáo viên để quay lại bài thi</p><input id="exPw" type="password" autocomplete="off" placeholder="Mật khẩu" onkeydown="if(event.key==='Enter')resume()" class="w-full p-3 rounded-xl border-2 border-gray-200 mb-3 text-base text-center font-bold" style="font-size:16px">`:''}
+    <button onclick="resume()" class="w-full py-3 rounded-xl bg-[#cf1717] text-white font-extrabold">${X.exit?'Mở khoá và quay lại làm bài':'Quay lại làm bài (toàn màn hình)'}</button></div>`);
   $('modal').style.zIndex=99999;
 }
-async function resume(){ try{await document.documentElement.requestFullscreen();}catch(e){return toast('Hãy cho phép toàn màn hình để tiếp tục');} X.lock=false; closeModal(); $('modal').style.zIndex=''; }
+async function resume(){
+  if(X&&X.exit){
+    const pw=(($('exPw')||{}).value||'').trim(); if(!pw) return toast('Hãy nhập mật khẩu để quay lại bài thi');
+    let r=null; try{ r=await SB.rpc('test_check_exit',{p_assignment_id:String(X.aid),p_password:pw}); }catch(e){}
+    if(!r||r.error) return toast('Không kiểm tra được mật khẩu, hãy thử lại');
+    if(r.data!=='ok'){ const el=$('exPw'); if(el){el.value='';el.focus();} return toast('Sai mật khẩu'); }
+  }
+  try{await document.documentElement.requestFullscreen();}catch(e){return toast('Hãy cho phép toàn màn hình để tiếp tục');} X.lock=false; closeModal(); $('modal').style.zIndex=''; }
 document.addEventListener('fullscreenchange',()=>{ if(X&&!X.done&&!document.fullscreenElement) violation('Bạn đã thoát chế độ toàn màn hình'); });
 document.addEventListener('visibilitychange',()=>{ if(X&&!X.done&&document.hidden) violation('Bạn đã chuyển tab / thu nhỏ trình duyệt'); });
 window.addEventListener('blur',()=>{ if(X&&!X.done) setTimeout(()=>{ if(!document.hasFocus()) violation('Bạn đã chuyển sang cửa sổ khác'); },200); });
@@ -341,6 +354,7 @@ window.addEventListener('blur',()=>{ if(X&&!X.done) setTimeout(()=>{ if(!documen
 const hasAns=v=>v==null?false:Array.isArray(v)?v.length>0:typeof v==='object'?Object.values(v).some(x=>String(x??'').trim()!==''):String(v).trim()!=='';
 function buildNav(){
   X.nav=[...document.querySelectorAll('#exQs [data-qn]')].map(el=>({n:+el.dataset.qn,id:el.dataset.qid}));
+  if(X.parts){ const kids=[...$('exQs').children]; X.nav.forEach(o=>{ const el=document.getElementById('qn_'+o.n), k=el&&el.closest('#exQs > *'); o.p=X.parts.of[kids.indexOf(k)]; }); }
   $('exNavGrid').innerHTML=X.nav.map(o=>`<button type="button" class="qnb" data-n="${o.n}" onclick="goQ(${o.n})" aria-label="Question ${o.n}"><span class="qnb-n">${o.n}</span><i class="bi bi-flag-fill qnb-f"></i><span class="qnb-s"></span></button>`).join('');
   document.querySelectorAll('.qflag').forEach(b=>paintFlag(b.dataset.flagq));
   if(X.io) X.io.disconnect();
@@ -361,6 +375,7 @@ function updNav(){
     b.classList.toggle('ans',ans); b.classList.toggle('flg',fl); b.classList.toggle('cur',o.n===X.cur);
     b.title=`Question ${o.n}${ans?' – answered':' – not yet answered'}${fl?' – flagged':''}`;
   });
+  if(X.parts) partChips();
   $('exNavStat').innerHTML=`Answered: <b>${a}/${X.nav.length}</b><br>Not yet answered: <b>${X.nav.length-a}</b><br>Flagged: <b>${f}</b>`;
 }
 function paintFlag(id){
@@ -380,8 +395,23 @@ function flagNote(){
   if(fl.length) h+=`<p class="text-xs mb-3" style="color:#cf1717"><i class="bi bi-flag-fill"></i> Flagged: question(s) ${fl.join(', ')}</p>`;
   return h;
 }
+/* ---------- PART (chỉ khi giáo viên có thêm Part) ---------- */
+function partChips(){
+  if(!X||!X.parts) return;
+  const st=X.parts.parts.map((p,i)=>{ const qs=X.nav.filter(o=>o.p===i); return qs.length?qs.filter(o=>hasAns(X.ans[o.id])).length+'/'+qs.length:''; });
+  $('exPartBox').innerHTML=RUParts.chips(X.parts,X.part,'showPart',st);
+}
+function showPart(i,silent){
+  if(!X||!X.parts) return;
+  i=Math.max(0,Math.min(X.parts.parts.length-1,i)); X.part=i;
+  RUParts.show([...$('exQs').children],X.parts,i);
+  if(X.paged&&X.pages&&X.pages.length){ const kids=[...$('exQs').children], pi=X.pages.findIndex(p=>X.parts.of[kids.indexOf(p.els[p.els.length-1])]===i); if(pi>=0&&pi!==X.page) gotoPage(pi,true); }
+  partChips();
+  if(!silent){ toggleNav(false); const f=X.nav.find(o=>o.p===i); if(f){X.cur=f.n;X.lockCur=Date.now()+800;updNav();} $('exam').scrollTo({top:0,behavior:'auto'}); }
+}
 function goQ(n){
   const el=document.getElementById('qn_'+n); if(!el) return;
+  if(X&&X.parts){ const o=X.nav.find(x=>x.n===n); if(o&&o.p!=null&&o.p!==X.part) showPart(o.p,true); }
   const fr=el.closest('[data-test-reading-split]'); // điện thoại: bài đọc chia tab → chuyển sang tab câu hỏi
   if(fr){const tabs=fr.querySelector('.r-reading-tabs'); if(tabs&&getComputedStyle(tabs).display!=='none'){const b=fr.querySelectorAll('.r-reading-tab')[1]; if(b) switchTestReadingTab(b,'questions');}}
   toggleNav(false);
@@ -418,6 +448,7 @@ function gotoPage(i,silent){
   $('exNext').classList.toggle('hidden',i===X.pages.length-1);
   $('exPageInfo').textContent=`Page ${i+1} of ${X.pages.length}`;
   $('exSubmit').classList.toggle('hidden',i!==X.pages.length-1);
+  if(X.parts){ const kids=[...$('exQs').children], last=X.pages[i].els[X.pages[i].els.length-1], pp=X.parts.of[kids.indexOf(last)]; if(pp!=null&&pp!==X.part) showPart(pp,true); }
   persist();
   const first=X.pages[i].qns[0]; if(first){X.cur=first;X.lockCur=Date.now()+800;updNav();}
   if(!silent||i>0) $('exam').scrollTo({top:0,behavior:'auto'});
@@ -481,6 +512,7 @@ async function submit(auto,msg){
   if(!X||X.done) return;
   if(auto&&X.retryAt&&Date.now()<X.retryAt) return;   // đang chờ thử nộp lại (mất mạng)
   X.done=true; clearInterval(X.timer); persist();
+  if(window.RUParts) RUParts.stopAll();
   let error=null;
   try{ ({error}=await SB.rpc('test_submit',{p_session_id:X.sid,p_answers:X.ans,p_violations:X.viol,p_auto:!!auto})); }catch(e){ error=e; }
   if(error){

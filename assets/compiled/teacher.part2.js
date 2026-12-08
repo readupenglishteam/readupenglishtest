@@ -63,6 +63,7 @@
   function count(qs) { return (qs||[]).reduce((n,q) => n+(q.type==='reading'?count(q.sub_blocks):q.type==='text'?0:1),0); }
   function renderOne(q, index, isAnswer) {
     if (!q || typeof q !== 'object') return '';
+    if (q.part) return `<section class="rup-reading"><div class="rup-reading__label">PART · ${esc(q.title || q.kind || '')}</div></section>`;
     if (q.type === 'reading') return `<section class="rup-reading"><div class="rup-reading__label">BÀI ĐỌC · READING</div><div class="rup-rich ${q.two_col ? 'rup-two-col' : ''}">${clean(q.content)}</div><div class="rup-reading__questions">${renderQs(q.sub_blocks || [],isAnswer)}</div></section>`;
     const name = typeLabels[q.type] || q.type || 'Câu hỏi';
     let content = clean(q.content);
@@ -1742,7 +1743,7 @@
     pel('asPublished').checked = assignmentToEdit ? !!assignmentToEdit.is_published : true;
     (function(){const a=assignmentToEdit||{},ls=v=>v?new Date(new Date(v)-new Date(v).getTimezoneOffset()*6e4).toISOString().slice(0,16):'';
       pel('asIsTest').checked=!!a.is_test; pel('asOpenAt').value=ls(a.open_at); pel('asCloseAt').value=ls(a.close_at);
-      pel('asTestPass').value=a.test_password||''; pel('asShowResult').checked=a.show_result!==false; pel('asAllowReview').checked=a.allow_review!==false; toggleTestBox();})();
+      pel('asTestPass').value=a.test_password||''; window.__asHadExit=!!a.exit_password; if(pel('asExitPass')) pel('asExitPass').value=a.exit_password||''; pel('asShowResult').checked=a.show_result!==false; pel('asAllowReview').checked=a.allow_review!==false; toggleTestBox();})();
     const rawBlocks = assignmentToEdit ? JSON.parse(JSON.stringify(assignmentToEdit.questions || [])) : [];
     // Bài đã lưu trước đó có blanks ở dạng mảng [{gap, accepted_answers}] (định dạng lưu xuống DB),
     // trong khi khung soạn thảo cần dạng object {gap: "đáp án;đáp án"} để hiển thị ô nhập.
@@ -1791,6 +1792,49 @@
     blocks.push(base);
     renderBlocks();
     revealBlock(base.id);
+  }
+  function addPart() {
+    const n = blocks.filter(b => b.part).length + 1;
+    const base = { id: newId(), type: 'text', part: true, kind: 'reading', title: 'Part ' + n, content: '', points: 0, audio_url: '', max_plays: 0, note: '', explanation: '' };
+    blocks.push(base); renderBlocks(); revealBlock(base.id);
+  }
+  function partCardHtml(b, idx) {
+    const e = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    const kinds = [['reading', 'Reading'], ['listening', 'Listening'], ['other', 'Khác']];
+    return `<div class="border-2 border-indigo-400 dark:border-indigo-700 rounded-2xl p-4 space-y-3 bg-indigo-50/60 dark:bg-indigo-950/20" data-block="${b.id}">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-extrabold text-indigo-600"><i class="bi bi-layers-fill"></i> PART — các khối bên dưới thuộc Part này cho tới Part kế tiếp</span>
+        <div class="flex items-center gap-2 text-xs">
+          <button type="button" onclick="moveBlock('${b.id}',-1)" title="Lên"><i class="bi bi-arrow-up"></i></button>
+          <button type="button" onclick="moveBlock('${b.id}',1)" title="Xuống"><i class="bi bi-arrow-down"></i></button>
+          <button type="button" onclick="removeBlock('${b.id}')" class="text-red-500 font-bold" title="Xóa Part (không xóa câu hỏi)"><i class="bi bi-trash"></i></button>
+        </div>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-2 text-xs">
+        <div><label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Tên Part</label><input value="${e(b.title)}" oninput="updateField('${b.id}','title',this.value)" class="w-full p-2 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700"></div>
+        <div><label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Dạng</label><select onchange="updateField('${b.id}','kind',this.value); renderBlocks()" class="w-full p-2 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700">${kinds.map(k => `<option value="${k[0]}" ${b.kind === k[0] ? 'selected' : ''}>${k[1]}</option>`).join('')}</select></div>
+      </div>
+      ${b.kind === 'listening' ? `<div class="grid sm:grid-cols-3 gap-2 text-xs">
+        <div class="sm:col-span-2"><label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Link file nghe (mp3) — dán link hoặc tải lên</label><input id="pa-url-${b.id}" value="${e(b.audio_url)}" oninput="updateField('${b.id}','audio_url',this.value)" placeholder="https://..." class="w-full p-2 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700">
+          <label class="inline-block mt-1 px-2 py-1 rounded-lg border cursor-pointer font-bold text-indigo-600"><i class="bi bi-upload"></i> Tải file âm thanh <input type="file" accept="audio/*" class="hidden" onchange="partUploadAudio('${b.id}',this)"></label> <span id="pa-st-${b.id}" class="text-[11px] text-gray-500"></span></div>
+        <div><label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Số lần được nghe (0 = không giới hạn)</label><input type="number" min="0" value="${b.max_plays || 0}" oninput="updateField('${b.id}','max_plays',this.value,true)" class="w-full p-2 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700"></div>
+        <div class="sm:col-span-3"><label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Ghi chú cho học sinh (tuỳ chọn)</label><input value="${e(b.note)}" oninput="updateField('${b.id}','note',this.value)" class="w-full p-2 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700"></div>
+      </div>` : ''}
+    </div>`;
+  }
+  async function partUploadAudio(id, input) {
+    const f = input.files && input.files[0], st = document.getElementById('pa-st-' + id); if (!f) return;
+    if (f.size > 50 * 1024 * 1024) { if (st) st.textContent = 'File quá lớn (tối đa 50MB).'; return; }
+    if (st) st.textContent = 'Đang tải lên…';
+    try {
+      const path = 'part/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ((f.name.split('.').pop() || 'mp3').replace(/[^a-z0-9]/gi, '').slice(0, 5) || 'mp3');
+      const { error } = await sbClient.storage.from('exam-audio').upload(path, f, { contentType: f.type || 'audio/mpeg', cacheControl: '31536000' });
+      if (error) throw error;
+      const { data } = sbClient.storage.from('exam-audio').getPublicUrl(path);
+      updateField(id, 'audio_url', data.publicUrl);
+      const u = document.getElementById('pa-url-' + id); if (u) u.value = data.publicUrl;
+      if (st) st.textContent = 'Đã tải lên ✔';
+    } catch (e) { if (st) st.textContent = 'Tải lên thất bại: ' + (e.message || e) + ' (cần chạy exam_audio_storage.sql trên Supabase)'; }
   }
   function removeBlock(id) { blocks = blocks.filter(b => b.id !== id); renderBlocks(); }
   function moveBlock(id, dir) {
@@ -1859,7 +1903,7 @@
   }
 
   function _renderBlocksRaw() {
-    pel('questionBlocks').innerHTML = blocks.map((b, idx) => `
+    pel('questionBlocks').innerHTML = blocks.map((b, idx) => b.part ? partCardHtml(b, idx) : `
       <div class="border dark:border-zinc-700 rounded-2xl p-4 space-y-3 bg-white dark:bg-zinc-900" data-block="${b.id}">
         <div class="flex items-center justify-between">
           <span class="text-xs font-extrabold text-[#cf1717]">Câu ${b.type === 'text' ? '' : (blocks.slice(0, idx + 1).filter(x => x.type !== 'text').length)} — ${typeLabel[b.type]}</span>
@@ -2099,6 +2143,7 @@
       close_at: pel('asIsTest').checked && pel('asCloseAt').value ? new Date(pel('asCloseAt').value).toISOString() : null,
       test_password: pel('asIsTest').checked ? (pel('asTestPass').value.trim() || null) : null,
       show_result: pel('asShowResult').checked, allow_review: pel('asAllowReview').checked,
+      ...((pel('asIsTest').checked && pel('asExitPass') && pel('asExitPass').value.trim()) ? { exit_password: pel('asExitPass').value.trim() } : (editingId && window.__asHadExit ? { exit_password: null } : {})),
       updated_at: new Date().toISOString()
     };
     const saveRes = editingId ? await sbClient.from('assignments').update(row).eq('id', editingId).select('id, is_test') : await sbClient.from('assignments').insert([row]).select('id, is_test');

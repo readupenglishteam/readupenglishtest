@@ -921,6 +921,7 @@
 
   // Vẽ 1 khối cấp cao nhất (text / reading / câu hỏi thường) ở chế độ làm bài ('attempt') hoặc xem lại ('review')
   function renderTopLevelBlock(q, counter, mode, attempt) {
+    if (q.type === 'text' && q.part === true && window.RUParts) return mode === 'attempt' ? RUParts.headHTML(q) : `<div class="rp-head"><div class="rp-title"><i class="bi bi-layers-fill"></i> ${esc(q.title || '')}</div></div>`;
     if (q.type === 'text') return `<div class="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-2xl p-4 qcontent text-sm ${q.two_col ? 'qcontent-2col' : ''}">${q.content || ''}</div>`;
     if (q.type === 'reading') return renderReadingSplit(q, counter, mode, attempt);
     counter.n++;
@@ -1108,8 +1109,14 @@
     pel('submitBtn').innerHTML = `<i class="bi bi-check-circle-fill"></i> ${T('Nộp Bài', 'Submit')}`;
     // bảng câu hỏi
     AT.nav = [...area.querySelectorAll('[data-qn]')].map(el => ({ n: +el.dataset.qn, id: el.dataset.qid, el }));
+    AT.parts = window.RUParts ? RUParts.build(a.questions) : null; AT.part = 0;
+    if (AT.parts) {
+      RUParts.keyBase = 'ru_pl_' + a.id + '_' + (currentUser ? currentUser.id : ''); RUParts.onMsg = m => notify(m); RUParts.wire(area);
+      const kids = [...area.children]; AT.nav.forEach(o => { o.p = AT.parts.of[kids.indexOf(o.el.closest('#questionArea > *'))]; });
+    }
     const nav = pel('atNav'); nav.classList.remove('hidden');
     nav.innerHTML = `<div class="at-nav-head"><h3>${T('Bảng câu hỏi', 'Question navigation')}</h3><button type="button" class="at-nav-x" onclick="atToggleNav(false)" aria-label="${T('Đóng', 'Close')}"><i class="bi bi-x-lg"></i></button></div>
+      <div id="atPartBox"></div>
       <div id="atNavGrid" class="at-nav-grid">${AT.nav.map(o => `<button type="button" class="qnb" data-n="${o.n}" onclick="atGoQ(${o.n})" aria-label="${T('Câu', 'Question')} ${o.n}"><span class="qnb-n">${o.n}</span><i class="bi bi-flag-fill qnb-f"></i><span class="qnb-s"></span></button>`).join('')}</div>
       <div class="at-nav-legend"><span><i class="lg lg-ans"></i> ${T('Đã trả lời', 'Answered')}</span><span><i class="lg lg-no"></i> ${T('Chưa trả lời', 'Not yet answered')}</span><span><i class="bi bi-flag-fill" style="color:#cf1717"></i> ${T('Đã gắn cờ', 'Flagged')}</span></div>
       <div id="atNavStat" class="at-nav-stat"></div>
@@ -1125,7 +1132,7 @@
       AT.cur = pick || Math.min(...vis); atUpd();
     }, { threshold: .15 });
     AT.nav.forEach(o => AT.io.observe(o.el));
-    atApplyZoom(); atSetupPages(); atUpd();
+    atApplyZoom(); atSetupPages(); if (AT.parts) atShowPart(0, true); atUpd();
   }
   function atUpd() {
     if (!AT || !pel('atNavGrid')) return;
@@ -1136,6 +1143,7 @@
       b.classList.toggle('ans', done); b.classList.toggle('flg', f); b.classList.toggle('cur', o.n === AT.cur);
       const st = o.el.querySelector('.atstat'); if (st) { st.textContent = done ? T('Đã trả lời', 'Answered') : T('Chưa trả lời', 'Not yet answered'); st.classList.toggle('done', done); }
     });
+    if (AT.parts) atPartChips();
     pel('atNavStat').innerHTML = `${T('Đã trả lời', 'Answered')}: <b>${ans}/${AT.nav.length}</b><br>${T('Chưa trả lời', 'Not yet answered')}: <b>${AT.nav.length - ans}</b><br>${T('Gắn cờ', 'Flagged')}: <b>${fl}</b>`;
   }
   function atPaintFlag(id) {
@@ -1152,9 +1160,24 @@
     const nav = pel('atNav'), open = typeof force === 'boolean' ? force : !nav.classList.contains('open');
     nav.classList.toggle('open', open); pel('atNavBk').classList.toggle('open', open);
   }
+  // ----- Part (chỉ khi giáo viên có thêm Part)
+  function atPartChips() {
+    if (!AT || !AT.parts || !pel('atPartBox')) return;
+    const st = AT.parts.parts.map((p, i) => { const qs = AT.nav.filter(o => o.p === i); return qs.length ? qs.filter(o => atAnswered(o.el)).length + '/' + qs.length : ''; });
+    pel('atPartBox').innerHTML = RUParts.chips(AT.parts, AT.part, 'atShowPart', st);
+  }
+  function atShowPart(i, silent) {
+    if (!AT || !AT.parts) return;
+    i = Math.max(0, Math.min(AT.parts.parts.length - 1, i)); AT.part = i;
+    RUParts.show([...pel('questionArea').children], AT.parts, i);
+    if (AT.paged && AT.pages.length) { const kids = [...pel('questionArea').children], pi = AT.pages.findIndex(p => AT.parts.of[kids.indexOf(p.els[p.els.length - 1])] === i); if (pi >= 0 && pi !== AT.page) atGotoPage(pi, true); }
+    atPartChips();
+    if (!silent) { atToggleNav(false); const f = AT.nav.find(o => o.p === i); if (f) { AT.cur = f.n; AT.lockCur = Date.now() + 800; atUpd(); } window.scrollTo({ top: 0, behavior: 'auto' }); }
+  }
   function atGoQ(n) {
     if (!AT) return;
     const el = pel('qn_' + n); if (!el) return;
+    if (AT.parts) { const o = AT.nav.find(x => x.n === n); if (o && o.p != null && o.p !== AT.part) atShowPart(o.p, true); }
     atToggleNav(false);
     if (AT.paged) { const pi = AT.pages.findIndex(p => p.qns.includes(n)); if (pi >= 0 && pi !== AT.page) atGotoPage(pi, true); }
     // điện thoại: bài đọc chia tab → mở tab câu hỏi
@@ -1186,6 +1209,7 @@
     pel('atPrev').disabled = i === 0; pel('atNext').classList.toggle('hidden', i === AT.pages.length - 1);
     pel('atPageInfo').textContent = T(`Trang ${i + 1} / ${AT.pages.length}`, `Page ${i + 1} of ${AT.pages.length}`);
     pel('submitBtn').parentElement.classList.toggle('hidden', i !== AT.pages.length - 1);
+    if (AT.parts) { const kids = [...pel('questionArea').children], last = AT.pages[i].els[AT.pages[i].els.length - 1], pp = AT.parts.of[kids.indexOf(last)]; if (pp != null && pp !== AT.part) atShowPart(pp, true); }
     const first = AT.pages[i].qns[0]; if (first) { AT.cur = first; AT.lockCur = Date.now() + 800; atUpd(); }
     if (!silent || i > 0) window.scrollTo({ top: 0, behavior: 'auto' });
   }
@@ -1275,6 +1299,7 @@
 
   async function submitAssignment() {
     if (!currentAssignment) return;
+    if (window.RUParts) RUParts.stopAll();
     const staffPreview = isStaffRole();
     if (!staffPreview && isAssignmentExpired(currentAssignment)) { notify('⛔ Bài tập đã hết hạn, không thể nộp bài.'); return; }
     if (timerInterval) clearInterval(timerInterval);

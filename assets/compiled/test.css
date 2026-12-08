@@ -18,7 +18,7 @@
   .opt.ok{border-color:#10b981;background:rgba(16,185,129,.12)}.opt.bad{border-color:#ef4444;background:rgba(239,68,68,.1)}
   /* Reading split: independently scrollable panes with a draggable divider (Assignment style). */
   .rsplit-frame{max-width:76rem;margin-left:auto;margin-right:auto}
-  .rsplit{max-width:60rem;margin-left:auto;margin-right:auto;display:flex;gap:0;height:65vh;min-height:420px;border:1px solid #e5e7eb;border-radius:1rem;overflow:hidden;background:#fff}
+  .rsplit{max-width:60rem;margin-left:auto;margin-right:auto;display:flex;gap:0;height:78vh;height:calc(100dvh - 8.5rem);min-height:420px;border:1px solid #e5e7eb;border-radius:1rem;overflow:hidden;background:#fff}
   .dark .rsplit{border-color:#3f3f46;background:#18181b}
   .reading-mode .rsplit{height:calc((100vh - 7.5rem)/var(--exz,1));height:calc((100dvh - 7.5rem)/var(--exz,1))}
   .reading-mode .xwrap{padding-top:.75rem;padding-bottom:.75rem}
@@ -41,7 +41,7 @@
     .r-reading-tabs{display:flex;border:1px solid #e5e7eb;border-bottom:0;border-radius:1rem 1rem 0 0;overflow:hidden;background:#fff}
     .dark .r-reading-tabs{border-color:#3f3f46;background:#18181b}
     .rsplit,.reading-mode .rsplit{display:block;height:auto;min-height:0;max-height:none;border-radius:0 0 1rem 1rem}
-    .rsplit>.pane{display:none;max-height:65vh;min-height:250px;overflow-y:auto}
+    .rsplit>.pane{display:none;max-height:72vh;min-height:250px;overflow-y:auto}
     .rsplit>.pane.r-is-active{display:flex}
     .rsplit>.r-resizer{display:none}
     .reading-mode .xwrap{padding-top:.75rem;padding-bottom:.75rem}
