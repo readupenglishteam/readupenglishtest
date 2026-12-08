@@ -3055,7 +3055,7 @@
     </tr>`;
     const head2 = (nAs || nTe) ? `<tr class="g2">${asH}${teH}</tr>` : '';
     const ownerEd = isOwnerRole();
-    const iMark = (r, col) => { const o = r.orig ? (col === 'att' ? r.orig.att10 : col === 'qt' ? r.orig.qt : col === 'ck' ? r.orig.ck : col === 'fin' ? r.orig.fin : r.orig.sc(col)) : null; return '<span class="gb-i" tabindex="0" title="Your final grade from this activity was manually adjusted.&#10;Grade: ' + (o == null ? '—' : gFmt(o)) + '">i</span>'; };
+    const iMark = (r, col) => { const o = r.orig ? (col === 'att' ? r.orig.att10 : col === 'qt' ? r.orig.qt : col === 'ck' ? r.orig.ck : col === 'fin' ? r.orig.fin : r.orig.sc(col)) : null; return '<span class="adj-i" tabindex="0" data-tip="Your final grade from this activity was manually adjusted.&#10;Grade: ' + (o == null ? '—' : gFmt(o)) + '"><i class="bi bi-info-circle"></i></span>'; };
     const ecell = (v, col, r, cls) => `<td class="${cls || ''}${ownerEd ? ' gb-ed' : ''}" ${ownerEd ? `ondblclick="gbEditCell('${col}','${r.stu.student_id}')" title="Nhấp đúp để sửa điểm"` : ''}>${gFmt(v)}${r.isOv(col) ? iMark(r, col) : ''}</td>`;
     const shown = cfRun('gb', g.rows, gbGet);
     const body = shown.map((r, i) => {

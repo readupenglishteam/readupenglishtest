@@ -619,7 +619,7 @@
 
   function grRender(cid, d) {
     const { cfg, locks, attRows, sessions, assigns, attempts } = d, ov = d.ov || {}, hasOv = c => ov[c] !== undefined;
-    const adjI = col => { const o = O[col]; return '<span class="kq-i" tabindex="0" title="Your final grade from this activity was manually adjusted.&#10;Grade: ' + (o == null ? '—' : grNum2(o)) + '">i</span>'; };
+    const adjI = col => { const o = O[col]; return '<span class="adj-i" tabindex="0" data-tip="Your final grade from this activity was manually adjusted.&#10;Grade: ' + (o == null ? '—' : grNum2(o)) + '"><i class="bi bi-info-circle"></i></span>'; };
     const cls = grClasses[String(cid)] || {};
     const studentName = myProfile?.full_name || currentUser.user_metadata?.full_name || (currentUser.email || '').split('@')[0] || 'Học sinh';
 
