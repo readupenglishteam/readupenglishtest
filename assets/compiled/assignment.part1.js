@@ -807,11 +807,13 @@
       if (allAssignments.length) { pel('assignGridWrap').classList.remove('hidden'); currentPage = 1; renderPage(); }
     }
 
-    const { data, error } = await sbClient.from('assignments').select('id, token, title, description, total_points, created_at, due_date, classes(title, class_code)')
-      .eq('class_id', classId).eq('is_published', true).not('is_test', 'is', true).order('created_at', { ascending: false });
+    let listQ = sbClient.from('assignments').select('id, token, title, description, total_points, created_at, due_date, is_test, is_published, classes(title, class_code)').eq('class_id', classId);
+    if (!isStaffRole()) listQ = listQ.eq('is_published', true).not('is_test', 'is', true);   // giáo viên/trợ giảng thấy cả bài test + bài đang ẩn
+    const { data, error } = await listQ.order('created_at', { ascending: false });
     pel('loadingMsg').classList.add('hidden');
     if (error) { if (!cached) notify('❌ Lỗi tải bài tập: ' + error.message); return; }
     allAssignments = data || [];
+    if (isStaffRole()) allAssignments.forEach(x => { const tag = (x.is_test ? '[TEST] ' : '') + (x.is_published === false ? '[Đang ẩn] ' : ''); if (tag && !String(x.title).startsWith(tag)) x.title = tag + x.title; });
     pel('emptyMsg').classList.toggle('hidden', !!allAssignments.length);
     if (!allAssignments.length) { cacheSet(cacheKey, []); return; }
 
@@ -870,7 +872,9 @@
       pel('vipLockBox').classList.remove('hidden');
       return;
     }
-    const { data: a, error } = await sbClient.from('assignments').select('*, classes(title, class_code)').eq('token', token).eq('is_published', true).not('is_test', 'is', true).maybeSingle();
+    let aQ = sbClient.from('assignments').select('*, classes(title, class_code)').eq('token', token);
+    if (!isStaffRole()) aQ = aQ.eq('is_published', true).not('is_test', 'is', true);
+    const { data: a, error } = await aQ.maybeSingle();
     if (error || !a) { notify('❌ Không tìm thấy bài tập hoặc bài chưa được xuất bản.'); pel('listView').classList.remove('hidden'); pel('loadingMsg').classList.add('hidden'); pel('emptyMsg').classList.remove('hidden'); return; }
 
     // Kiểm tra học sinh có thuộc lớp này không

@@ -152,10 +152,10 @@ function askPass(id){
 }
 function togglePw(){const i=$('pw'),show=i.type==='password';i.type=show?'text':'password';$('pwEye').innerHTML=`<i class="bi bi-eye${show?'-slash':''}"></i>`;i.focus();}
 async function enter(id){
-  const pw=$('pw').value; if(!pw) return toast('Nhập mật khẩu');
+  const pw=$('pw').value||sessionStorage.getItem('rt_pwok_'+id)||''; if(!pw) return toast('Nhập mật khẩu');   // đã vào bài (chế độ mật khẩu thoát) → quay lại không cần nhập lại
   // yêu cầu fullscreen NGAY trong thao tác click của người dùng
   try{ await document.documentElement.requestFullscreen(); }catch(e){ return toast('Trình duyệt không cho bật toàn màn hình — hãy dùng Chrome/Edge/Firefox trên máy tính','x-circle-fill'); }
-  $('pwBtn').disabled=true;
+  $('pwBtn').disabled=true; window.__lastPw=pw;
   const {data,error}=await SB.rpc('test_start',{p_assignment_id:id,p_name:me.name,p_email:me.email,p_password:pw});
   if(error){ if(document.fullscreenElement) document.exitFullscreen(); $('pwBtn').disabled=false; return toast(error.message,'x-circle-fill'); }
   let srv=null;
@@ -191,7 +191,7 @@ function startExam(d,aid,srv){
   initTestReadingSplits($('exQs'));
   examEmptyNotice(typeof d.questions==='string'?(()=>{try{return JSON.parse(d.questions);}catch(e){return [];}})():d.questions);
   X.paged=String(d.description||'').includes('[[ru:paged]]'); X.page=0;
-  X.exit=false; try{ SB.rpc('test_check_exit',{p_assignment_id:String(aid),p_password:null}).then(r=>{ if(X&&!r.error&&r.data==='required') X.exit=true; },()=>{}); }catch(e){}
+  X.exit=false; try{ SB.rpc('test_check_exit',{p_assignment_id:String(aid),p_password:null}).then(r=>{ if(X&&!r.error&&r.data==='required'){ X.exit=true; try{sessionStorage.setItem('rt_pwok_'+aid,window.__lastPw||'');}catch(e){} keepFs(); } },()=>{}); }catch(e){}
   X.parts=window.RUParts?RUParts.build(X.q):null; X.part=0;
   if(X.parts){ RUParts.keyBase='ru_pl_'+aid+'_'+mailKey(me.email); RUParts.onMsg=m=>toast(m); RUParts.wire($('exQs')); }
   restoreAnswers(); buildNav(); applyZoom(); setupPages();
@@ -337,6 +337,7 @@ function violation(reason){
     <button onclick="resume()" class="w-full py-3 rounded-xl bg-[#cf1717] text-white font-extrabold">${X.exit?'Mở khoá và quay lại làm bài':'Quay lại làm bài (toàn màn hình)'}</button></div>`);
   $('modal').style.zIndex=99999;
 }
+function keepFs(){ try{ if(navigator.keyboard&&navigator.keyboard.lock&&document.fullscreenElement) navigator.keyboard.lock(['Escape']).catch(()=>{}); }catch(e){} }   // giữ toàn màn hình: Esc ngắn không thoát được (Chrome/Edge)
 async function resume(){
   if(X&&X.exit){
     const pw=(($('exPw')||{}).value||'').trim(); if(!pw) return toast('Hãy nhập mật khẩu để quay lại bài thi');
@@ -344,7 +345,7 @@ async function resume(){
     if(!r||r.error) return toast('Không kiểm tra được mật khẩu, hãy thử lại');
     if(r.data!=='ok'){ const el=$('exPw'); if(el){el.value='';el.focus();} return toast('Sai mật khẩu'); }
   }
-  try{await document.documentElement.requestFullscreen();}catch(e){return toast('Hãy cho phép toàn màn hình để tiếp tục');} X.lock=false; closeModal(); $('modal').style.zIndex=''; }
+  try{await document.documentElement.requestFullscreen();}catch(e){return toast('Hãy cho phép toàn màn hình để tiếp tục');} X.lock=false; closeModal(); $('modal').style.zIndex=''; if(X&&X.exit) keepFs(); }
 document.addEventListener('fullscreenchange',()=>{ if(X&&!X.done&&!document.fullscreenElement) violation('Bạn đã thoát chế độ toàn màn hình'); });
 document.addEventListener('visibilitychange',()=>{ if(X&&!X.done&&document.hidden) violation('Bạn đã chuyển tab / thu nhỏ trình duyệt'); });
 window.addEventListener('blur',()=>{ if(X&&!X.done) setTimeout(()=>{ if(!document.hasFocus()) violation('Bạn đã chuyển sang cửa sổ khác'); },200); });
