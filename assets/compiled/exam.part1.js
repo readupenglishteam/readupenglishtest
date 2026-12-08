@@ -240,7 +240,7 @@
       currentUser = user;
 
       const urlParams = new URLSearchParams(window.location.search);
-      const token = urlParams.get('token');
+      const token = (urlParams.get('courses') || urlParams.get('token'));
       if (!token) { window.location.href = 'dashboard.html'; return; }
 
       const { data: exam } = await sbClient.from('exams').select('*').eq('token', token).single();
@@ -1073,8 +1073,10 @@ function exitToDashboard() {
   const roomCode = urlParams.get('room_code') || localStorage.getItem('last_active_room');
   
   if (roomCode) {
+    window.__exDone = true;
     window.location.href = `dashboard.html?active_room=${roomCode}`;
   } else {
+    window.__exDone = true;
     window.location.href = `dashboard.html`;
   }
 }
@@ -1493,6 +1495,7 @@ function exStopAll() {
 
 /* ---------- Xem lại sau khi nộp: hiện tất cả phần ---------- */
 function exEnterReview() {
+  window.__exDone = true;
   exGuardStop(); exLockOff();
   document.querySelectorAll('audio').forEach(a => { if (!a.closest('#exAudioHost')) return; try { a.pause(); } catch (e) {} });
   const bar = $ex('exSecBar'); if (bar) bar.classList.add('hidden');
@@ -1742,3 +1745,15 @@ function exConfetti(card, n) {
     card.appendChild(c); setTimeout(() => c.remove(), 2200);
   }
 }
+
+
+/* ---------- Cảnh báo của trình duyệt khi thoát / quay lại / tải lại lúc đang làm bài ---------- */
+window.addEventListener('beforeunload', function (e) {
+  try {
+    if (IS_PREVIEW || !EX || window.__exDone) return;
+    if (new URLSearchParams(location.search).get('result_id')) return;
+    const m = document.getElementById('resultModal'); if (m && !m.classList.contains('hidden')) return;
+    exSaveProgress(false);
+    e.preventDefault(); e.returnValue = '';
+  } catch (err) {}
+});

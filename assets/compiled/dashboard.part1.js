@@ -397,7 +397,7 @@ function exHasProg(id){try{const p='ru_exprog_'+id+'_';for(let i=0;i<localStorag
       if (error) throw error;
       if (!data || !data.length) { box.innerHTML = '<p class="text-gray-500 text-xs sm:text-sm col-span-full">Chưa có tài liệu nào.</p>'; return; }
       box.innerHTML = data.map(m => `
-        <a href="lml.html?token=${encodeURIComponent(m.token)}" class="group block bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-2xl p-4 shadow-sm hover:shadow-lg hover:-translate-y-0.5 hover:border-[#cf1717]/50 transition">
+        <a href="lml.html?courses=${encodeURIComponent(m.token)}" class="group block bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-2xl p-4 shadow-sm hover:shadow-lg hover:-translate-y-0.5 hover:border-[#cf1717]/50 transition">
           <span class="text-[10px] font-bold px-2 py-0.5 bg-red-100 dark:bg-red-950 text-[#cf1717] rounded-full">${escapeHtml(m.lml_topics?.name || 'LML')}</span>
           <h3 class="mt-2 font-extrabold text-sm text-gray-900 dark:text-white group-hover:text-[#cf1717] line-clamp-2">${escapeHtml(m.title)}</h3>
           <p class="mt-1 text-xs text-gray-500 line-clamp-2">${escapeHtml(m.description || '')}</p>
@@ -462,7 +462,7 @@ function exHasProg(id){try{const p='ru_exprog_'+id+'_';for(let i=0;i<localStorag
         ` : ''}
           </div>
 
-          <button onclick="window.location.href='exam.html?token=${exam.token}'" class="px-3 sm:px-4 py-2 bg-[#cf1717] hover:bg-red-700 text-white font-bold text-xs rounded-lg shadow transition whitespace-nowrap">
+          <button onclick="window.location.href='exam.html?courses=${exam.token}'" class="px-3 sm:px-4 py-2 bg-[#cf1717] hover:bg-red-700 text-white font-bold text-xs rounded-lg shadow transition whitespace-nowrap">
             ${exHasProg(exam.id) ? 'Làm tiếp' : 'Vào làm bài'} <i class="bi bi-arrow-right"></i>
           </button>
         </div>
@@ -542,7 +542,7 @@ function exHasProg(id){try{const p='ru_exprog_'+id+'_';for(let i=0;i<localStorag
         <div class="text-right">
           <span class="text-lg font-extrabold text-[#cf1717] dark:text-red-400">${item.score} / 10 điểm</span>
           <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Số câu đã làm: ${totalAns}</p>
-          ${examToken ? `<button onclick="window.location.href='exam.html?token=${encodeURIComponent(examToken)}&result_id=${encodeURIComponent(item.id)}'" class="mt-1.5 text-[10px] font-bold text-white bg-[#cf1717] hover:bg-red-700 px-2.5 py-1 rounded-lg transition"><i class="bi bi-pencil-square"></i> Xem đáp án</button>` : ''}
+          ${examToken ? `<button onclick="window.location.href='exam.html?courses=${encodeURIComponent(examToken)}&result_id=${encodeURIComponent(item.id)}'" class="mt-1.5 text-[10px] font-bold text-white bg-[#cf1717] hover:bg-red-700 px-2.5 py-1 rounded-lg transition"><i class="bi bi-pencil-square"></i> Xem đáp án</button>` : ''}
         </div>
       </div>
     `;
@@ -2145,7 +2145,7 @@ async function handleAISearch() {
               }
 
               html += `
-        <div onclick="window.location.href='exam.html?token=${exam.token}'"
+        <div onclick="window.location.href='exam.html?courses=${exam.token}'"
              class="p-4 bg-gray-50 dark:bg-zinc-800/90 rounded-2xl border border-gray-200/80 dark:border-zinc-700/80 hover:border-[#cf1717] dark:hover:border-[#cf1717] transition cursor-pointer shadow-sm space-y-2.5 group">
 
           <!-- Hàng 1: CHỦ ĐỀ KHÔNG CẦN CHỮ "CHỦ ĐỀ:" + Nút chuyển trang -->
@@ -2311,7 +2311,7 @@ async function handleAISearch() {
                 title: 'Bài Reading Mới!',
                 message: `Đã có bài thi mới: "${newExams[0].title}"`,
                 icon: 'bi-book',
-                linkUrl: `exam.html?token=${newExams[0].token}`
+                linkUrl: `exam.html?courses=${newExams[0].token}`
             });
           }
 
@@ -2665,7 +2665,7 @@ async function handleAISearch() {
             })
             .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'rooms', filter: `room_code=eq.${roomCode}` }, (payload) => {
                 if (payload.new.status === 'playing') {
-                  window.location.href = `exam.html?token=${examToken}&room_code=${roomCode}`;
+                  window.location.href = `exam.html?courses=${examToken}&room_code=${roomCode}`;
                 }
             })
             .subscribe();
@@ -3405,7 +3405,7 @@ async function handleAISearch() {
       <div class="text-right space-y-1.5">
         <span class="block text-base font-black text-red-600">${item.score || 0} điểm</span>
         <span class="block text-[10px] text-gray-400">Bấm để xem lại phòng & chat</span>
-        ${room.exam_token ? `<button onclick="event.stopPropagation(); window.location.href='exam.html?token=${encodeURIComponent(room.exam_token)}&room_code=${encodeURIComponent(item.room_code)}';" class="text-[10px] font-bold text-white bg-[#cf1717] hover:bg-red-700 px-2.5 py-1 rounded-lg transition"><i class="bi bi-pencil-square"></i> Xem đáp án</button>` : ''}
+        ${room.exam_token ? `<button onclick="event.stopPropagation(); window.location.href='exam.html?courses=${encodeURIComponent(room.exam_token)}&room_code=${encodeURIComponent(item.room_code)}';" class="text-[10px] font-bold text-white bg-[#cf1717] hover:bg-red-700 px-2.5 py-1 rounded-lg transition"><i class="bi bi-pencil-square"></i> Xem đáp án</button>` : ''}
       </div>
     `;
                 container.appendChild(card);

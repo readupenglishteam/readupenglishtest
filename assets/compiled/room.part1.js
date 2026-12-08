@@ -302,7 +302,7 @@
   async function handleStartExamForGroup() {
     if (!activeRoomData) return;
     alert(`🚀 Đang chuyển cả nhóm tới bài Reading token: ${activeRoomData.exam_token}`);
-    window.location.href = `exam.html?token=${activeRoomData.exam_token}&room_code=${activeRoomCode}`;
+    window.location.href = `exam.html?courses=${activeRoomData.exam_token}&room_code=${activeRoomCode}`;
   }
 
   async function handleHostDeleteRoom() {

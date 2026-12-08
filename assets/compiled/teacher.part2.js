@@ -1485,7 +1485,7 @@
   }
 
   function copyTokenOf(token) {
-    navigator.clipboard?.writeText('assignment.html?token=' + token).then(() => notify('📋 Đã sao chép đường dẫn!')).catch(() => {});
+    navigator.clipboard?.writeText('assignment.html?courses=' + token).then(() => notify('📋 Đã sao chép đường dẫn!')).catch(() => {});
   }
 
   // ---- Sao chép bài tập sang lớp khác ----
@@ -1777,7 +1777,7 @@
   function previewAsToken() {
     const cls = myClasses.find(c => c.id === currentClassForAssignments);
     const code = cls ? cls.class_code : '...';
-    pel('asTokenPreview').innerText = `assignment.html?token=${slugify(code)}-${slugify(pel('asTitle').value || 'ten-bai-tap')}`;
+    pel('asTokenPreview').innerText = `assignment.html?courses=${slugify(code)}-${slugify(pel('asTitle').value || 'ten-bai-tap')}`;
   }
 
   function newId() { return 'q_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -2159,7 +2159,7 @@
         notify('⚠️ Bài đã lưu nhưng máy chủ KHÔNG giữ "Kiểu hiển thị câu hỏi" (cột description bị trigger/ràng buộc ghi đè hoặc cắt bớt). Hãy kiểm tra cột assignments.description trong Supabase.');
       }
     } catch (e) { console.warn('Không kiểm tra lại được kiểu hiển thị:', e); }
-    notify('🎉 Đã lưu bài tập! Đường dẫn: assignment.html?token=' + token);
+    notify('🎉 Đã lưu bài tập! Đường dẫn: assignment.html?courses=' + token);
     closeBuilder(); cacheDel('assign:' + currentClassForAssignments); loadAssignmentsForClass();
   }
 

@@ -54,7 +54,7 @@
     const params = new URLSearchParams(location.search);
     activeTopic = params.get('topic') || '';
     await loadLibrary();
-    const token = params.get('token');
+    const token = params.get('courses') || params.get('token');
     if (token) { openMaterialByToken(token); return; }
     renderTopics(); renderList();
     loadHistory();
@@ -103,7 +103,7 @@
     pel('matGrid').innerHTML = items.map(m => {
       const tn = (topics.find(t => t.id === m.topic_id) || {}).name || '';
       const best = bestByMaterial[m.id];
-      return `<a href="lml.html?token=${encodeURIComponent(m.token)}" class="group block bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl p-3 text-center shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition">
+      return `<a href="lml.html?courses=${encodeURIComponent(m.token)}" class="group block bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl p-3 text-center shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition">
         <div class="aspect-[3/4] rounded-xl bg-gradient-to-br from-[#cf1717] via-red-500 to-orange-500 flex flex-col items-center justify-center text-white p-3 mb-3 shadow-inner">
           <i class="bi bi-journal-richtext text-4xl mb-2"></i>
           <span class="text-[10px] font-bold uppercase tracking-wider opacity-90 line-clamp-2">${esc(tn)}</span>
@@ -150,7 +150,7 @@
           <td class="p-2.5 font-bold">${esc(m.title || '(bài đã bị xóa)')}</td><td class="p-2.5 text-gray-500">${esc(tn)}</td>
           <td class="p-2.5 text-center"><b class="text-[#cf1717]">${r.auto_score}/${r.total_points}</b> <span class="text-gray-400">(${s10}/10)</span>${r.has_essay ? '<i class="bi bi-file-earmark-text text-amber-500 ml-1" title="Có câu tự luận không chấm điểm"></i>' : ''}</td>
           <td class="p-2.5 text-gray-400">${new Date(r.submitted_at).toLocaleString('vi-VN')}</td>
-          <td class="p-2.5 text-right">${m.token ? `<a href="lml.html?token=${encodeURIComponent(m.token)}" class="font-bold text-[#cf1717] hover:underline whitespace-nowrap">Làm lại</a>` : ''}</td></tr>`;
+          <td class="p-2.5 text-right">${m.token ? `<a href="lml.html?courses=${encodeURIComponent(m.token)}" class="font-bold text-[#cf1717] hover:underline whitespace-nowrap">Làm lại</a>` : ''}</td></tr>`;
       }).join('') + '</tbody></table></div>';
     pel('histPager').innerHTML = pagerHtml(histPage, total, 'goHist');
   }

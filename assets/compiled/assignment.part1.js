@@ -249,7 +249,7 @@
     if (needPwToast) pel('mustChangePwBanner')?.classList.remove('hidden');
 
     const params = new URLSearchParams(window.location.search);
-    const token = params.get('token');
+    const token = params.get('courses') || params.get('token');
     const classId = params.get('class');
     // Tải màn hình chính XONG rồi mới hiện toast nhắc đổi mật khẩu -> hai việc không chạy song song nữa.
     // Khi đang mở trực tiếp 1 bài làm (có token) thì KHÔNG hiện toast để không làm gián đoạn việc làm bài
@@ -471,7 +471,7 @@
     const diffDays = Math.round((new Date(dd) - new Date(todayStr)) / 86400000);
     const tone = scalDueTone(diffDays);
     const [yy, mm, d2] = dd.split('-');
-    return `<a href="assignment.html?token=${encodeURIComponent(x.token)}" class="flex items-center gap-2 bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-xl pl-2 pr-3 py-2 text-xs shadow-sm hover:shadow-md hover:-translate-y-0.5 transition no-underline text-gray-900 dark:text-gray-100">
+    return `<a href="assignment.html?courses=${encodeURIComponent(x.token)}" class="flex items-center gap-2 bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-xl pl-2 pr-3 py-2 text-xs shadow-sm hover:shadow-md hover:-translate-y-0.5 transition no-underline text-gray-900 dark:text-gray-100">
       <span class="w-1.5 self-stretch rounded-full ${tone.bar} flex-shrink-0"></span>
       <span class="flex-1 min-w-0">
         <span class="block font-bold truncate">${esc(x.title)}</span>
@@ -858,7 +858,7 @@
     const pageItems = allAssignments.slice(start, start + PAGE_SIZE);
 
     pel('assignGrid').innerHTML = pageItems.map(a => `
-      <a href="assignment.html?token=${encodeURIComponent(a.token)}" class="block bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl p-4 space-y-2 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition">
+      <a href="assignment.html?courses=${encodeURIComponent(a.token)}" class="block bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl p-4 space-y-2 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition">
         <div class="flex items-center justify-between">
           <span class="text-[10px] font-bold px-2 py-0.5 bg-red-100 dark:bg-red-950 text-[#cf1717] rounded-full">${esc(a.classes?.class_code || '')}</span>
           ${a._attempt ? `<span class="text-[10px] font-bold px-2 py-0.5 bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 rounded-full">Đã nộp: ${Math.round(((a._attempt.auto_score||0)+sumManualScores(a._attempt.manual_scores))*100)/100}/${a._attempt.total_points}</span>` : `<span class="text-[10px] font-bold px-2 py-0.5 bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400 rounded-full">Chưa làm</span>`.replace(/^(?=.*)/, '') && (isAssignmentExpired(a) ? `<span class="text-[10px] font-bold px-2 py-0.5 bg-gray-200 dark:bg-zinc-700 text-gray-600 dark:text-gray-300 rounded-full">Đã hết hạn · Chỉ xem</span>` : `<span class="text-[10px] font-bold px-2 py-0.5 bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400 rounded-full">Chưa làm</span>`)}
@@ -937,6 +937,15 @@
 
     if (a.time_limit_minutes) startTimer(a.time_limit_minutes * 60);
   }
+
+  // Cảnh báo của trình duyệt khi thoát / quay lại / tải lại lúc đang làm bài (không áp dụng cho giáo viên xem thử)
+  window.addEventListener('beforeunload', function (e) {
+    try {
+      const v = pel('attemptView');
+      if (!AT || !v || v.classList.contains('hidden') || isStaffRole()) return;
+      e.preventDefault(); e.returnValue = '';
+    } catch (err) {}
+  });
 
   // Vẽ 1 khối cấp cao nhất (text / reading / câu hỏi thường) ở chế độ làm bài ('attempt') hoặc xem lại ('review')
   function renderTopLevelBlock(q, counter, mode, attempt) {
@@ -1271,7 +1280,7 @@
     if (ids.length) { try { const r = await sbClient.from('profiles').select('id, full_name').in('id', ids); (r.data || []).forEach(p => names[p.id] = p.full_name); } catch (e) {} }
     const who = id => `<b>${esc(names[id] || T('Giáo viên', 'Your teacher'))}</b>`;
     rows.forEach(r => { const ts = tsOf(r.created_at); if (!ts) return;
-      const link = r.is_test ? `<b>${esc(r.title)}</b>` : `<a href="assignment.html?token=${encodeURIComponent(r.token)}" class="hover:underline"><b>${esc(r.title)}</b></a>`;
+      const link = r.is_test ? `<b>${esc(r.title)}</b>` : `<a href="assignment.html?courses=${encodeURIComponent(r.token)}" class="hover:underline"><b>${esc(r.title)}</b></a>`;
       events.push({ kind: 'as', ts, html: T(`${who(r.teacher_id)} đã thêm ${r.is_test ? 'một bài kiểm tra' : 'một bài tập'} mới (${cname(r.class_id)}): ${link}`, `${who(r.teacher_id)} added a new ${r.is_test ? 'test' : 'assignment'} (${cname(r.class_id)}): ${link}`) }); });
     // chốt điểm danh
     try {

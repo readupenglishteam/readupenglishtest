@@ -152,7 +152,7 @@
         <td class="td">${m.is_published ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Đã xuất bản</span>' : '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-gray-200 text-gray-600">Bản nháp</span>'}</td>
         <td class="td text-gray-500">${fmtDT(m.created_at)}</td>
         <td class="td text-right whitespace-nowrap">
-          <a href="lml.html?token=${encodeURIComponent(m.token)}" target="_blank" class="px-2 text-emerald-600 hover:underline text-xs font-bold"><i class="bi bi-eye"></i> Xem</a>
+          <a href="lml.html?courses=${encodeURIComponent(m.token)}" target="_blank" class="px-2 text-emerald-600 hover:underline text-xs font-bold"><i class="bi bi-eye"></i> Xem</a>
           <button onclick="editMaterial('${m.id}')" class="px-2 text-indigo-500 hover:underline text-xs font-bold"><i class="bi bi-pencil"></i> Sửa</button>
           <button onclick="deleteMaterial('${m.id}')" class="px-2 text-red-500 hover:underline text-xs font-bold"><i class="bi bi-trash"></i> Xóa</button>
         </td></tr>`).join('') + '</tbody></table></div>';
@@ -297,7 +297,7 @@
   function previewAsToken() {
     const id = pel('editingId').value;
     const ex = id ? materials.find(x => x.id === id) : null;
-    pel('asTokenPreview').innerText = 'lml.html?token=' + (ex ? ex.token : slugify(pel('asTitle').value || 'ten-bai-tap'));
+    pel('asTokenPreview').innerText = 'lml.html?courses=' + (ex ? ex.token : slugify(pel('asTitle').value || 'ten-bai-tap'));
   }
 
   function newId() { return 'q_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -595,7 +595,7 @@
     const res = editingId ? await sbClient.from('lml_materials').update(row).eq('id', editingId).select('id') : await sbClient.from('lml_materials').insert([row]).select('id');
     if (res.error) return notify('❌ Lỗi lưu bài tập: ' + res.error.message);
     if (!res.data || !res.data.length) return notify('❌ Không lưu được (bị chặn bởi RLS). Hãy kiểm tra tài khoản có role admin và đã chạy lml_setup.sql.');
-    notify('🎉 Đã lưu bài tập! Đường dẫn: lml.html?token=' + token);
+    notify('🎉 Đã lưu bài tập! Đường dẫn: lml.html?courses=' + token);
     closeBuilder(); loadMaterials(); loadTopics();
   }
 

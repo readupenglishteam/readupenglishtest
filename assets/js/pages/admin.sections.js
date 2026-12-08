@@ -151,7 +151,7 @@ function secToPreview(sections) {
 }
 // "Xem thử" trong danh sách: mở đúng phòng thi thật (không lưu kết quả)
 function previewExam(token) {
-  window.open('exam.html?token=' + encodeURIComponent(token) + '&preview=1', '_blank');
+  window.open('exam.html?courses=' + encodeURIComponent(token) + '&preview=1', '_blank');
 }
 // Bản nháp đang soạn: vẫn dùng khung xem thử nhanh
 function previewDraftExam() {
