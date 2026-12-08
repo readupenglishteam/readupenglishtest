@@ -914,6 +914,7 @@
     pel('attemptView').classList.remove('hidden');
 
     const counter = { n: 0 };
+    if (window.RUParts) RUParts.unlimited = isStaffRole();   // giáo viên/trợ giảng nghe không giới hạn
     pel('questionArea').innerHTML = (a.questions || []).map(q => renderTopLevelBlock(q, counter, 'attempt')).join('');
     pel('questionArea').querySelectorAll('img').forEach(im => { im.loading = 'lazy'; im.decoding = 'async'; });
     initReadingHighlighting();
