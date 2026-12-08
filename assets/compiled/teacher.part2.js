@@ -2969,7 +2969,7 @@
   }
 
   // Tính toàn bộ bảng điểm từ gbData + gbCfg
-  function computeGradebook() {
+  function computeGradebook(noOv) {
     const { students, sessions, attRows, assigns, attempts } = gbData;
     const today = acalTodayStr();
     const heldIds = new Set(sessions.filter(s => s.status !== 'suspended' && String(s.session_date).slice(0, 10) <= today).map(s => s.id));
@@ -2995,7 +2995,7 @@
     const rows = students.map(stu => {
       const sid = stu.student_id;
       const pres = presentOf[sid] || 0;
-      const ovx = c => (gbData.ov || {})[c + '|' + sid], isOv = c => ovx(c) !== undefined;
+      const ovx = c => noOv ? undefined : (gbData.ov || {})[c + '|' + sid], isOv = c => ovx(c) !== undefined;
       const att10 = isOv('att') ? ovx('att') : (totalDays ? pres / totalDays * 10 : null);
       const sc = id => isOv(String(id)) ? ovx(String(id)) : best[id + '|' + sid];
       const pool = (list, ids) => {
@@ -3011,6 +3011,10 @@
       const finR = isOv('fin') ? ovx('fin') : (fin == null ? null : Math.round(fin * 100) / 100);
       return { stu, pres, totalDays, att10, sc, qt, ck, fin: finR, rank: gradeRank(finR), isOv };
     });
+    if (!noOv && Object.keys(gbData.ov || {}).length) {
+      const base = computeGradebook(true), by = {}; base.rows.forEach(r => { by[r.stu.student_id] = r; });
+      rows.forEach(r => { r.orig = by[r.stu.student_id]; });
+    }
     return { rows, asList, testList, qtIds, ckIds, totalDays };
   }
 
@@ -3051,8 +3055,8 @@
     </tr>`;
     const head2 = (nAs || nTe) ? `<tr class="g2">${asH}${teH}</tr>` : '';
     const ownerEd = isOwnerRole();
-    const iMark = '<span class="gb-i" title="Your final grade from this activity was manually adjusted.">i</span>';
-    const ecell = (v, col, r, cls) => `<td class="${cls || ''}${ownerEd ? ' gb-ed' : ''}" ${ownerEd ? `ondblclick="gbEditCell('${col}','${r.stu.student_id}')" title="Nhấp đúp để sửa điểm"` : ''}>${gFmt(v)}${r.isOv(col) ? iMark : ''}</td>`;
+    const iMark = (r, col) => { const o = r.orig ? (col === 'att' ? r.orig.att10 : col === 'qt' ? r.orig.qt : col === 'ck' ? r.orig.ck : col === 'fin' ? r.orig.fin : r.orig.sc(col)) : null; return '<span class="gb-i" tabindex="0" title="Your final grade from this activity was manually adjusted.&#10;Grade: ' + (o == null ? '—' : gFmt(o)) + '">i</span>'; };
+    const ecell = (v, col, r, cls) => `<td class="${cls || ''}${ownerEd ? ' gb-ed' : ''}" ${ownerEd ? `ondblclick="gbEditCell('${col}','${r.stu.student_id}')" title="Nhấp đúp để sửa điểm"` : ''}>${gFmt(v)}${r.isOv(col) ? iMark(r, col) : ''}</td>`;
     const shown = cfRun('gb', g.rows, gbGet);
     const body = shown.map((r, i) => {
       const asC = g.asList.map(a => ecell(r.sc(a.id), String(a.id), r)).join('');
