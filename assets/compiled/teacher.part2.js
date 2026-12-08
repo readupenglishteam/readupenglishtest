@@ -2916,6 +2916,18 @@
     if (s >= 4) return { t: 'Yếu', c: 'g-rank-y' };
     return { t: 'Kém', c: 'g-rank-km' };
   }
+  const gW0 = (items, wm) => {
+    if (!items.length) return null;
+    wm = wm || {};
+    const has = x => wm[x.id] != null && wm[x.id] !== '' && isFinite(Number(wm[x.id]));
+    const set = items.filter(has);
+    if (!set.length) return items.reduce((s, x) => s + x.v, 0) / items.length;   // không đặt % → mọi bài chia đều
+    const unset = items.filter(x => !has(x)), used = set.reduce((s, x) => s + Number(wm[x.id]), 0);
+    if (!unset.length) { const div = Math.max(100, used); return Math.min(10, set.reduce((s, x) => s + x.v * Number(wm[x.id]), 0) / div); }
+    const each = Math.max(0, 100 - used) / unset.length;   // bài chưa đặt % chia đều phần còn lại
+    return Math.min(10, (set.reduce((s, x) => s + x.v * Number(wm[x.id]), 0) + unset.reduce((s, x) => s + x.v * each, 0)) / 100);
+  };
+  const gW = items => gW0(items, gbCfg && gbCfg.weights);
   const gFmt = v => v == null ? '—' : String(Math.round(v * 100) / 100).replace('.', ',');
   const gAvg = arr => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
 
@@ -3000,13 +3012,13 @@
       const sc = id => isOv(String(id)) ? ovx(String(id)) : best[id + '|' + sid];
       const pool = (list, ids) => {
         const arr = [];
-        list.forEach(a => { if (!ids.has(a.id)) return; const v = sc(a.id); if (v !== undefined) arr.push(v); else if (gbCfg.missingZero) arr.push(0); });
+        list.forEach(a => { if (!ids.has(a.id)) return; const v = sc(a.id); if (v !== undefined) arr.push({ v, id: String(a.id) }); else if (gbCfg.missingZero) arr.push({ v: 0, id: String(a.id) }); });
         return arr;
       };
       const qtArr = pool(assigns, qtIds);
       const aw = gbCfg.attPct || 0;
-      if (gbCfg.attInQt && !aw && att10 != null) qtArr.push(att10);
-      const qt = isOv('qt') ? ovx('qt') : gAvg(qtArr), ck = isOv('ck') ? ovx('ck') : gAvg(pool(assigns, ckIds));
+      if (gbCfg.attInQt && !aw && att10 != null) qtArr.push({ v: att10, id: '__att' });
+      const qt = isOv('qt') ? ovx('qt') : gW(qtArr), ck = isOv('ck') ? ovx('ck') : gW(pool(assigns, ckIds));
       const fin = (qt != null && ck != null && (!aw || att10 != null)) ? ((aw ? att10 * aw : 0) + qt * gbCfg.qtPct + ck * gbCfg.ckPct) / 100 : null;
       const finR = isOv('fin') ? ovx('fin') : (fin == null ? null : Math.round(fin * 100) / 100);
       return { stu, pres, totalDays, att10, sc, qt, ck, fin: finR, rank: gradeRank(finR), isOv };
@@ -3128,7 +3140,7 @@
     pel('gcClassTitle').textContent = c ? c.class_code + ' — ' + c.title : '';
     // Cả 2 danh sách đều liệt kê TẤT CẢ bài (Assignment + Test) để giáo viên chọn bài bất kỳ cho ĐQT hoặc ĐCK
     const all = gbData.assigns;
-    const list = (ids, name) => all.map(a => `<label class="flex items-center gap-2 text-xs"><input type="checkbox" data-${name}="${a.id}" onchange="gcExclusive(this)" ${ids.map(String).includes(String(a.id)) ? 'checked' : ''}> <span class="truncate" title="${esc(a.title)}">${a.is_test ? '<i class="bi bi-lock-fill"></i> ' : ''}${esc(a.title)}${a.is_test ? ' <em class="text-[10px] text-amber-600 not-italic font-bold">(Test)</em>' : ''}</span></label>`).join('') || '<p class="text-xs text-gray-400 italic">Chưa có bài nào.</p>';
+    const list = (ids, name) => all.map(a => `<label class="flex items-center gap-2 text-xs"><input type="checkbox" data-${name}="${a.id}" onchange="gcExclusive(this)" ${ids.map(String).includes(String(a.id)) ? 'checked' : ''}> <span class="truncate" title="${esc(a.title)}">${a.is_test ? '<i class="bi bi-lock-fill"></i> ' : ''}${esc(a.title)}${a.is_test ? ' <em class="text-[10px] text-amber-600 not-italic font-bold">(Test)</em>' : ''}</span><input type="number" min="0" max="100" step="0.5" placeholder="%" title="% điểm của bài này (để trống = chia đều)" data-w="${a.id}" value="${(gbCfg.weights && gbCfg.weights[a.id] != null) ? gbCfg.weights[a.id] : ''}" class="ml-auto w-14 p-0.5 text-xs text-center border rounded dark:bg-zinc-800 dark:border-zinc-700"></label>`).join('') || '<p class="text-xs text-gray-400 italic">Chưa có bài nào.</p>';
     pel('gcQtList').innerHTML = list(gbCfg.qtIds || [], 'qt');
     pel('gcCkList').innerHTML = list(gbCfg.ckIds || [], 'ck');
     document.querySelectorAll('input[name=gcQtMode]').forEach(r => r.checked = r.value === gbCfg.qtMode);
@@ -3178,7 +3190,11 @@
       ckIds: [...document.querySelectorAll('[data-ck]:checked')].map(x => x.dataset.ck),
       attPct, qtPct, ckPct, missingZero: pel('gcMissingZero').checked, attInQt: attPct > 0 ? false : pel('gcAttInQt').checked,
       published: gbCfg.published || [],   // giữ nguyên các cột đã chốt
+      weights: {},
     };
+    { const picked = new Set([...cfg.qtIds, ...cfg.ckIds]); let bad = false;
+      document.querySelectorAll('input[data-w]').forEach(inp => { const v = inp.value.trim(); if (v === '') return; const n = parseFloat(v.replace(',', '.')); if (!isFinite(n) || n < 0) { bad = true; return; } const id = inp.dataset.w; if (cfg.qtMode === 'all' || cfg.ckMode === 'all' || picked.has(id)) cfg.weights[id] = n; });
+      if (bad) return notify('⚠️ % của từng bài phải là số từ 0 trở lên.'); }
     if (cfg.qtMode === 'pick' && !cfg.qtIds.length) return notify('⚠️ Chọn ít nhất 1 bài cho điểm quá trình (hoặc chọn "Tất cả").');
     if (cfg.ckMode === 'pick' && !cfg.ckIds.length) return notify('⚠️ Chọn ít nhất 1 bài cho điểm cuối kỳ (hoặc chọn "Tất cả").');
     const saved = await persistGradeCfg(cfg);

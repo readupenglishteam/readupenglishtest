@@ -617,6 +617,17 @@
     }
   }
 
+  const grW = (items, wm) => {
+    if (!items.length) return null;
+    wm = wm || {};
+    const has = x => wm[x.id] != null && wm[x.id] !== '' && isFinite(Number(wm[x.id]));
+    const set = items.filter(has);
+    if (!set.length) return items.reduce((s, x) => s + x.v, 0) / items.length;   // không đặt % → mọi bài chia đều
+    const unset = items.filter(x => !has(x)), used = set.reduce((s, x) => s + Number(wm[x.id]), 0);
+    if (!unset.length) { const div = Math.max(100, used); return Math.min(10, set.reduce((s, x) => s + x.v * Number(wm[x.id]), 0) / div); }
+    const each = Math.max(0, 100 - used) / unset.length;   // bài chưa đặt % chia đều phần còn lại
+    return Math.min(10, (set.reduce((s, x) => s + x.v * Number(wm[x.id]), 0) + unset.reduce((s, x) => s + x.v * each, 0)) / 100);
+  };
   function grRender(cid, d) {
     const { cfg, locks, attRows, sessions, assigns, attempts } = d, ov = d.ov || {}, hasOv = c => ov[c] !== undefined;
     const adjI = col => { const o = O[col]; return '<span class="adj-i" tabindex="0" data-tip="Your final grade from this activity was manually adjusted.&#10;Grade: ' + (o == null ? '—' : grNum2(o)) + '"><i class="bi bi-info-circle"></i></span>'; };
@@ -647,12 +658,12 @@
       if (best[r.assignment_id] === undefined || v > best[r.assignment_id]) best[r.assignment_id] = v;
     });
     assigns.forEach(a => { if (hasOv(String(a.id))) best[a.id] = ov[String(a.id)]; });
-    const pool = (list, ids) => { const arr = []; list.forEach(a => { if (!ids.has(a.id)) return; const v = best[a.id]; if (v !== undefined) arr.push(v); else if (cfg.missingZero) arr.push(0); }); return arr; };
+    const pool = (list, ids) => { const arr = []; list.forEach(a => { if (!ids.has(a.id)) return; const v = best[a.id]; if (v !== undefined) arr.push({ v, id: String(a.id) }); else if (cfg.missingZero) arr.push({ v: 0, id: String(a.id) }); }); return arr; };
     const aw = cfg.attPct || 0;
     const qtArr = pool(qtAll, qtIds);
     const attInQt = !aw && !!cfg.attInQt && att10 != null;
-    if (attInQt) qtArr.push(att10);
-    const qtV = hasOv('qt') ? ov.qt : grAvg(qtArr), ckV = hasOv('ck') ? ov.ck : grAvg(pool(ckAll, ckIds));
+    if (attInQt) qtArr.push({ v: att10, id: '__att' });
+    const qtV = hasOv('qt') ? ov.qt : grW(qtArr, cfg.weights), ckV = hasOv('ck') ? ov.ck : grW(pool(ckAll, ckIds), cfg.weights);
     const qt = qtDone ? qtV : null, ck = ckDone ? ckV : null;
     const finRaw = (finDone && hasOv('fin')) ? ov.fin : (finDone && qtV != null && ckV != null && (!aw || att10 != null)) ? ((aw ? att10 * aw : 0) + qtV * cfg.qtPct + ckV * cfg.ckPct) / 100 : null;
     const fin = finRaw == null ? null : Math.round(finRaw * 100) / 100;
@@ -662,9 +673,9 @@
     { const b0 = {}; attempts.forEach(r => { const tp = r.total_points || totalOf[r.assignment_id] || 0; if (!tp) return; const v = Math.min(10, ((r.auto_score || 0) + sumManualScores(r.manual_scores)) / tp * 10); if (b0[r.assignment_id] === undefined || v > b0[r.assignment_id]) b0[r.assignment_id] = v; });
       assigns.forEach(a => { if (b0[a.id] !== undefined) O[String(a.id)] = b0[a.id]; });
       const a0 = totalDays ? pres / totalDays * 10 : null; O.att = a0;
-      const pl0 = (list, ids) => { const arr = []; list.forEach(a => { if (!ids.has(a.id)) return; const v = b0[a.id]; if (v !== undefined) arr.push(v); else if (cfg.missingZero) arr.push(0); }); return arr; };
-      const q0 = pl0(qtAll, qtIds); if (!aw && !!cfg.attInQt && a0 != null) q0.push(a0);
-      O.qt = grAvg(q0); O.ck = grAvg(pl0(ckAll, ckIds));
+      const pl0 = (list, ids) => { const arr = []; list.forEach(a => { if (!ids.has(a.id)) return; const v = b0[a.id]; if (v !== undefined) arr.push({ v, id: String(a.id) }); else if (cfg.missingZero) arr.push({ v: 0, id: String(a.id) }); }); return arr; };
+      const q0 = pl0(qtAll, qtIds); if (!aw && !!cfg.attInQt && a0 != null) q0.push({ v: a0, id: '__att' });
+      O.qt = grW(q0, cfg.weights); O.ck = grW(pl0(ckAll, ckIds), cfg.weights);
       O.fin = (O.qt != null && O.ck != null && (!aw || a0 != null)) ? Math.round(((aw ? a0 * aw : 0) + O.qt * cfg.qtPct + O.ck * cfg.ckPct) / 100 * 100) / 100 : null; }
 
     // ---- HTML
