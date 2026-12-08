@@ -3148,12 +3148,44 @@
     pel('gcAttPct').value = gbCfg.attPct || 0; pel('gcQtPct').value = gbCfg.qtPct; pel('gcCkPct').value = gbCfg.ckPct;
     pel('gcAttInQt').checked = !!gbCfg.attInQt; pel('gcMissingZero').checked = !!gbCfg.missingZero;
     pel('gradeCfgModal').classList.remove('hidden'); pel('gradeCfgModal').classList.add('flex');
+    const m = pel('gradeCfgModal'); if (!m._wsum) { m._wsum = 1; m.addEventListener('input', gcWSum); m.addEventListener('change', gcWSum); }
+    gcWSum();
   }
   // Mỗi bài chỉ thuộc 1 phần: tích ở ĐQT thì tự bỏ tích ở ĐCK và ngược lại
   function gcExclusive(el) {
     if (!el.checked) return;
     const other = el.hasAttribute('data-qt') ? 'ck' : 'qt', id = el.getAttribute('data-qt') || el.getAttribute('data-ck');
     document.querySelectorAll(`[data-${other}]`).forEach(x => { if (x.getAttribute('data-' + other) === id) x.checked = false; });
+  }
+  // % riêng từng bài: đọc từ ô nhập, kiểm tra mỗi phần (ĐQT / ĐCK) có đặt % thì phải đủ đúng 100%
+  function gcCheckWeights(cfg, strict) {
+    const wIn = {}; let bad = false;
+    document.querySelectorAll('input[data-w]').forEach(inp => { const v = inp.value.trim(); if (v === '') return; const n = parseFloat(v.replace(',', '.')); if (!isFinite(n) || n < 0) { bad = true; return; } wIn[inp.dataset.w] = n; });
+    if (bad) return { err: '⚠️ % của từng bài phải là số từ 0 trở lên.' };
+    const g = gradeGroups(gbData.assigns, cfg), weights = {}, info = {};
+    for (const [key, set, label] of [['qt', g.qtIds, 'Điểm quá trình'], ['ck', g.ckIds, 'Điểm cuối kỳ']]) {
+      const ids = gbData.assigns.filter(a => set.has(a.id));
+      const given = ids.filter(a => wIn[a.id] !== undefined);
+      const sum = Math.round(given.reduce((t, a) => t + wIn[a.id], 0) * 100) / 100;
+      info[key] = { n: ids.length, given: given.length, sum };
+      if (!given.length) continue;   // không đặt % → mọi bài chia đều
+      if (strict && given.length < ids.length) return { err: `⚠️ ${label}: đã đặt % cho một số bài thì phải đặt % cho TẤT CẢ ${ids.length} bài của phần này (đang thiếu ${ids.length - given.length} bài), hoặc xóa hết % để chia đều.` };
+      if (strict && Math.abs(sum - 100) > 0.01) return { err: `⚠️ ${label}: tổng % các bài đang là ${String(sum).replace('.', ',')}%, phải bằng đúng 100% mới lưu được.` };
+      given.forEach(a => { weights[a.id] = wIn[a.id]; });
+    }
+    return { weights, info };
+  }
+  function gcWSum() {
+    if (!gbData) return;
+    const cfg = { qtMode: document.querySelector('input[name=gcQtMode]:checked')?.value || 'all', ckMode: document.querySelector('input[name=gcCkMode]:checked')?.value || 'all',
+      qtIds: [...document.querySelectorAll('[data-qt]:checked')].map(x => x.dataset.qt), ckIds: [...document.querySelectorAll('[data-ck]:checked')].map(x => x.dataset.ck) };
+    const r = gcCheckWeights(cfg, false); if (r.err) return;
+    [['qt', 'gcQtList'], ['ck', 'gcCkList']].forEach(([k, id]) => {
+      let el = document.getElementById(id + 'Sum');
+      if (!el) { el = document.createElement('p'); el.id = id + 'Sum'; el.className = 'text-[11px] font-bold mt-1'; pel(id).insertAdjacentElement('afterend', el); }
+      const i = r.info[k];
+      el.innerHTML = !i.given ? '<span class="text-gray-400">Không đặt % → các bài chia đều.</span>' : (Math.abs(i.sum - 100) <= 0.01 ? `<span class="text-emerald-600"><i class="bi bi-check-circle-fill"></i> Tổng % = 100 ✔</span>` : `<span class="text-red-600"><i class="bi bi-exclamation-circle-fill"></i> Tổng % = ${String(i.sum).replace('.', ',')} (cần đúng 100, đặt cho ${i.given}/${i.n} bài)</span>`);
+    });
   }
   function closeGradeCfg() { pel('gradeCfgModal').classList.add('hidden'); pel('gradeCfgModal').classList.remove('flex'); }
   function gcSyncPct(which) {
@@ -3192,9 +3224,7 @@
       published: gbCfg.published || [],   // giữ nguyên các cột đã chốt
       weights: {},
     };
-    { const picked = new Set([...cfg.qtIds, ...cfg.ckIds]); let bad = false;
-      document.querySelectorAll('input[data-w]').forEach(inp => { const v = inp.value.trim(); if (v === '') return; const n = parseFloat(v.replace(',', '.')); if (!isFinite(n) || n < 0) { bad = true; return; } const id = inp.dataset.w; if (cfg.qtMode === 'all' || cfg.ckMode === 'all' || picked.has(id)) cfg.weights[id] = n; });
-      if (bad) return notify('⚠️ % của từng bài phải là số từ 0 trở lên.'); }
+    { const chk = gcCheckWeights(cfg, true); if (chk.err) return notify(chk.err); cfg.weights = chk.weights; }
     if (cfg.qtMode === 'pick' && !cfg.qtIds.length) return notify('⚠️ Chọn ít nhất 1 bài cho điểm quá trình (hoặc chọn "Tất cả").');
     if (cfg.ckMode === 'pick' && !cfg.ckIds.length) return notify('⚠️ Chọn ít nhất 1 bài cho điểm cuối kỳ (hoặc chọn "Tất cả").');
     const saved = await persistGradeCfg(cfg);
