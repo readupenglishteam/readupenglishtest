@@ -543,6 +543,7 @@
     const qtIds = new Set(), ckIds = new Set();
     assigns.forEach(a => {
       const id = String(a.id);
+      if (a.custom) { (a.group === 'ck' ? ckIds : qtIds).add(a.id); return; }
       if (qtPick ? qtPick.has(id) : (!a.is_test && !(ckPick && ckPick.has(id)))) qtIds.add(a.id);
       else if (ckPick ? ckPick.has(id) : !!a.is_test) ckIds.add(a.id);
     });
@@ -610,7 +611,9 @@
       const ov = {};
       try { const o = await sbClient.from('class_grade_overrides').select('col, value').eq('class_id', cid).eq('student_id', currentUser.id); if (!o.error) (o.data || []).forEach(x => { ov[x.col] = Number(x.value); }); } catch (e) {}
       if (seq !== grSeq) return;
-      grRender(cid, { ov, cfg: { ...GR_DEFAULT_CFG, ...(cfgRaw || {}) }, locks, attRows, sessions, assigns, attempts });
+      const cfgM = { ...GR_DEFAULT_CFG, ...(cfgRaw || {}) };
+      const customA = (cfgM.custom || []).map(c => ({ id: c.id, title: c.name, is_test: false, total_points: 10, custom: true, group: c.group === 'ck' ? 'ck' : 'qt' }));
+      grRender(cid, { ov, cfg: cfgM, locks, attRows, sessions, assigns: assigns.concat(customA), attempts });
     } catch (err) {
       if (seq !== grSeq) return;
       body.innerHTML = `<p class="text-red-500 text-xs">Lỗi tải kết quả học tập: ${esc(err.message || err)}</p>`;
@@ -683,7 +686,7 @@
     const asRows = asList.map((a, i) => {
       const v = best[a.id], on = qtIds.has(a.id);
       const st = v === undefined ? `<span class="kq-badge kq-b-miss">Chưa nộp${on && cfg.missingZero ? ' · tính 0 điểm' : ''}</span>` : (on ? '<span class="kq-badge kq-b-qt">Lấy điểm QT</span>' : '');
-      return `<tr><td class="kq-c">${i + 1}</td><td class="font-semibold">${esc(a.title)}</td><td class="kq-c">${scoreCell(v, hasOv(String(a.id)) ? String(a.id) : '')}</td><td>${st}</td></tr>`;
+      return `<tr><td class="kq-c">${i + 1}</td><td class="font-semibold">${esc(a.title)}</td><td class="kq-c">${scoreCell(v, hasOv(String(a.id)) && !a.custom ? String(a.id) : '')}</td><td>${st}</td></tr>`;
     });
     if (attInQt) asRows.push(`<tr><td class="kq-c">${asList.length + 1}</td><td class="font-semibold">Chuyên cần (${pres}/${totalDays} buổi)</td><td class="kq-c">${scoreCell(att10, hasOv('att') ? 'att' : '')}</td><td><span class="kq-badge kq-b-qt">Lấy điểm QT</span></td></tr>`);
     const asBody = asRows.join('') || '<tr><td colspan="4" class="text-gray-400 italic">Giáo viên chưa chốt cột điểm quá trình nào.</td></tr>';
@@ -691,7 +694,7 @@
     const teBody = testList.map((a, i) => {
       const v = best[a.id], on = ckIds.has(a.id);
       const st = v === undefined ? `<span class="kq-badge kq-b-miss">Chưa làm${on && cfg.missingZero ? ' · tính 0 điểm' : ''}</span>` : (on ? '<span class="kq-badge kq-b-ck">Lấy điểm CK</span>' : '');
-      return `<tr><td class="kq-c">${i + 1}</td><td class="font-semibold">${esc(a.title)}</td><td class="kq-c">${scoreCell(v, hasOv(String(a.id)) ? String(a.id) : '')}</td><td>${st}</td></tr>`;
+      return `<tr><td class="kq-c">${i + 1}</td><td class="font-semibold">${esc(a.title)}</td><td class="kq-c">${scoreCell(v, hasOv(String(a.id)) && !a.custom ? String(a.id) : '')}</td><td>${st}</td></tr>`;
     }).join('') || '<tr><td colspan="4" class="text-gray-400 italic">Giáo viên chưa chốt cột điểm cuối kỳ nào.</td></tr>';
 
     const attWeight = aw ? aw + '%' : (attInQt ? 'Tính trong ĐQT' : '0%');

@@ -2890,15 +2890,18 @@
     gbCharts.push(new Chart(pel('gbChartAvg'), { type: 'bar', data: { labels: ['Điểm danh', 'ĐQT', 'ĐCK', 'Tổng kết'], datasets: [{ label: 'Điểm TB (thang 10)', data: [av('att10'), av('qt'), av('ck'), av('fin')], backgroundColor: ['#0d9488', '#0284c7', '#7c3aed', '#cf1717'] }] }, options: { ...opt, scales: { y: { beginAtZero: true, max: 10 } } } }));
   }
 
-  const GRADE_DEFAULT_CFG = { qtMode: 'all', qtIds: [], ckMode: 'all', ckIds: [], attPct: 0, qtPct: 40, ckPct: 60, missingZero: true, attInQt: false, published: [] };
+  const GRADE_DEFAULT_CFG = { qtMode: 'all', qtIds: [], ckMode: 'all', ckIds: [], attPct: 0, qtPct: 40, ckPct: 60, missingZero: true, attInQt: false, published: [], custom: [] };
   // Phân nhóm cột điểm: mỗi bài thuộc đúng 1 phần (ĐQT hoặc ĐCK). Chế độ "Tất cả" như cũ (Assignment -> ĐQT, Test -> ĐCK);
   // chế độ "Chọn một số bài" cho phép chọn BẤT KỲ bài nào (Assignment hoặc Test) cho phần đó.
+  // Cột điểm giáo viên tự thêm trên bảng điểm (đặt tên + nhập điểm tay) — lưu trong cfg.custom, điểm lưu ở class_grade_overrides (col = id cột)
+  const gbCustomAssigns = cfg => ((cfg && cfg.custom) || []).map(c => ({ id: c.id, title: c.name, is_test: false, total_points: 10, custom: true, group: c.group === 'ck' ? 'ck' : 'qt' }));
   function gradeGroups(assigns, cfg) {
     const norm = x => new Set((x || []).map(String));
     const qtPick = cfg.qtMode === 'pick' ? norm(cfg.qtIds) : null, ckPick = cfg.ckMode === 'pick' ? norm(cfg.ckIds) : null;
     const qtIds = new Set(), ckIds = new Set();
     assigns.forEach(a => {
       const id = String(a.id);
+      if (a.custom) { (a.group === 'ck' ? ckIds : qtIds).add(a.id); return; }   // cột nhập tay: thuộc đúng phần đã chọn
       if (qtPick ? qtPick.has(id) : (!a.is_test && !(ckPick && ckPick.has(id)))) qtIds.add(a.id);
       else if (ckPick ? ckPick.has(id) : !!a.is_test) ckIds.add(a.id);
     });
@@ -2946,8 +2949,9 @@
     const cid = pel('gradeClassFilter').value;
     if (gbClassId !== cid) { CF.gb.f = {}; CF.gb.sort = null; }
     gbClassId = cid;
-    ['btnGradeCfg', 'btnGradeReload', 'btnGradeExport'].forEach(id => pel(id).disabled = !cid);
+    ['btnGradeCfg', 'btnGradeReload', 'btnGradeExport', 'btnGradeAddCol'].forEach(id => { const b = pel(id); if (b) b.disabled = !cid; });
     pel('btnGradeCfg').classList.toggle('hidden', !isOwnerRole());
+    if (pel('btnGradeAddCol')) pel('btnGradeAddCol').classList.toggle('hidden', !isOwnerRole());
     const wrap = pel('gradeTableWrap');
     if (!cid) { gbData = null; pel('gradeCharts').classList.add('hidden'); wrap.innerHTML = '<p class="text-gray-400 text-sm p-4"><i class="bi bi-arrow-up-circle"></i> Hãy chọn một lớp ở trên để xem bảng điểm.</p>'; pel('gradeSummaryLine').textContent = ''; return; }
     wrap.innerHTML = '<p class="text-xs text-gray-400 italic p-4"><i class="bi bi-hourglass-split"></i> Đang tải bảng điểm...</p>';
@@ -2972,7 +2976,7 @@
       const students = (stuRes.data || []).slice().sort((a, b) => lastWord(a.full_name).localeCompare(lastWord(b.full_name), 'vi') || (a.full_name || '').localeCompare(b.full_name || '', 'vi'));
       const ov = {}; gbOvErr = false;
       try { const o = await sbClient.from('class_grade_overrides').select('col, student_id, value').eq('class_id', cid); if (o.error) throw o.error; (o.data || []).forEach(x => { ov[x.col + '|' + x.student_id] = Number(x.value); }); } catch (e) { gbOvErr = true; console.warn('Chưa có bảng class_grade_overrides:', e.message || e); }
-      gbData = { students, sessions: sesRes.data || [], attRows, assigns, attempts, ov };
+      gbData = { students, sessions: sesRes.data || [], attRows, assigns: assigns.concat(gbCustomAssigns(cfg)), attempts, ov };
       gbCfg = cfg;
       renderGradebook();
     } catch (err) {
@@ -3050,8 +3054,9 @@
       const on = pubSet.has(key), dis = isOwnerRole() ? '' : 'disabled';
       return `<div onclick="event.stopPropagation()" style="font-size:10px;font-weight:700;margin-top:2px;white-space:nowrap"><label title="Tích để chốt: hiển thị điểm này cho học sinh" style="cursor:pointer"><input type="checkbox" ${on ? 'checked' : ''} ${dis} onchange="gbTogglePublish('${key}', this.checked)" style="vertical-align:-2px"> Chốt</label></div>`;
     };
-    const asH = g.asList.map(a => th('g-h-as', hd(esc(a.title), 'as_' + a.id, 'num') + pubCtl(a), `title="${esc(a.title)}" style="min-width:90px;max-width:140px;overflow:hidden;text-overflow:ellipsis"`)).join('');
-    const teH = g.testList.map(a => th('g-h-test', hd('<i class="bi bi-lock-fill"></i> ' + esc(a.title), 'te_' + a.id, 'num') + pubCtl(a), `title="${esc(a.title)} (bài Test)" style="min-width:90px;max-width:140px;overflow:hidden;text-overflow:ellipsis"`)).join('');
+    const colCtl = a => (a.custom && isOwnerRole()) ? `<div onclick="event.stopPropagation()" style="font-size:10px;margin-top:2px"><button type="button" onclick="gbRenameCol('${a.id}')" title="Đổi tên cột" style="margin-right:6px"><i class="bi bi-pencil"></i></button><button type="button" onclick="gbDelCol('${a.id}')" title="Xóa cột này" style="color:#fecaca"><i class="bi bi-trash"></i></button></div>` : '';
+    const asH = g.asList.map(a => th('g-h-as', hd(esc(a.title), 'as_' + a.id, 'num') + pubCtl(a) + colCtl(a), `title="${esc(a.title)}" style="min-width:90px;max-width:140px;overflow:hidden;text-overflow:ellipsis"`)).join('');
+    const teH = g.testList.map(a => th('g-h-test', hd((a.custom ? '' : '<i class="bi bi-lock-fill"></i> ') + esc(a.title), 'te_' + a.id, 'num') + pubCtl(a) + colCtl(a), `title="${esc(a.title)} (bài Test)" style="min-width:90px;max-width:140px;overflow:hidden;text-overflow:ellipsis"`)).join('');
     const nAs = g.asList.length, nTe = g.testList.length;
     const head1 = `<tr>
       ${th('g-h-fix g-s1', 'STT', 'rowspan="2"')}${th('g-h-fix g-s2', hd('Họ và tên', 'name', 'text'), 'rowspan="2"')}
@@ -3068,7 +3073,7 @@
     const head2 = (nAs || nTe) ? `<tr class="g2">${asH}${teH}</tr>` : '';
     const ownerEd = isOwnerRole();
     const iMark = (r, col) => { const o = r.orig ? (col === 'att' ? r.orig.att10 : col === 'qt' ? r.orig.qt : col === 'ck' ? r.orig.ck : col === 'fin' ? r.orig.fin : r.orig.sc(col)) : null; return '<span class="adj-i" tabindex="0" data-tip="Your final grade from this activity was manually adjusted.&#10;Grade: ' + (o == null ? '—' : gFmt(o)) + '"><i class="bi bi-info-circle"></i></span>'; };
-    const ecell = (v, col, r, cls) => `<td class="${cls || ''}${ownerEd ? ' gb-ed' : ''}" ${ownerEd ? `ondblclick="gbEditCell('${col}','${r.stu.student_id}')" title="Nhấp đúp để sửa điểm"` : ''}>${gFmt(v)}${r.isOv(col) ? iMark(r, col) : ''}</td>`;
+    const ecell = (v, col, r, cls) => `<td class="${cls || ''}${ownerEd ? ' gb-ed' : ''}" ${ownerEd ? `ondblclick="gbEditCell('${col}','${r.stu.student_id}')" title="Nhấp đúp để sửa điểm"` : ''}>${gFmt(v)}${r.isOv(col) && String(col).indexOf('c_') !== 0 ? iMark(r, col) : ''}</td>`;
     const shown = cfRun('gb', g.rows, gbGet);
     const body = shown.map((r, i) => {
       const asC = g.asList.map(a => ecell(r.sc(a.id), String(a.id), r)).join('');
@@ -3101,7 +3106,7 @@
     const row = gbRows && gbRows.rows.find(r => String(r.stu.student_id) === String(sid)); if (!row) return;
     const cur = col === 'att' ? row.att10 : col === 'qt' ? row.qt : col === 'ck' ? row.ck : col === 'fin' ? row.fin : row.sc(col);
     const had = row.isOv(col), key = col + '|' + sid;
-    const inp = prompt((row.stu.full_name || '') + '\nNhập điểm mới (thang 10, ví dụ 8,5).' + (had ? '\nĐể TRỐNG để khôi phục điểm gốc.' : ''), cur == null ? '' : String(Math.round(cur * 100) / 100).replace('.', ','));
+    const inp = prompt((row.stu.full_name || '') + '\nNhập điểm mới (thang 10, ví dụ 8,5).' + (had ? (String(col).indexOf('c_') === 0 ? '\nĐể TRỐNG để xóa điểm.' : '\nĐể TRỐNG để khôi phục điểm gốc.') : ''), cur == null ? '' : String(Math.round(cur * 100) / 100).replace('.', ','));
     if (inp === null) return;
     const txt = inp.trim().replace(',', '.');
     let nv = null;
@@ -3111,9 +3116,9 @@
     try {
       if (nv === null) { const r = await sbClient.from('class_grade_overrides').delete().eq('class_id', gbClassId).eq('col', col).eq('student_id', sid); if (r.error) throw r.error; delete gbData.ov[key]; }
       else { const r = await sbClient.from('class_grade_overrides').upsert({ class_id: gbClassId, col, student_id: sid, value: nv, updated_by: currentUser.id, updated_at: new Date().toISOString() }, { onConflict: 'class_id,col,student_id' }); if (r.error) throw r.error; gbData.ov[key] = nv; }
-      sbClient.from('class_grade_override_log').insert({ class_id: gbClassId, col, student_id: sid, old_value: cur == null ? null : Math.round(cur * 100) / 100, new_value: nv, by_id: currentUser.id, by_name: by }).then(() => {}, () => {});
+      if (String(col).indexOf('c_') !== 0) sbClient.from('class_grade_override_log').insert({ class_id: gbClassId, col, student_id: sid, old_value: cur == null ? null : Math.round(cur * 100) / 100, new_value: nv, by_id: currentUser.id, by_name: by }).then(() => {}, () => {});
       renderGradebook();
-      notify(nv === null ? '↩️ Đã khôi phục điểm gốc.' : '✅ Đã sửa điểm — học sinh sẽ thấy dấu "i" ghi chú.');
+      notify(String(col).indexOf('c_') === 0 ? '✅ Đã lưu điểm.' : nv === null ? '↩️ Đã khôi phục điểm gốc.' : '✅ Đã sửa điểm — học sinh sẽ thấy dấu "i" ghi chú.');
     } catch (e) { notify('❌ Không lưu được: ' + (e.message || e) + ' (cần chạy grade_overrides.sql trong Supabase)'); }
   }
   async function gbShowHistory() {
@@ -3132,6 +3137,41 @@
       `<table class="w-full text-xs"><thead><tr class="text-left text-gray-500"><th class="p-1">Thời gian</th><th class="p-1">Học sinh</th><th class="p-1">Cột điểm</th><th class="p-1">Điểm cũ → mới</th><th class="p-1">Người sửa</th></tr></thead><tbody>${rows.map(x => `<tr class="border-t dark:border-zinc-700"><td class="p-1 whitespace-nowrap">${esc(new Date(x.created_at).toLocaleString('vi-VN'))}</td><td class="p-1">${esc(nameOf[String(x.student_id)] || x.student_id)}</td><td class="p-1">${esc(colName(x.col))}</td><td class="p-1 font-bold">${f(x.old_value)} → ${x.new_value == null ? '<i>khôi phục điểm gốc</i>' : f(x.new_value)}</td><td class="p-1">${esc(x.by_name || '')}</td></tr>`).join('')}</tbody></table>`}</div>`;
   }
 
+  // ---- Thêm / đổi tên / xóa cột điểm nhập tay ----
+  async function gbAddColumn() {
+    if (!isOwnerRole()) return notify('⚠️ Chỉ giáo viên (teacher) mới thêm được cột điểm.');
+    if (!gbData) return notify('⚠️ Hãy chọn lớp trước.');
+    if (gbOvErr) return notify('⚠️ Chưa có bảng lưu điểm. Hãy chạy file grade_overrides.sql trong Supabase rồi tải lại bảng điểm.');
+    const name = (prompt('Tên cột điểm mới (ví dụ: Kiểm tra miệng, Điểm cộng…):') || '').trim(); if (!name) return;
+    const gp = (prompt('Cột này thuộc phần nào?\n1 = Điểm quá trình\n2 = Điểm cuối kỳ', '1') || '').trim(); if (gp !== '1' && gp !== '2') return notify('⚠️ Hãy nhập 1 (quá trình) hoặc 2 (cuối kỳ).');
+    const c = { id: 'c_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, group: gp === '2' ? 'ck' : 'qt' };
+    gbCfg = { ...gbCfg, custom: [...(gbCfg.custom || []), c] };
+    const saved = await persistGradeCfg(gbCfg);
+    gbData.assigns = gbData.assigns.concat(gbCustomAssigns({ custom: [c] }));
+    renderGradebook();
+    notify(saved ? '✅ Đã thêm cột — nhấp đúp vào ô để nhập điểm cho từng học sinh.' : '⚠️ Cột mới mới lưu trên trình duyệt này — hãy chạy file 2_grades.sql để lưu cho mọi thiết bị.');
+  }
+  async function gbRenameCol(id) {
+    const c = (gbCfg.custom || []).find(x => x.id === id); if (!c) return;
+    const nn = (prompt('Đổi tên cột điểm:', c.name) || '').trim(); if (!nn || nn === c.name) return;
+    gbCfg = { ...gbCfg, custom: gbCfg.custom.map(x => x.id === id ? { ...x, name: nn } : x) };
+    await persistGradeCfg(gbCfg);
+    const a = gbData.assigns.find(x => x.id === id); if (a) a.title = nn;
+    renderGradebook();
+  }
+  async function gbDelCol(id) {
+    const c = (gbCfg.custom || []).find(x => x.id === id); if (!c) return;
+    if (!confirm('Xóa cột "' + c.name + '" và toàn bộ điểm đã nhập trong cột này?')) return;
+    const w = { ...(gbCfg.weights || {}) }; delete w[id];
+    gbCfg = { ...gbCfg, custom: gbCfg.custom.filter(x => x.id !== id), published: (gbCfg.published || []).filter(x => String(x) !== id), weights: w };
+    await persistGradeCfg(gbCfg);
+    try { await sbClient.from('class_grade_overrides').delete().eq('class_id', gbClassId).eq('col', id); } catch (e) {}
+    gbData.assigns = gbData.assigns.filter(x => x.id !== id);
+    Object.keys(gbData.ov || {}).forEach(k => { if (k.indexOf(id + '|') === 0) delete gbData.ov[k]; });
+    renderGradebook();
+    notify('🗑️ Đã xóa cột điểm.');
+  }
+
   // ---- Màn hình setup cách tính điểm ----
   function openGradeCfg() {
     if (!isOwnerRole()) return notify('⚠️ Chỉ giáo viên (teacher) mới chỉnh được cách tính điểm.');
@@ -3140,7 +3180,7 @@
     pel('gcClassTitle').textContent = c ? c.class_code + ' — ' + c.title : '';
     // Cả 2 danh sách đều liệt kê TẤT CẢ bài (Assignment + Test) để giáo viên chọn bài bất kỳ cho ĐQT hoặc ĐCK
     const all = gbData.assigns;
-    const list = (ids, name) => all.map(a => `<label class="flex items-center gap-2 text-xs"><input type="checkbox" data-${name}="${a.id}" onchange="gcExclusive(this)" ${ids.map(String).includes(String(a.id)) ? 'checked' : ''}> <span class="truncate" title="${esc(a.title)}">${a.is_test ? '<i class="bi bi-lock-fill"></i> ' : ''}${esc(a.title)}${a.is_test ? ' <em class="text-[10px] text-amber-600 not-italic font-bold">(Test)</em>' : ''}</span><input type="number" min="0" max="100" step="0.5" placeholder="%" title="% điểm của bài này (để trống = chia đều)" data-w="${a.id}" value="${(gbCfg.weights && gbCfg.weights[a.id] != null) ? gbCfg.weights[a.id] : ''}" class="ml-auto w-14 p-0.5 text-xs text-center border rounded dark:bg-zinc-800 dark:border-zinc-700"></label>`).join('') || '<p class="text-xs text-gray-400 italic">Chưa có bài nào.</p>';
+    const list = (ids, name) => all.filter(a => !a.custom || a.group === name).map(a => `<label class="flex items-center gap-2 text-xs">${a.custom ? '<i class="bi bi-pencil-square text-indigo-500" title="Cột nhập tay trên bảng điểm"></i>' : `<input type="checkbox" data-${name}="${a.id}" onchange="gcExclusive(this)" ${ids.map(String).includes(String(a.id)) ? 'checked' : ''}>`} <span class="truncate" title="${esc(a.title)}">${a.is_test ? '<i class="bi bi-lock-fill"></i> ' : ''}${esc(a.title)}${a.is_test ? ' <em class="text-[10px] text-amber-600 not-italic font-bold">(Test)</em>' : ''}</span><input type="number" min="0" max="100" step="0.5" placeholder="%" title="% điểm của bài này (để trống = chia đều)" data-w="${a.id}" value="${(gbCfg.weights && gbCfg.weights[a.id] != null) ? gbCfg.weights[a.id] : ''}" class="ml-auto w-14 p-0.5 text-xs text-center border rounded dark:bg-zinc-800 dark:border-zinc-700"></label>`).join('') || '<p class="text-xs text-gray-400 italic">Chưa có bài nào.</p>';
     pel('gcQtList').innerHTML = list(gbCfg.qtIds || [], 'qt');
     pel('gcCkList').innerHTML = list(gbCfg.ckIds || [], 'ck');
     document.querySelectorAll('input[name=gcQtMode]').forEach(r => r.checked = r.value === gbCfg.qtMode);
@@ -3222,6 +3262,7 @@
       ckIds: [...document.querySelectorAll('[data-ck]:checked')].map(x => x.dataset.ck),
       attPct, qtPct, ckPct, missingZero: pel('gcMissingZero').checked, attInQt: attPct > 0 ? false : pel('gcAttInQt').checked,
       published: gbCfg.published || [],   // giữ nguyên các cột đã chốt
+      custom: gbCfg.custom || [],         // giữ nguyên các cột nhập tay
       weights: {},
     };
     { const chk = gcCheckWeights(cfg, true); if (chk.err) return notify(chk.err); cfg.weights = chk.weights; }
