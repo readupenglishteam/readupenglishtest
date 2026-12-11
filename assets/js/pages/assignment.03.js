@@ -874,7 +874,7 @@
       <div class="bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm" data-q="${q.id}">
         <p class="text-xs font-bold text-[#cf1717]">Câu ${qNo} · ${q.points} điểm</p>
         <div class="qcontent text-sm text-gray-900 dark:text-white">${q.content || ''}</div>
-        <div class="space-y-2">${inputHtml}</div>
+        <div class="space-y-2${['mcq','tf','multi'].includes(q.type) ? ' ru-choice-group' : ''}">${inputHtml}${['mcq','tf','multi'].includes(q.type) ? RUClearChoice.button() : ''}</div>
       </div>`;
   }
 

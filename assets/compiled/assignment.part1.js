@@ -1017,7 +1017,7 @@
       <div id="qn_${qNo}" data-qn="${qNo}" data-qid="${q.id}" class="atq bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm" data-q="${q.id}">
         <div class="flex items-center gap-2"><p class="text-xs font-bold text-[#cf1717]">Câu ${qNo} · ${q.points} điểm</p><span class="atstat">${T('Chưa trả lời', 'Not yet answered')}</span><button type="button" class="atflag" data-flagq="${q.id}" onclick="atToggleFlag('${q.id}')" aria-pressed="false"><i class="bi bi-flag"></i><span>${T('Gắn cờ', 'Flag question')}</span></button></div>
         <div class="qcontent text-sm text-gray-900 dark:text-white">${q.content || ''}</div>
-        <div class="space-y-2">${inputHtml}</div>
+        <div class="space-y-2${['mcq','tf','multi'].includes(q.type) ? ' ru-choice-group' : ''}">${inputHtml}${['mcq','tf','multi'].includes(q.type) ? RUClearChoice.button() : ''}</div>
       </div>`;
   }
 

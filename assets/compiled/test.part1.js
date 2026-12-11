@@ -301,11 +301,19 @@ function qHtml(q,next,sub){
   else if(q.type==='fill') body=''; 
   const content = RUHTML.active(q) ? RUHTML.render(q,g=>`data-fq="${esc(q.id)}" data-g="${g}" onchange="setGap(this.dataset.fq,this.dataset.g,this.value)"`) : q.type==='fill' ? (q.content||'').replace(GAPRE,(m,g)=>`<span contenteditable="true" role="textbox" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" data-lt-active="false" class="gap" data-fq="${q.id}" data-g="${g}" spellcheck="false" autocapitalize="off" onpaste="return false" ondrop="return false" onkeydown="if(event.key==='Enter')return false" oninput="setGap('${q.id}','${g}',this.textContent)"></span>`) : (q.content||'');
   return `<div id="qn_${no}" data-qn="${no}" data-qid="${esc(q.id)}" class="${N}${card} qcard p-5"><div class="flex items-center gap-2 mb-2"><span class="text-xs font-extrabold text-[#cf1717]">Question ${no}</span><span class="text-[11px] text-gray-400">(${q.points||0} ${(+q.points||0)===1?'point':'points'})</span><span class="qstat">Not yet answered</span><button type="button" class="qflag" data-flagq="${esc(q.id)}" onclick="toggleFlag('${esc(q.id)}')" aria-pressed="false"><i class="bi bi-flag"></i><span>Flag question</span></button></div>
-    <div class="qc mb-3">${content}</div><div class="space-y-2">${body}</div></div>`;
+    <div class="qc mb-3">${content}</div><div class="space-y-2${['mcq','tf','multi'].includes(q.type) ? ' ru-choice-group' : ''}">${body}${['mcq','tf','multi'].includes(q.type) ? RUClearChoice.button(true) : ''}</div></div>`;
 }
 function save(){ persist(); updNav(); if(X){clearTimeout(X.pt);X.pt=setTimeout(pushProgress,1500);} }
 function setAns(q,v){ X.ans[q]=v; if(document.querySelector(`[data-q="${q}"]`)) document.querySelectorAll(`[data-q="${q}"]`).forEach(l=>l.classList.toggle('sel',l.dataset.o===v)); save(); }
 function setMulti(q){ const v=[...document.querySelectorAll(`[data-q="${q}"]`)].filter(l=>l.querySelector('input').checked).map(l=>(l.classList.add('sel'),l.dataset.o)); document.querySelectorAll(`[data-q="${q}"]`).forEach(l=>l.classList.toggle('sel',l.querySelector('input').checked)); X.ans[q]=v; save(); }
+function clearTestChoice(btn){
+  if(!X || X.done || X.lock) return;
+  RUClearChoice.clear(btn, inputs=>{
+    const q=inputs[0].closest('[data-q]').dataset.q;
+    if(inputs[0].type==='checkbox') setMulti(q);
+    else setAns(q,'');
+  });
+}
 function setGap(q,g,v){ if(typeof X.ans[q]!=='object'||Array.isArray(X.ans[q])) X.ans[q]={}; X.ans[q][g]=v; save(); }
 function restoreAnswers(){
   for(const [q,v] of Object.entries(X.ans)){

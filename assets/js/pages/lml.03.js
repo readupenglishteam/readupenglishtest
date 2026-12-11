@@ -201,7 +201,7 @@
       const t = q.type === 'multi' ? 'checkbox' : 'radio';
       body = (q.options || []).map(o => `<label class="flex items-center gap-2 p-2.5 border dark:border-zinc-700 rounded-xl cursor-pointer hover:border-[#cf1717] transition"><input type="${t}" name="ans-${q.id}" value="${esc(o.id)}"> <span class="text-sm">${esc(o.text)}</span></label>`).join('');
     } else if (q.type === 'essay') body = `<textarea id="ans-${q.id}" rows="5" placeholder="Viết câu trả lời của bạn..." class="w-full p-2.5 rounded-xl border dark:bg-zinc-800 dark:border-zinc-700 text-sm"></textarea>`;
-    return card(q, n, `<div class="qcontent text-sm">${q.content || ''}</div><div class="space-y-2">${body}</div>`);
+    return card(q, n, `<div class="qcontent text-sm">${q.content || ''}</div><div class="space-y-2${['mcq','tf','multi'].includes(q.type) ? ' ru-choice-group' : ''}">${body}${['mcq','tf','multi'].includes(q.type) ? RUClearChoice.button() : ''}</div>`);
   }
   const card = (q, n, inner, extra) => `<div class="bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm" data-q="${q.id}"><div class="flex items-center justify-between"><p class="text-xs font-bold text-[#cf1717]">Câu ${n} · ${q.points} điểm</p>${extra || ''}</div>${inner}</div>`;
   function growFill(el) { const l = Math.max(...el.value.split('\n').map(x => x.length), 5); el.style.width = Math.min(Math.max(l + 3, 5), 34) + 'ch'; el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }

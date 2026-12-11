@@ -1,0 +1,22 @@
+/* A compact text action, shown only after a choice has been made. */
+.ru-choice-group > .ru-clear-choice {
+  display: none;
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  color: #b91c1c;
+  cursor: pointer;
+  font: inherit;
+  font-size: .875em;
+  font-weight: 500;
+  line-height: 1.4;
+  padding: 5px 6px;
+  margin-left: 0;
+  text-align: left;
+  text-decoration: none;
+}
+.ru-choice-group:has(> label > input:checked:not(:disabled)):not(:has(> label > input:disabled)) > .ru-clear-choice { display: inline-block; }
+.dark .ru-choice-group > .ru-clear-choice { color: #fca5a5; }
+.ru-choice-group > .ru-clear-choice:hover { text-decoration: underline; }
+.ru-choice-group > .ru-clear-choice:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

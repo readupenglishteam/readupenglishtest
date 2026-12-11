@@ -164,12 +164,13 @@
       const type = q.type === 'multi' ? 'checkbox' : 'radio';
       const hint = q.type === 'multi' ? '<p class="text-[11px] text-gray-400 italic">(Select all correct answers)</p>' : '';
       return `<div class="${box}">${head(q.content || '')}${hint}
-        <div class="space-y-1.5 sm:space-y-2">
+        <div class="space-y-1.5 sm:space-y-2 ru-choice-group">
           ${(q.options || []).map(o => `
             <label class="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm p-2 sm:p-2.5 rounded-lg border border-gray-200 dark:border-zinc-700 hover:bg-white dark:hover:bg-zinc-800 cursor-pointer transition">
               <input type="${type}" name="q_idx_${idx}" value="${escHTML(o.id)}" class="accent-[#cf1717]">
               <span>${escHTML(o.text)}</span>
             </label>`).join('')}
+          ${RUClearChoice.button()}
         </div></div>`;
     }
 
@@ -540,13 +541,14 @@
           return `
             <div class="p-3 sm:p-4 rounded-xl border border-gray-100 dark:border-zinc-800 bg-gray-50/50 dark:bg-zinc-800/40 space-y-2 sm:space-y-3">
               ${qHead(qNum, q.question)}
-              <div class="space-y-1.5 sm:space-y-2">
+              <div class="space-y-1.5 sm:space-y-2 ru-choice-group">
                 ${q.options.map(opt => `
                   <label class="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm p-2 sm:p-2.5 rounded-lg border border-gray-200 dark:border-zinc-700 hover:bg-white dark:hover:bg-zinc-800 cursor-pointer transition">
                     <input type="radio" name="q_idx_${idx}" value="${opt}" class="accent-[#cf1717]">
                     <span>${opt}</span>
                   </label>
                 `).join('')}
+                ${RUClearChoice.button()}
               </div>
             </div>`;
         } 
