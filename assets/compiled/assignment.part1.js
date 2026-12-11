@@ -994,7 +994,7 @@
     btn.classList.add('active');
     const passage = pel(rid + '-passage'), questions = pel(rid + '-questions');
     if (which === 'passage') { passage.style.display = ''; questions.style.display = 'none'; }
-    else { passage.style.display = 'none'; questions.style.display = ''; }
+    else { passage.style.display = 'none'; questions.style.display = ''; refreshVisibleFillInputs(); }
   }
 
   function renderQuestionInput(q, qNo) {
@@ -1026,7 +1026,7 @@
   function renderFillBlock(q, qNo) {
     let contentHtml;
     if (q.blanks && q.blanks.length) {
-      contentHtml = (q.content || '').replace(/\{\{(\d+)\}\}/g, (m, n) => {
+      contentHtml = RUHTML.active(q) ? RUHTML.render(q,n=>`id="ans-${esc(q.id)}-${n}" data-gap="${n}"`) : (q.content || '').replace(/\{\{(\d+)\}\}/g, (m, n) => {
         const bl = q.blanks.find(b => String(b.gap) === n);
         // Mọi ô điền khuyết có CÙNG chiều rộng (đặt ở CSS .fillbox) — không phụ thuộc độ dài đáp án / nội dung gõ
         return `<textarea id="ans-${q.id}-${n}" data-gap="${n}" placeholder="…" rows="1" oninput="autoGrowFillInput(this)"
@@ -1045,10 +1045,28 @@
   // Ô điền khuyết tự nới rộng theo độ dài học sinh đang gõ: rộng ra tới một mức rồi tự xuống hàng như văn bản thường,
   // và tự cao lên theo số dòng — không còn giới hạn 1 đoạn ngắn như trước.
   function autoGrowFillInput(el) {
-    // Chiều rộng cố định (CSS) → chỉ cao lên theo số dòng khi gõ dài
+    if (!el || el.tagName !== 'TEXTAREA') return;
+    // Hidden pages have no layout: never save a zero scrollHeight.
+    if (!el.getClientRects().length || !el.clientWidth) return;
     el.style.height = 'auto';
-    el.style.height = el.scrollHeight + 'px';
+    const css = getComputedStyle(el);
+    const border = (parseFloat(css.borderTopWidth) || 0) + (parseFloat(css.borderBottomWidth) || 0);
+    const padding = (parseFloat(css.paddingTop) || 0) + (parseFloat(css.paddingBottom) || 0);
+    const height = el.scrollHeight + (css.boxSizing === 'border-box' ? border : -padding);
+    if (height > 0) el.style.height = Math.ceil(height) + 'px';
   }
+
+  let fillResizeFrame = 0;
+  function refreshVisibleFillInputs() {
+    if (fillResizeFrame) cancelAnimationFrame(fillResizeFrame);
+    fillResizeFrame = requestAnimationFrame(() => {
+      fillResizeFrame = 0;
+      document.querySelectorAll('textarea[oninput="autoGrowFillInput(this)"]').forEach(autoGrowFillInput);
+    });
+  }
+  window.addEventListener('resize', refreshVisibleFillInputs);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refreshVisibleFillInputs);
+
 
   // =====================================================================
   // BÀI ĐỌC (READING): thanh trượt chia cột (desktop) / tab chuyển (mobile) + bôi đen highlight
@@ -1117,6 +1135,7 @@
         }
       }
     });
+    refreshVisibleFillInputs();
     atUpd();   // cập nhật trạng thái "Đã trả lời" + bảng câu hỏi
     notify(`✅ Đã điền đáp án cho ${filled} câu. Câu tự luận cần tự làm. Bấm “Nộp Bài” để xem kết quả.`);
   }
@@ -1139,7 +1158,7 @@
   // =====================================================================
   let AT = null;
   let atZoom = (() => { try { const v = +localStorage.getItem('ru_at_zoom'); return v >= 70 && v <= 200 ? v : 100; } catch { return 100; } })();
-  const atAnswered = card => !!card.querySelector('input[type=radio]:checked,input[type=checkbox]:checked') || [...card.querySelectorAll('textarea')].some(t => t.value.trim() !== '');
+  const atAnswered = card => !!card.querySelector('input[type=radio]:checked,input[type=checkbox]:checked') || [...card.querySelectorAll('textarea,select.ruhi-select')].some(t => t.value.trim() !== '');
   function atSetup(a) {
     const area = pel('questionArea');
     AT = { a, paged: parseMeta(a.description).paged, page: 0, pages: [], nav: [], cur: 1, flags: {}, lockCur: 0,
@@ -1213,6 +1232,7 @@
     i = Math.max(0, Math.min(AT.parts.parts.length - 1, i)); AT.part = i;
     RUParts.show([...pel('questionArea').children], AT.parts, i);
     if (AT.paged && AT.pages.length) { const kids = [...pel('questionArea').children], pi = AT.pages.findIndex(p => AT.parts.of[kids.indexOf(p.els[p.els.length - 1])] === i); if (pi >= 0 && pi !== AT.page) atGotoPage(pi, true); }
+    refreshVisibleFillInputs();
     atPartChips();
     if (!silent) { atToggleNav(false); const f = AT.nav.find(o => o.p === i); if (f) { AT.cur = f.n; AT.lockCur = Date.now() + 800; atUpd(); } window.scrollTo({ top: 0, behavior: 'auto' }); }
   }
@@ -1253,11 +1273,12 @@
     pel('submitBtn').parentElement.classList.toggle('hidden', i !== AT.pages.length - 1);
     if (AT.parts) { const kids = [...pel('questionArea').children], last = AT.pages[i].els[AT.pages[i].els.length - 1], pp = AT.parts.of[kids.indexOf(last)]; if (pp != null && pp !== AT.part) atShowPart(pp, true); }
     const first = AT.pages[i].qns[0]; if (first) { AT.cur = first; AT.lockCur = Date.now() + 800; atUpd(); }
+    refreshVisibleFillInputs();
     if (!silent || i > 0) window.scrollTo({ top: 0, behavior: 'auto' });
   }
   // ----- Thu phóng cỡ chữ
   function atSetZoom(dir) { atZoom = dir === 0 ? 100 : Math.max(70, Math.min(200, atZoom + dir * 10)); try { localStorage.setItem('ru_at_zoom', atZoom); } catch {} atApplyZoom(); }
-  function atApplyZoom() { const z = atZoom / 100, qa = pel('questionArea'); qa.style.zoom = z; qa.style.setProperty('--atz', z); const v = pel('atZoomVal'); if (v) v.textContent = atZoom + '%'; }
+  function atApplyZoom() { const z = atZoom / 100, qa = pel('questionArea'); qa.style.zoom = z; qa.style.setProperty('--atz', z); const v = pel('atZoomVal'); if (v) v.textContent = atZoom + '%'; refreshVisibleFillInputs(); }
   // ----- Nộp bài (nhắc câu chưa làm / gắn cờ trước khi nộp)
   function atFinish() {
     if (!AT) return submitAssignment();
@@ -1467,7 +1488,7 @@
 
   function rvRenderAll() {
     const counter = { n: 0 };
-    pel('reviewArea').innerHTML = (rv.a.questions || []).map(q => renderTopLevelBlock(q, counter, 'review', rvViewAttempt())).join('');
+    pel('reviewArea').innerHTML = (rv.reveal ? RUStudentReview.legend(typeof T === 'function' ? T(true, false) : true) : '') + (rv.a.questions || []).map(q => renderTopLevelBlock(q, counter, 'review', rvViewAttempt())).join('');
   }
   function rvFlat() { const out = []; (rv.a.questions || []).forEach(q => { if (q.type === 'reading') (q.sub_blocks || []).forEach(sb => out.push(sb)); else out.push(q); }); return out; }
   function rvQNo(qid) { return rvFlat().filter(x => x.type !== 'text').findIndex(x => x.id === qid) + 1; }
@@ -1600,41 +1621,13 @@
               : earned > 0 ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400'
               : 'bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-400';
     }
-    let bodyHtml = '';
+    let bodyHtml = '', reviewContent = q.content || '';
+    const vi = typeof T === 'function' ? T(true, false) : true;
     if (q.type === 'mcq' || q.type === 'tf' || q.type === 'multi') {
-      const givenArr = Array.isArray(given) ? given : (given ? [given] : []);
-      bodyHtml = (q.options || []).map(o => {
-        let cls = 'border dark:border-zinc-700';
-        if (reveal) {
-          if (o.correct) cls = 'opt-correct border';
-          else if (givenArr.includes(o.id)) cls = 'opt-wrong border';
-        } else if (givenArr.includes(o.id)) {
-          cls = 'border-2 border-indigo-400 bg-indigo-50 dark:bg-indigo-950/30';   // chỉ đánh dấu lựa chọn của HS, không lộ đúng/sai
-        }
-        return `<div class="p-2.5 rounded-xl ${cls} text-sm flex items-center gap-2">
-          ${givenArr.includes(o.id) ? '<i class="bi bi-arrow-right-circle-fill"></i> ' : ''}${esc(o.text)} ${reveal && o.correct ? ' <span class="text-emerald-600 font-bold text-xs">(Đáp án đúng)</span>' : ''}
-        </div>`;
-      }).join('');
+      bodyHtml = RUStudentReview.options(q, given, reveal, vi, o => esc(typeof tfLabel === 'function' ? tfLabel(q, o.text) : o.text));
     } else if (q.type === 'fill') {
-      if (q.blanks && q.blanks.length) {
-        const givenObj = (given && typeof given === 'object') ? given : {};
-        bodyHtml = q.blanks.map(bl => {
-          const gv = (givenObj[bl.gap] || '').trim();
-          const accepted = bl.accepted_answers || [];
-          const isCorrect = accepted.map(x => x.toLowerCase().trim()).includes(gv.toLowerCase());
-          const cls = (reveal && !attempt._empty) ? (isCorrect ? 'opt-correct' : 'opt-wrong') : 'dark:border-zinc-700';
-          return `<div class="p-2.5 rounded-xl border text-sm ${cls}">
-            Chỗ trống ${bl.gap}: bạn trả lời <b class="whitespace-pre-wrap">${esc(gv || '(bỏ trống)')}</b>
-            ${reveal ? `<span class="block text-xs text-gray-500 mt-0.5">Đáp án chấp nhận: ${esc(accepted.join(', '))}</span>` : ''}
-          </div>`;
-        }).join('');
-      } else {
-        const accepted = (q.accepted_answers || []).join(', ');
-        const isCorrect = (q.accepted_answers || []).map(x => x.toLowerCase().trim()).includes((given || '').toLowerCase().trim());
-        const cls = (reveal && !attempt._empty) ? (isCorrect ? 'opt-correct' : 'opt-wrong') : 'dark:border-zinc-700';
-        bodyHtml = `<div class="p-2.5 rounded-xl border text-sm ${cls} whitespace-pre-wrap">Bạn trả lời: <b>${esc(given || '(bỏ trống)')}</b></div>
-          ${reveal ? `<p class="text-xs text-gray-500 mt-1">Đáp án chấp nhận: ${esc(accepted)}</p>` : ''}`;
-      }
+      const result = RUStudentReview.fill(q, given, reveal, vi);
+      reviewContent = result.content; bodyHtml = result.body;
     } else if (q.type === 'essay') {
       const gradedScore = attempt.manual_scores && attempt.manual_scores[q.id] !== undefined ? attempt.manual_scores[q.id] : null;
       const comment = (attempt.manual_comments && attempt.manual_comments[q.id]) || '';
@@ -1650,7 +1643,7 @@
           <p class="text-xs font-bold text-[#cf1717]">Câu ${qNo}</p>
           ${attempt._empty ? `<span class="text-[11px] font-bold text-gray-400">${pts} điểm</span>` : `<span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full ${chipCls}"><i class="bi bi-bullseye"></i> ${chipTxt} điểm</span>`}
         </div>
-        <div class="qcontent text-sm text-gray-900 dark:text-white">${q.content || ''}</div>
+        <div class="qcontent text-sm text-gray-900 dark:text-white">${reviewContent}</div>
         <div class="space-y-2">${bodyHtml}</div>
         ${rvEditBtnHtml(q)}
         ${reveal && q.explanation ? `<div class="pt-2 border-t dark:border-zinc-800"><p class="text-[10px] font-bold uppercase text-gray-400 mb-1"><i class="bi bi-lightbulb"></i> Giải thích</p><div class="qcontent text-xs text-gray-600 dark:text-gray-300">${q.explanation}</div></div>` : ''}

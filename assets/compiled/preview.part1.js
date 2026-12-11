@@ -42,6 +42,7 @@ function renderExamPreview(container, data) {
     </h2>
     <div class="prose dark:prose-invert max-w-none mb-6 p-4 sm:p-6 bg-gray-50 dark:bg-zinc-900/50 border dark:border-zinc-700 rounded-xl">
       ${data.passage_html || '<p class="italic text-gray-400">Nội dung bài đọc chưa được nhập...</p>'}
+      ${(data.questions||[]).flatMap(q=>q.type==='reading'?(q.sub_blocks||[]):[q]).filter(RUHTML.active).map(q=>`<div class="qcontent">${RUHTML.render(q)}</div>`).join('')}
     </div>
     <div class="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400 border-t dark:border-zinc-700 pt-3">
       <span>Số câu hỏi: <strong>${data.questions?.length || 0}</strong> câu</span>

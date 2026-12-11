@@ -3,54 +3,105 @@
 (function (w) {
   'use strict';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const allowed = new Set('P BR DIV SPAN B STRONG I EM U S SUB SUP H1 H2 H3 H4 H5 H6 UL OL LI BLOCKQUOTE HR TABLE THEAD TBODY TFOOT TR TH TD IMG A FONT SMALL BIG CODE PRE MARK SECTION ARTICLE AUDIO SOURCE VIDEO FIGURE FIGCAPTION'.split(' '));
-  const drop = new Set('SCRIPT STYLE IFRAME OBJECT EMBED FORM INPUT TEXTAREA BUTTON SELECT OPTION SVG MATH LINK META BASE TEMPLATE'.split(' '));
-  // Allow the presentation properties required for teacher-authored lesson content, but never
-  // execute scripts, load URLs from CSS, or allow unsafe HTML elements/attributes.
-  const styleOK = /^(color|background|background-color|font-family|font-size|font-weight|font-style|text-decoration|text-transform|text-align|line-height|letter-spacing|border|border-(color|width|style|radius|top|bottom|left|right)|border-collapse|padding(-top|-bottom|-left|-right)?|margin(-top|-bottom|-left|-right)?|width|max-width|min-width|height|max-height|min-height|vertical-align|list-style-type|white-space|display|gap|row-gap|column-gap|flex|flex-direction|flex-wrap|align-items|justify-content|grid-template-columns|grid-template-rows|box-shadow|opacity)$/i;
-  function safeDeclarations(css) {
-    return String(css||'').split(';').map(piece => {
-      const index=piece.indexOf(':');if(index<0)return '';
-      const name=piece.slice(0,index).trim().toLowerCase(),value=piece.slice(index+1).trim();
-      if(!styleOK.test(name)||!value||value.length>300||/url\s*\(|expression\s*\(|@import|[<>\\]|var\s*\(|-moz-binding|javascript:/i.test(value))return '';
-      if(name==='display' && !/^(block|inline|inline-block|flex|inline-flex|grid|inline-grid|table|table-row|table-cell|none)$/i.test(value))return '';
-      return name+':'+value;
-    }).filter(Boolean).join(';');
+  const allowed = new Set('P BR DIV SPAN B STRONG I EM U S SUB SUP H1 H2 H3 H4 H5 H6 UL OL LI BLOCKQUOTE HR TABLE THEAD TBODY TFOOT TR TH TD CAPTION COLGROUP COL IMG A FONT SMALL BIG CODE PRE MARK SECTION ARTICLE HEADER FOOTER NAV ASIDE DL DT DD ABBR DEL INS Q CITE KBD SAMP VAR WBR LABEL DETAILS SUMMARY AUDIO SOURCE VIDEO FIGURE FIGCAPTION'.split(' '));
+  const drop = new Set('SCRIPT IFRAME OBJECT EMBED FORM INPUT TEXTAREA BUTTON SELECT OPTION SVG MATH LINK META BASE TEMPLATE'.split(' '));
+  // Inline style="" : whitelisted properties (layout properties included so Flex/Grid designs keep working).
+  const styleOK = /^(color|background|background-color|font|font-family|font-size|font-weight|font-style|font-variant|text-decoration|text-decoration-color|text-align|text-indent|text-transform|text-shadow|line-height|letter-spacing|word-spacing|word-break|overflow-wrap|hyphens|border|border-(top|right|bottom|left)(-(color|width|style))?|border-color|border-width|border-style|border-radius|border-collapse|border-spacing|outline|outline-offset|box-shadow|box-sizing|opacity|padding(-(left|right|top|bottom))?|margin(-(left|right|top|bottom))?|width|max-width|min-width|height|max-height|min-height|vertical-align|list-style|list-style-type|list-style-position|white-space|display|flex|flex-(direction|wrap|flow|grow|shrink|basis)|order|align-(items|content|self)|justify-(content|items|self)|place-(items|content|self)|gap|row-gap|column-gap|grid|grid-(template|template-columns|template-rows|template-areas|column|row|area|auto-flow|auto-columns|auto-rows|column-start|column-end|row-start|row-end)|float|clear|overflow|overflow-x|overflow-y|position|top|right|bottom|left|aspect-ratio|object-fit|columns|column-count|column-gap|cursor)$/i;
+  const badVal = /url\s*\(|expression\s*\(|javascript:|vbscript:|behavior\s*:|-moz-binding|@import|image-set\s*\(|[<>\\]/i;
+  const badDecl = (p, v) => badVal.test(v) || (/^position$/i.test(p) && /fixed|sticky/i.test(v));
+  // ---- <style> support: sanitise + scope every rule under a unique wrapper so it cannot leak out of the question ----
+  function splitSel(s) { const out = []; let d = 0, cur = ''; for (const ch of s) { if (ch === '(' || ch === '[') d++; if (ch === ')' || ch === ']') d--; if (ch === ',' && d === 0) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out; }
+  function scopeSel(sel, scope) {
+    return splitSel(sel).map(s => {
+      s = s.trim(); if (!s) return '';
+      // Restrict selectors to the authored content, including when reopening stored CSS.
+      if (s === scope) return scope;
+      if (s.startsWith(scope+' ')) s=s.slice(scope.length).trim();
+      if (/^(html|body|:root)$/i.test(s)) return scope;
+      s=s.replace(/^(html|body|:root)\s+/i,'');
+      if (!/^(?:[a-z][\w-]*|\*|\.[\w-]+)(?:[.#][\w-]+|:[\w-]+)*(?:(?:\s+|\s*>\s*)(?:[a-z][\w-]*|\*|\.[\w-]+)(?:[.#][\w-]+|:[\w-]+)*)*$/i.test(s)) return '';
+      return scope + ' ' + s;
+    }).filter(Boolean).join(',');
+  }
+  function declText(st) {
+    let out = '';
+    for (let i=0;i<st.length;i++) {
+      const p=st[i],v=st.getPropertyValue(p);
+      if (!styleOK.test(p)||badDecl(p,v)) continue;
+      out += `${p}:${v}${st.getPropertyPriority(p)?' !important':''};`;
+    }
+    return out;
+  }
+  function scopeRules(rules, scope) {
+    let out = '';
+    for (const r of Array.from(rules)) {
+      if (r.type === 1) { const d = declText(r.style),sel=scopeSel(r.selectorText,scope); if (d&&sel) out += `${sel}{${d}}`; }
+      else if (r.type === 4 || r.type === 12) { const inner = scopeRules(r.cssRules, scope); if (inner) out += `@${r.type === 4 ? 'media' : 'supports'} ${r.conditionText || (r.media && r.media.mediaText) || ''}{${inner}}`; }
+
+    }
+    return out;
+  }
+  function hashOf(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  function scopedCss(css, scope) {
+    try { const sheet = new CSSStyleSheet(); sheet.replaceSync(css); return scopeRules(sheet.cssRules, scope).replace(/</g, ''); }
+    catch (e) { return ''; }
+  }
+  const WRAP_RE = /^\s*<div class="ru-scope (ru-s-[a-z0-9]+)">/i;
+  // Turn stored (scoped) HTML back into the "natural" code the teacher originally wrote (for the HTML tab).
+  function unscope(html) {
+    html = String(html ?? ''); const m = html.match(WRAP_RE); if (!m) return html;
+    const cls = '.' + m[1];
+    let inner = html.replace(WRAP_RE, '').replace(/<\/div>\s*$/i, '');
+    inner = inner.replace(/<style[^>]*>([\s\S]*?)<\/style>/i, (all, css) => '<style>\n' + css.split(cls + ' ').join('').split(cls).join('body').replace(/\}(?=[^\n])/g, '}\n') + '</style>');
+    return inner;
   }
   function clean(html) {
-    const doc=new DOMParser().parseFromString(String(html??''),'text/html');
-    // Scoped style tags are converted to safe inline declarations, so HTML+CSS pasted by
-    // teachers continues to look as intended in the editor, preview and student views.
-    for(const sheet of Array.from(doc.querySelectorAll('style')).slice(0,12)) {
-      const css=(sheet.textContent||'').slice(0,12000);
-      const rules=/([^{}]+)\{([^{}]+)\}/g;let rule,count=0;
-      while((rule=rules.exec(css))&&++count<=100){
-        const declarations=safeDeclarations(rule[2]);if(!declarations)continue;
-        for(const sel of rule[1].split(',').slice(0,8)){
-          const selector=sel.trim();
-          // Only classes and plain tags within the authored fragment; never global CSS.
-          if(!/^[a-zA-Z][\w-]*(?:\.[\w-]+)*(?:\s+[a-zA-Z][\w-]*(?:\.[\w-]+)*)*$|^\.[\w-]+(?:\s+[a-zA-Z][\w-]*(?:\.[\w-]+)*)*$/i.test(selector))continue;
-          try{for(const el of Array.from(doc.body.querySelectorAll(selector)).slice(0,250)) el.setAttribute('style',((el.getAttribute('style')||'')+';'+declarations).replace(/^;/,''));}catch{}
-        }
-      }
+    const doc = new DOMParser().parseFromString(String(html ?? ''), 'text/html');
+    // 1) Re-open content that was already wrapped by an earlier clean() so it stays idempotent.
+    let scope = '';
+    const first = doc.body.firstElementChild;
+    if (first && first.tagName === 'DIV' && first.classList.contains('ru-scope') && doc.body.children.length === 1) {
+      const validScope=Array.from(first.classList).find(c => /^ru-s-[a-z0-9]+$/i.test(c)); scope=validScope?'.'+validScope:'';
+      first.replaceWith(...Array.from(first.childNodes));
     }
+    // 2) Collect all <style> blocks (kept only if they survive sanitising).
+    let rawCss = '';
+    doc.querySelectorAll('style').forEach(s => { rawCss += s.textContent + '\n'; s.remove(); });
     function walk(node) {
-      for(const child of Array.from(node.children)){
-        if(drop.has(child.tagName)){child.remove();continue;}
-        if(!allowed.has(child.tagName)){walk(child);child.replaceWith(...Array.from(child.childNodes));continue;}
-        for(const attr of Array.from(child.attributes)){
-          const k=attr.name.toLowerCase(),v=attr.value.trim();
-          if(k.startsWith('on')||k==='srcdoc'){child.removeAttribute(attr.name);continue;}
-          if(k==='style'){const safe=safeDeclarations(v);if(safe)child.setAttribute('style',safe);else child.removeAttribute('style');}
-          else if(k==='href'||k==='src'){
-            if(!/^(https?:\/\/|\/[^/]|#|data:image\/(png|jpeg|gif|webp);base64,|data:audio\/(mpeg|mp3|wav|ogg);base64,)/i.test(v))child.removeAttribute(attr.name);
-          }else if(!['class','title','alt','width','height','colspan','rowspan','align','target','rel','controls','poster','type','start'].includes(k))child.removeAttribute(attr.name);
+      for (const child of Array.from(node.children)) {
+        if (child.tagName === 'IFRAME') {
+          const src=child.getAttribute('src')||'';
+          if (!/^https:\/\/(?:www\.)?youtube(?:-nocookie)?\.com\/embed\/[\w-]{11}(?:\?[\w=&%-]*)?$/i.test(src)) {child.remove();continue;}
+          for(const a of Array.from(child.attributes)) if(!['src','style','width','height','title','allowfullscreen'].includes(a.name)) child.removeAttribute(a.name);
+          child.setAttribute('allowfullscreen','');child.setAttribute('loading','lazy');
+        } else if (drop.has(child.tagName)) { child.remove(); continue; }
+        if (child.tagName !== 'IFRAME' && !allowed.has(child.tagName)) { walk(child); child.replaceWith(...Array.from(child.childNodes)); continue; }
+        for (const a of Array.from(child.attributes)) {
+          const k = a.name.toLowerCase(), v = a.value.trim();
+          if (k.startsWith('on') || k === 'srcdoc') { child.removeAttribute(a.name); continue; }
+          if (k === 'style') {
+            const safe = v.split(';').map(x => x.trim()).filter(x => {
+              const i = x.indexOf(':'); if (i < 1) return false;
+              const p = x.slice(0, i).trim(), val = x.slice(i + 1).trim();
+              return styleOK.test(p) && !badDecl(p, val);
+            }).join(';');
+            if (safe) child.setAttribute('style', safe); else child.removeAttribute('style');
+          } else if (k === 'href' || k === 'src') {
+            if (!/^(https?:\/\/|\/[^/]|#|data:image\/(png|jpeg|gif|webp);base64,|data:audio\/(mpeg|mp3|wav|ogg);base64,)/i.test(v)) child.removeAttribute(a.name);
+          } else if (child.tagName==='FONT' && ['color','face','size'].includes(k)) { continue; } else if (child.tagName==='IFRAME' && ['allowfullscreen','loading'].includes(k)) { continue; } else if (!['class','title','alt','width','height','colspan','rowspan','align','target','rel','controls','poster','type','start','open','lang','dir'].includes(k)) child.removeAttribute(a.name);
         }
-        if(child.tagName==='A')child.setAttribute('rel','noopener noreferrer');
+        if (child.tagName === 'A') child.setAttribute('rel','noopener noreferrer');
         walk(child);
       }
     }
-    walk(doc.body);return doc.body.innerHTML;
+    walk(doc.body);
+    let out = doc.body.innerHTML;
+    if (rawCss.trim()) {
+      const sc = scope || ('.ru-s-' + hashOf(rawCss.replace(/\s+/g, '')));
+      const css = scopedCss(rawCss, sc);
+      if (css) out = `<div class="ru-scope ${sc.slice(1)}"><style>${css}</style>${out}</div>`;
+    }
+    return out;
   }
   const typeLabels = {mcq:'Trắc nghiệm',multi:'Chọn nhiều đáp án',tf:'Đúng / Sai',fill:'Điền khuyết',essay:'Tự luận',text:'Hướng dẫn',reading:'Bài đọc'};
   let current = null, mode = 'paper', oldOverflow = '';
@@ -63,11 +114,11 @@
   function count(qs) { return (qs||[]).reduce((n,q) => n+(q.type==='reading'?count(q.sub_blocks):q.type==='text'?0:1),0); }
   function renderOne(q, index, isAnswer) {
     if (!q || typeof q !== 'object') return '';
-    if (q.part) return `<section class="rup-reading"><div class="rup-reading__label">PART · ${esc(q.title || q.kind || '')}</div></section>`;
     if (q.type === 'reading') return `<section class="rup-reading"><div class="rup-reading__label">BÀI ĐỌC · READING</div><div class="rup-rich ${q.two_col ? 'rup-two-col' : ''}">${clean(q.content)}</div><div class="rup-reading__questions">${renderQs(q.sub_blocks || [],isAnswer)}</div></section>`;
-    const name = typeLabels[q.type] || q.type || 'Câu hỏi';
+    const name = RUHTML.active(q) ? 'Dropdown' : (typeLabels[q.type] || q.type || 'Câu hỏi');
     let content = clean(q.content);
-    if (q.type === 'fill') content = content.replace(/\{\{(\d+)\}\}/g, (_,n) => `<span class="rup-gap" title="Chỗ trống ${n}">${isAnswer ? esc((() => { const b=q.blanks; const v=Array.isArray(b)?b.find(x=>String(x.gap)===n)?.accepted_answers?.[0]:b?.[n]; return typeof v==='string'?v.split(';')[0]:v || '_____';})()) : '________'}</span>`);
+    if (RUHTML.active(q)) content = RUHTML.render({...q,content:clean(q.content)},()=>'',isAnswer);
+    else if (q.type === 'fill') content = content.replace(/\{\{(\d+)\}\}/g, (_,n) => `<span class="rup-gap" title="Chỗ trống ${n}">${isAnswer ? esc((() => { const b=q.blanks; const v=Array.isArray(b)?b.find(x=>String(x.gap)===n)?.accepted_answers?.[0]:b?.[n]; return typeof v==='string'?v.split(';')[0]:v || '_____';})()) : '________'}</span>`);
     let details='';
     if (Array.isArray(q.options)) details=`<div class="rup-options">${q.options.map((o,i) => `<div class="rup-option ${isAnswer&&o.correct?'rup-correct':''}"><span class="rup-option__marker">${String.fromCharCode(65+i)}.</span><span class="rup-rich">${clean(o.text)}</span>${isAnswer&&o.correct?'<b class="rup-correct-label">✓ Đúng</b>':''}</div>`).join('')}</div>`;
     if (q.type === 'essay') details += '<div class="rup-essay">Không gian trả lời tự luận</div>';
@@ -105,45 +156,79 @@
   }
   function close() { const modal=document.getElementById('ruPreviewOverlay');if(modal)modal.classList.remove('rup-visible');document.body.style.overflow=oldOverflow;current=null; }
   document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.getElementById('ruPreviewOverlay')?.classList.contains('rup-visible'))close(); });
-  w.RUPreview={open,close,setMode,clean};
+  w.RUPreview={open,close,setMode,clean,unscope};
 })(window);
-
 ;
 /* Source: assets/js/ru-editor.js */
-/* Safe WYSIWYG/HTML dual editor with immediately rendered HTML preview. */
+/* Shared HTML question editor — raw code, formatted paste, live preview and safe persistence. */
 (function (w) {
  'use strict';
  const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const clean=html=>w.RUPreview?.clean ? w.RUPreview.clean(html) : String(html||'');
- function button(id,prefix='qc-') {
-   const idAttr=escape(prefix+id);
-   return `<div class="rue-tabs" data-rue-for="${idAttr}"><button type="button" class="rue-selected" data-rue-visual="${idAttr}" onclick="RUEditor.toggle('${idAttr}','visual')"><i class="bi bi-palette" aria-hidden="true"></i> Trực quan</button><button type="button" data-rue-html="${idAttr}" onclick="RUEditor.toggle('${idAttr}','html')"><i class="bi bi-code-slash" aria-hidden="true"></i> HTML + Xem nhanh</button><span><i class="bi bi-info-circle" aria-hidden="true"></i> Dùng <code>style="..."</code> hoặc <code>&lt;style&gt;</code> với thuộc tính CSS an toàn; JavaScript/iframe bị chặn.</span></div>`;
+ const clean=html=>w.RUPreview.clean(html);
+ function sourceText(value){
+   let s=String(value??'').trim();
+   if (/^&lt;(?:[a-z]|!doctype)/i.test(s) && /&gt;/i.test(s)) {
+     const decoder=document.createElement('textarea');decoder.innerHTML=s;s=decoder.value.trim();
+   }
+   const fenced=s.match(/^```(?:html|htm)?\s*\n?([\s\S]*?)\n?```$/i);if(fenced)s=fenced[1].trim();
+   if(/^(["'])\s*<(?:[a-z][\w-]*\b|!doctype\b)/i.test(s)&&s.endsWith(s[0]))s=s.slice(1,-1).trim();
+   return s;
  }
- function fieldUpdate(selector,value){const id=selector.slice(3),kind=selector.slice(0,2);if(kind==='qb'&&typeof w.qbUpdate==='function')w.qbUpdate(id,'content',value);if(kind==='qc'&&typeof w.updateField==='function')w.updateField(id,'content',value);}
+ function isMarkup(value){const s=sourceText(value);return /^\s*<(?:!doctype\s+html\b|(?:html|head|body|div|p|span|section|article|header|footer|aside|h[1-6]|table|ul|ol|li|blockquote|style|pre|code|b|strong|i|em|u|font|img|br|hr|audio|video|figure|dl|details|script|iframe)\b)/i.test(s) && /<\/?[a-z][^>]*>/i.test(s);}
+ function button(id,prefix='qc-',field='content') {
+   const idAttr=escape(prefix+id+(field==='content'?'':'-'+field));
+   return `<div class="rue-tabs" data-rue-for="${idAttr}"><button type="button" class="rue-selected" data-rue-visual="${idAttr}" onclick="RUEditor.toggle('${idAttr}','visual')"><i class="bi bi-palette" aria-hidden="true"></i> Trực quan</button><button type="button" data-rue-html="${idAttr}" onclick="RUEditor.toggle('${idAttr}','html')"><i class="bi bi-code-slash" aria-hidden="true"></i> HTML + Xem nhanh</button><span>Dán mã HTML trực tiếp hoặc chuyển sang tab HTML. Giữ màu, khoảng cách và bố cục CSS an toàn.</span></div>`;
+ }
  function workbench(visual){
    const bench=document.createElement('div');bench.className='rue-workbench';bench.hidden=true;
-   bench.innerHTML=`<div class="rue-code"><div class="rue-pane-label"><i class="bi bi-code-slash"></i> Mã nguồn HTML</div><textarea class="rue-source" spellcheck="false" aria-label="Mã nguồn HTML của câu hỏi" placeholder="<section style=\"background:#fff8e1;padding:16px;border-radius:10px\">Nội dung…</section>"></textarea></div><div class="rue-preview-pane"><div class="rue-pane-label"><i class="bi bi-eye"></i> Giao diện xem trước <span>(tự cập nhật)</span></div><div class="rue-preview-content ru-rich qcontent"></div></div>`;
+   bench.innerHTML=`<div class="rue-code"><div class="rue-pane-label"><i class="bi bi-code-slash"></i> Mã nguồn HTML</div><textarea class="rue-source" spellcheck="false" aria-label="Mã nguồn HTML" placeholder='&lt;div style="padding:4px"&gt;Nội dung…&lt;/div&gt;'></textarea></div><div class="rue-preview-pane"><div class="rue-pane-label"><i class="bi bi-eye"></i> Giao diện xem trước <span>(tự cập nhật)</span></div><div class="rue-preview-content ru-rich qcontent"></div></div>`;
    visual.insertAdjacentElement('afterend',bench);return bench;
  }
+ function getBench(visual){const b=visual?.nextElementSibling;return b?.classList.contains('rue-workbench')?b:null;}
+ function commit(visual,html){visual.innerHTML=html;visual.dispatchEvent(new Event('input',{bubbles:true}));}
  function toggle(selector,mode){
    const visual=document.getElementById(selector),tabs=document.querySelector(`[data-rue-for="${CSS.escape(selector)}"]`);if(!visual||!tabs)return;
-   const bench=visual.nextElementSibling?.classList.contains('rue-workbench')?visual.nextElementSibling:workbench(visual),ta=bench.querySelector('textarea'),preview=bench.querySelector('.rue-preview-content');
+   let bench=getBench(visual);
    if(mode==='html'){
-     ta.value=visual.innerHTML;
-     preview.innerHTML=clean(ta.value);
+     if(bench&&!bench.hidden)return; // clicking the active tab cannot overwrite edits
+     bench=bench||workbench(visual);
+     const ta=bench.querySelector('textarea'),preview=bench.querySelector('.rue-preview-content');
+     ta.value=w.RUPreview.unscope(visual.innerHTML);
+     preview.innerHTML=clean(sourceText(ta.value));
      visual.hidden=true;visual.style.display='none';bench.hidden=false;
-     ta.oninput=()=>{const safe=clean(ta.value);preview.innerHTML=safe;fieldUpdate(selector,safe);};
+     ta.oninput=()=>{const safe=clean(sourceText(ta.value));preview.innerHTML=safe;commit(visual,safe);};
+     if(visual.closest('.ruhi-editor'))ta.oninput();
    }else{
-     // Commit the last source edit before restoring the visual editor.
-     const safe=clean(ta.value);visual.innerHTML=safe;visual.hidden=false;visual.style.display='';bench.hidden=true;
-     fieldUpdate(selector,safe);
-     visual.dispatchEvent(new Event('input',{bubbles:true}));
+     if(!bench||bench.hidden)return; // initial Visual click must not clear existing content
+     commit(visual,clean(sourceText(bench.querySelector('textarea').value)));
+     visual.hidden=false;visual.style.display='';bench.hidden=true;
    }
-   tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('rue-selected',mode==='html'?b.hasAttribute('data-rue-html'):b.hasAttribute('data-rue-visual')));
+   tabs.querySelectorAll('button').forEach(b=>{const selected=mode==='html'?b.hasAttribute('data-rue-html'):b.hasAttribute('data-rue-visual');b.classList.toggle('rue-selected',selected);b.setAttribute('aria-pressed',String(selected));});
  }
- w.RUEditor={button,toggle,sanitize:clean};
+ function insertGap(visual,token){
+   const bench=getBench(visual);if(!bench||bench.hidden)return false;
+   const ta=bench.querySelector('textarea'),a=ta.selectionStart,b=ta.selectionEnd;
+   ta.setRangeText(token,a,b,'end');ta.dispatchEvent(new Event('input',{bubbles:true}));return true;
+ }
+ // Capture before the older Word-paste handlers: their narrow filter strips spacing and layout.
+ document.addEventListener('paste',e=>{
+   if(e.defaultPrevented||!e.clipboardData)return;
+   const visual=e.target.closest?.('.qeditor[contenteditable="true"],#passageEditor[contenteditable="true"]');if(!visual)return;
+   const plain=e.clipboardData.getData('text/plain'),rich=e.clipboardData.getData('text/html');
+   const raw=isMarkup(plain);if(!raw&&!rich)return; // ordinary text and image paste retain native behaviour
+   const html=clean(raw?sourceText(plain):rich);
+   e.preventDefault();e.stopImmediatePropagation();
+   if(!html)return;
+   const selection=w.getSelection();let range=selection?.rangeCount?selection.getRangeAt(0):null;
+   if(!range||!visual.contains(range.commonAncestorContainer)){range=document.createRange();range.selectNodeContents(visual);range.collapse(false);}
+   // Insert a sanitized fragment instead of letting the browser restyle it on paste.
+   const fragment=range.createContextualFragment(html),last=fragment.lastChild;
+   range.deleteContents();range.insertNode(fragment);
+   if(last&&selection){range.setStartAfter(last);range.collapse(true);selection.removeAllRanges();selection.addRange(range);}
+   visual.dispatchEvent(new Event('input',{bubbles:true}));
+ },true);
+ w.RUEditor={button,toggle,sanitize:clean,sourceText,insertGap};
 })(window);
-
 ;
 /* Source: assets/js/pages/teacher.03.js */
 
@@ -1783,12 +1868,14 @@
   function newId() { return 'q_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
   function addBlock(type) {
+    const interactive=type==='html_interactive';if(interactive)type='fill';
     const base = { id: newId(), type, content: '', points: 1, explanation: '' };
     if (type === 'mcq' || type === 'multi') base.options = [{ id: 'a', text: '', correct: type === 'mcq' }, { id: 'b', text: '', correct: false }];
     if (type === 'tf') base.options = [{ id: 'true', text: 'True', correct: true }, { id: 'false', text: 'False', correct: false }];
     if (type === 'fill') { base.blanks = {}; }
     if (type === 'text') { base.points = 0; }
     if (type === 'reading') { base.points = 0; base.sub_blocks = []; }
+    if(interactive)RUHTML.init(base);
     blocks.push(base);
     renderBlocks();
     revealBlock(base.id);
@@ -1845,6 +1932,7 @@
 
   // ---- Câu hỏi con bên trong khối Reading ----
   function addSubBlock(readingId, type) {
+    const interactive=type==='html_interactive';if(interactive)type='fill';
     const rb = blocks.find(b => b.id === readingId); if (!rb) return;
     const base = { id: newId(), type, content: '', points: 1, explanation: '' };
     if (type === 'mcq' || type === 'multi') base.options = [{ id: 'a', text: '', correct: type === 'mcq' }, { id: 'b', text: '', correct: false }];
@@ -1852,6 +1940,7 @@
     if (type === 'fill') base.blanks = {};
     if (type === 'text') base.points = 0;
     rb.sub_blocks = rb.sub_blocks || [];
+    if(interactive)RUHTML.init(base);
     rb.sub_blocks.push(base);
     renderBlocks();
     revealBlock(base.id);
@@ -1872,7 +1961,7 @@
   // Các dạng câu hỏi con được phép thêm bên trong 1 khối Reading (không cho lồng Reading trong Reading)
   const subBlockTypes = [
     ['mcq', '<i class="bi bi-check2-square"></i> 1 đáp án'], ['multi', '<i class="bi bi-check2-all"></i> Nhiều đáp án'], ['tf', '<i class="bi bi-check-lg"></i><i class="bi bi-x-lg"></i> Đúng/Sai'],
-    ['fill', '<i class="bi bi-pencil-square"></i> Điền khuyết'], ['essay', '<i class="bi bi-file-earmark-text"></i> Tự luận'], ['text', '<i class="bi bi-pin-angle-fill"></i> Hướng dẫn']
+    ['fill', '<i class="bi bi-pencil-square"></i> Điền khuyết'], ['html_interactive','Dropdown'], ['essay', '<i class="bi bi-file-earmark-text"></i> Tự luận'], ['text', '<i class="bi bi-pin-angle-fill"></i> Hướng dẫn']
   ];
 
   // Tìm 1 khối theo id, tìm cả trong danh sách chính lẫn bên trong các khối Reading (sub_blocks)
@@ -1906,7 +1995,7 @@
     pel('questionBlocks').innerHTML = blocks.map((b, idx) => b.part ? partCardHtml(b, idx) : `
       <div class="border dark:border-zinc-700 rounded-2xl p-4 space-y-3 bg-white dark:bg-zinc-900" data-block="${b.id}">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-extrabold text-[#cf1717]">Câu ${b.type === 'text' ? '' : (blocks.slice(0, idx + 1).filter(x => x.type !== 'text').length)} — ${typeLabel[b.type]}</span>
+          <span class="text-xs font-extrabold text-[#cf1717]">Câu ${b.type === 'text' ? '' : (blocks.slice(0, idx + 1).filter(x => x.type !== 'text').length)} — ${RUHTML.active(b)?"Dropdown":typeLabel[b.type]}</span>
           <div class="flex items-center gap-2 text-xs">
             ${b.type !== 'text' ? `<label class="flex items-center gap-1">Điểm: <input type="number" min="0" step="0.5" value="${b.points}" oninput="updateField('${b.id}','points',this.value,true)" class="w-14 p-1 rounded border dark:bg-zinc-800 dark:border-zinc-700"></label>` : ''}
             <button type="button" onclick="moveBlock('${b.id}',-1)" title="Lên"><i class="bi bi-arrow-up"></i></button>
@@ -1921,7 +2010,7 @@
           ${b.type === 'text' ? `<label class="flex items-center gap-2 text-[11px] font-bold text-gray-600 dark:text-gray-300 mb-1">
             <input type="checkbox" ${b.two_col ? 'checked' : ''} onchange="updateField('${b.id}','two_col',this.checked); renderBlocks()"> <i class="bi bi-newspaper"></i> Hiển thị bài đọc chia 2 cột (cho bài dài, dễ đọc hơn với học sinh)
           </label>` : ''}
-          ${RUEditor.button(b.id)}<div id="qc-${b.id}" class="qeditor p-3 border rounded-lg dark:bg-zinc-800 dark:border-zinc-700 ${b.type === 'text' && b.two_col ? 'qeditor-2col' : ''}" contenteditable="true" oninput="updateField('${b.id}','content',this.innerHTML)">${b.content || ''}</div>
+          ${RUHTML.active(b)?RUHTML.editor(b,'findBlock'):`${RUEditor.button(b.id)}<div id="qc-${b.id}" class="qeditor p-3 border rounded-lg dark:bg-zinc-800 dark:border-zinc-700 ${b.type === 'text' && b.two_col ? 'qeditor-2col' : ''}" contenteditable="true" oninput="updateField('${b.id}','content',this.innerHTML)">${b.content || ''}</div>`}
         </div>` : renderReadingBlockBody(b)}
 
         ${(b.type === 'mcq' || b.type === 'multi' || b.type === 'tf') ? `
@@ -1938,12 +2027,12 @@
             ${b.type !== 'tf' ? `<button type="button" onclick="addOption('${b.id}')" class="text-xs font-bold text-[#cf1717] hover:underline">+ Thêm lựa chọn</button>` : ''}
           </div>` : ''}
 
-        ${b.type === 'fill' ? renderFillGapsUI(b) : ''}
+        ${b.type === 'fill' && !RUHTML.active(b) ? renderFillGapsUI(b) : ''}
 
         ${(b.type !== 'text' && b.type !== 'reading') ? `
           <div>
             <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1"><i class="bi bi-lightbulb"></i> Đáp án & giải thích (hiện ra sau khi học sinh nộp bài)</label>
-            <div class="qeditor p-3 border rounded-lg dark:bg-zinc-800 dark:border-zinc-700" contenteditable="true" oninput="updateField('${b.id}','explanation',this.innerHTML)">${b.explanation || ''}</div>
+            ${RUEditor.button(b.id,'qc-','explanation')}<div id="qc-${b.id}-explanation" class="qeditor p-3 border rounded-lg dark:bg-zinc-800 dark:border-zinc-700" contenteditable="true" oninput="updateField('${b.id}','explanation',this.innerHTML)">${b.explanation || ''}</div>
           </div>` : ''}
       </div>`).join('') || '<p class="text-xs text-gray-400 italic text-center py-6">Chưa có câu hỏi nào — bấm nút bên dưới để thêm.</p>';
     pel('questionBlocks').querySelectorAll('textarea[oninput*="updateBlankAnswer"]').forEach(autoGrowTextarea);
@@ -1979,7 +2068,7 @@
     return arr.map((b, idx) => `
       <div class="border dark:border-zinc-700 rounded-xl p-2 space-y-2 bg-white dark:bg-zinc-900 text-xs" data-block="${b.id}">
         <div class="flex items-center justify-between">
-          <span class="font-extrabold text-[#cf1717]">Câu con ${b.type === 'text' ? '' : (arr.slice(0, idx + 1).filter(x => x.type !== 'text').length)} · ${typeLabel[b.type]}</span>
+          <span class="font-extrabold text-[#cf1717]">Câu con ${b.type === 'text' ? '' : (arr.slice(0, idx + 1).filter(x => x.type !== 'text').length)} · ${RUHTML.active(b)?"Dropdown":typeLabel[b.type]}</span>
           <div class="flex items-center gap-1.5">
             ${b.type !== 'text' ? `<label class="flex items-center gap-1">Đ: <input type="number" min="0" step="0.5" value="${b.points}" oninput="updateField('${b.id}','points',this.value,true)" class="w-10 p-0.5 rounded border dark:bg-zinc-800 dark:border-zinc-700"></label>` : ''}
             <button type="button" onclick="moveSubBlock('${rb.id}','${b.id}',-1)" title="Lên"><i class="bi bi-arrow-up"></i></button>
@@ -1987,7 +2076,7 @@
             <button type="button" onclick="removeSubBlock('${rb.id}','${b.id}')" class="text-red-500 font-bold"><i class="bi bi-trash"></i></button>
           </div>
         </div>
-        ${RUEditor.button(b.id)}<div id="qc-${b.id}" class="qeditor p-2 border rounded dark:bg-zinc-800 dark:border-zinc-700 text-xs" style="min-height:50px" contenteditable="true" oninput="updateField('${b.id}','content',this.innerHTML)">${b.content || ''}</div>
+        ${RUHTML.active(b)?RUHTML.editor(b,'findBlock'):`${RUEditor.button(b.id)}<div id="qc-${b.id}" class="qeditor p-2 border rounded dark:bg-zinc-800 dark:border-zinc-700 text-xs" style="min-height:50px" contenteditable="true" oninput="updateField('${b.id}','content',this.innerHTML)">${b.content || ''}</div>`}
         ${(b.type === 'mcq' || b.type === 'multi' || b.type === 'tf') ? `
           <div class="space-y-1">
             ${b.options.map(o => `
@@ -2000,9 +2089,9 @@
               </div>`).join('')}
             ${b.type !== 'tf' ? `<button type="button" onclick="addOption('${b.id}')" class="text-[11px] font-bold text-[#cf1717] hover:underline">+ Thêm lựa chọn</button>` : ''}
           </div>` : ''}
-        ${b.type === 'fill' ? renderFillGapsUI(b) : ''}
+        ${b.type === 'fill' && !RUHTML.active(b) ? renderFillGapsUI(b) : ''}
         ${b.type !== 'text' ? `<div><label class="block text-[10px] font-bold uppercase text-gray-500 mb-1"><i class="bi bi-lightbulb"></i> Giải thích</label>
-          <div class="qeditor p-2 border rounded dark:bg-zinc-800 dark:border-zinc-700 text-xs" contenteditable="true" oninput="updateField('${b.id}','explanation',this.innerHTML)">${b.explanation || ''}</div></div>` : ''}
+          ${RUEditor.button(b.id,'qc-','explanation')}<div id="qc-${b.id}-explanation" class="qeditor p-2 border rounded dark:bg-zinc-800 dark:border-zinc-700 text-xs" contenteditable="true" oninput="updateField('${b.id}','explanation',this.innerHTML)">${b.explanation || ''}</div></div>` : ''}
       </div>`).join('');
   }
 
@@ -2068,10 +2157,8 @@
   function insertGapAtCursor(bid) {
     const b = findBlock(bid); if (!b) return;
     const div = pel('qc-' + bid); if (!div) return;
-    div.focus();
-    const nums = extractGapNumbers(b.content);
-    const next = nums.length ? Math.max(...nums) + 1 : 1;
-    document.execCommand('insertText', false, `{{${next}}}`);
+    const nums=extractGapNumbers(b.content),next=nums.length?Math.max(...nums)+1:1;
+    if(!RUEditor.insertGap(div,`{{${next}}}`)){div.focus();document.execCommand('insertText',false,`{{${next}}}`);}
     renderBlocks();
   }
 
@@ -2088,6 +2175,7 @@
       if (b.type === 'reading') (b.sub_blocks || []).forEach(sb => { if (sb.type === 'fill') allFillLeaves.push(sb); });
     });
     for (const fb of allFillLeaves) {
+      const err=RUHTML.validate(fb);if(err)return notify(err);
       if (extractGapNumbers(fb.content).length === 0) {
         return notify(`⚠️ Câu điền khuyết chưa có chỗ trống nào — hãy bấm "+ Chèn chỗ trống" trong câu đó trước khi lưu.`);
       }
@@ -2099,13 +2187,13 @@
     // Chuẩn hoá dữ liệu fill-blank: chuyển blanks (map theo số chỗ trống) -> mảng {gap, accepted_answers} theo thứ tự
     function normalizeFill(nb) {
       if (nb.type === 'fill') {
-        const gaps = extractGapNumbers(nb.content);
+        const gaps = RUHTML.active(nb)?RUHTML.gaps(nb.content):extractGapNumbers(nb.content);
         nb.blanks = gaps.map(n => ({
           gap: n,
           accepted_answers: ((nb.blanks && nb.blanks[n]) || '').split(';').map(s => s.trim()).filter(Boolean)
         }));
       }
-      return nb;
+      return RUHTML.prepare(nb);
     }
     const finalBlocks = blocks.map(b => {
       const nb = { ...b };
@@ -2373,62 +2461,97 @@
   // ---- Modal chấm bài chi tiết (xem từng câu + cho điểm câu tự luận) ----
   let currentGradingAttempt = null;
 
+  // Presentation only: stored auto_score and manual grading remain unchanged.
+  function gmReviewHTML(questions, r) {
+    const t = (vi, en) => window.RULang ? window.RULang.t(en, vi) : vi;
+    const asArray = v => Array.isArray(v) ? v : [];
+    const str = v => (v == null || typeof v === 'object') ? '' : String(v);
+    const norm = v => str(v).trim().toLowerCase();
+    const has = v => str(v).trim() !== '';
+    const labels = {ok:t('Đúng','Correct'),wrong:t('Sai','Incorrect'),empty:t('Bỏ trống','Unanswered'),partial:t('Chưa hoàn toàn đúng','Partially matched'),unknown:t('Chưa có đáp án chuẩn','No answer key'),pending:t('Chờ chấm','Awaiting grading'),graded:t('Đã chấm','Graded')};
+    const icons = {ok:'check-circle-fill',wrong:'x-circle-fill',empty:'dash-circle',partial:'exclamation-circle',unknown:'question-circle',pending:'clock',graded:'check-circle-fill'};
+    const badge = (s, label=labels[s]) => `<span class="gm-tag gm-${s}"><i class="bi bi-${icons[s]}" aria-hidden="true"></i> ${esc(label)}</span>`;
+    const answer = (v, fallback) => has(v) ? esc(str(v)) : `<span class="gm-muted">${esc(fallback)}</span>`;
+    const empty = t('Không trả lời','No answer');
+    const noKey = t('Chưa thiết lập','Not configured');
+    const compare = (v, accepted) => !has(v) ? 'empty' : !accepted.length ? 'unknown' : accepted.some(a=>norm(a)===norm(v)) ? 'ok' : 'wrong';
+    const blanksOf = q => Array.isArray(q.blanks) ? q.blanks.map(b=>({gap:String(b.gap),accepted:asArray(b.accepted_answers).filter(has)})) : Object.entries(q.blanks||{}).map(([gap,v])=>({gap,accepted:String(v||'').split(';').map(x=>x.trim()).filter(Boolean)}));
+    const htmlPresent = html => { const d=document.createElement('template');d.innerHTML=String(html||'');return !!(d.content.textContent.trim()||d.content.querySelector('img,audio,video,iframe,table,hr,svg')); };
+    const textBlock = q => htmlPresent(q.content) ? `<section class="gm-instruction"><div class="gm-section-label"><i class="bi bi-info-circle"></i> ${t('Hướng dẫn / Nội dung chung','Instructions / Context')}</div><div class="qeditor gm-content ${q.two_col?'qeditor-2col':''}">${q.content||''}</div></section>` : '';
+    // Replace gap tokens in the question without changing its saved HTML or answer data.
+    const inlineAnswers = (q, rows) => {
+      const d=document.createElement('template');d.innerHTML=q.content||'';
+      const walker=document.createTreeWalker(d.content,NodeFilter.SHOW_TEXT), nodes=[];
+      while(walker.nextNode())nodes.push(walker.currentNode);
+      for(const node of nodes){
+        if(node.parentElement?.closest('style,script,textarea')||!/\{\{\s*\d+\s*\}\}/.test(node.nodeValue))continue;
+        const f=document.createDocumentFragment();let last=0;
+        for(const m of node.nodeValue.matchAll(/\{\{\s*(\d+)\s*\}\}/g)){
+          f.append(document.createTextNode(node.nodeValue.slice(last,m.index)));
+          const row=rows.find(x=>x.gap===m[1]);const s=document.createElement('span');s.className='gm-inline gm-'+(row?.status||'unknown');
+          s.textContent=`${t('Ô','Blank')} ${m[1]}: ${has(row?.given)?str(row.given):empty}`;f.append(s);last=m.index+m[0].length;
+        }
+        f.append(document.createTextNode(node.nodeValue.slice(last)));node.replaceWith(f);
+      }
+      for(const slot of d.content.querySelectorAll('.ruhi-slot'))slot.replaceWith(...slot.childNodes);
+      return d.innerHTML;
+    };
+    const pair = (student, key, status, title) => `<div class="gm-answer-pair gm-pair-${status}"><div class="gm-pair-head"><b>${esc(title)}</b>${badge(status)}</div><div class="gm-pair-grid"><div class="gm-student-cell"><div class="gm-section-label"><i class="bi bi-person-fill"></i> ${t('Học sinh trả lời','Student answer')}</div><div class="gm-value" data-ru-i18n-skip>${student}</div></div><div class="gm-key-cell"><div class="gm-section-label"><i class="bi bi-key-fill"></i> ${t('Đáp án chuẩn','Answer key')}</div><div class="gm-value" data-ru-i18n-skip>${key}</div></div></div></div>`;
+    let qNo=0;
+    const qCard = q => {
+      qNo++;const given=r.answers?.[q.id];let body='',status='unknown',summary='',content=q.content||'';
+      const typeNames={mcq:'Multiple Choice',tf:'True / False',multi:'Multiple Answers',fill:window.RUHTML?.active(q)?'Dropdown':'Fill in the Blanks',essay:'Essay'};
+      if(['mcq','tf','multi'].includes(q.type)){
+        const opts=asArray(q.options);const picked=(Array.isArray(given)?given:has(given)?[given]:[]).map(String);
+        const keys=opts.filter(o=>o.correct).map(o=>String(o.id));
+        const good=picked.filter(v=>keys.includes(v)).length,wrong=picked.filter(v=>!keys.includes(v)).length,missed=keys.filter(v=>!picked.includes(v)).length;
+        status=!picked.length?'empty':!keys.length?'unknown':!wrong&&!missed?'ok':good?'partial':'wrong';
+        summary=q.type==='multi'?`${t('Chọn đúng','Correct selections')}: ${good}/${keys.length} · ${t('Chọn sai','Wrong selections')}: ${wrong} · ${t('Thiếu','Missed')}: ${missed}`:'';
+        const optionText=o=>q.type==='tf'?({'đúng':'True','dung':'True','sai':'False'}[norm(o.text)]||o.text):o.text;
+        const selectedList=picked.map(id=>{const o=opts.find(o=>String(o.id)===id);return o?str(optionText(o)):id;});
+        const listHtml=arr=>arr.length?`<ul class="gm-answer-list">${arr.map(v=>`<li>${esc(v)}</li>`).join('')}</ul>`:'';
+        body=pair(listHtml(selectedList)||answer('',empty),listHtml(opts.filter(o=>o.correct).map(optionText))||answer('',noKey),status,t('Đối chiếu đáp án','Answer comparison'));
+        body+=`<div class="gm-section-label gm-options-label">${t('Tất cả lựa chọn','All options')}</div><div class="gm-options">${opts.map((o,i)=>{
+          const sel=picked.includes(String(o.id)), key=!!o.correct;
+          const state=sel?(key?'ok':'wrong'):key?'partial':'neutral';
+          const verdict=sel?(key?t('Chọn đúng','Correctly selected'):t('Chọn sai','Incorrectly selected')):key?t('Đáp án đúng bị bỏ sót','Correct option missed'):t('Không chọn','Not selected');
+          return `<div class="gm-option gm-opt-${state}"><span class="gm-option-letter">${i<26?String.fromCharCode(65+i):i+1}</span><div class="gm-option-text"><div data-ru-i18n-skip>${esc(optionText(o))}</div><div class="gm-option-meta">${sel?`<span class="gm-selected"><i class="bi bi-person-check-fill"></i> ${t('HS đã chọn','Student selected')}</span>`:''}${key?`<span class="gm-key-mark"><i class="bi bi-key-fill"></i> ${t('Đáp án chuẩn','Answer key')}</span>`:''}</div></div><span class="gm-option-verdict">${esc(verdict)}</span></div>`;
+        }).join('')}</div>`;
+      }else if(q.type==='fill'){
+        let rows=blanksOf(q);const obj=given&&typeof given==='object'&&!Array.isArray(given)?given:{};
+        if(rows.length){rows=rows.map(b=>({...b,given:obj[b.gap],status:compare(obj[b.gap],b.accepted)}));content=inlineAnswers(q,rows);}
+        else{rows=[{gap:'',given,accepted:asArray(q.accepted_answers).filter(has),status:compare(given,asArray(q.accepted_answers).filter(has))}];}
+        const ok=rows.filter(x=>x.status==='ok').length,bl=rows.filter(x=>x.status==='empty').length,unknown=rows.filter(x=>x.status==='unknown').length;
+        status=bl===rows.length?'empty':ok===rows.length?'ok':ok?'partial':unknown?'unknown':'wrong';
+        if(rows.length>1)summary=`${t('Ô đúng','Correct blanks')}: ${ok}/${rows.length} · ${t('Bỏ trống','Unanswered')}: ${bl}`;
+        body=`<div class="gm-pairs">${rows.map(b=>pair(answer(b.given,empty),b.accepted.length?`<ul class="gm-answer-list">${b.accepted.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>`:answer('',noKey),b.status,b.gap?t('Ô','Blank')+' '+b.gap:t('Đối chiếu đáp án','Answer comparison'))).join('')}</div>`;
+      }else if(q.type==='essay'){
+        const currentVal=r.manual_scores?.[q.id]??'',currentComment=r.manual_comments?.[q.id]||'';
+        status=currentVal!==''?'graded':'pending';
+        body=`<div class="gm-essay"><div class="gm-section-label"><i class="bi bi-person-fill"></i> ${t('Bài làm của học sinh','Student response')}${!has(given)?' · '+empty:''}</div><div class="gm-essay-answer" data-ru-i18n-skip>${answer(given,empty)}</div></div>
+          <div class="flex items-center gap-2 mt-2 flex-wrap"><label class="text-xs font-bold text-gray-600 dark:text-gray-300">${t('Điểm giáo viên chấm (tối đa','Teacher score (max')} ${esc(q.points)}):</label><input type="number" min="0" max="${esc(q.points)}" step="0.25" value="${esc(currentVal)}" data-essay-score="${esc(q.id)}" oninput="updateGmTotal()" class="w-20 p-1.5 rounded border dark:bg-zinc-800 dark:border-zinc-700 text-sm"></div>
+          <div class="mt-2"><label class="text-xs font-bold text-gray-600 dark:text-gray-300 block mb-1"><i class="bi bi-pencil"></i> ${t('Nhận xét của giáo viên (học sinh sẽ thấy sau khi chấm)','Teacher feedback (visible to student after grading)')}</label><textarea rows="2" data-essay-comment="${esc(q.id)}" placeholder="${t('Nhập nhận xét...','Enter feedback...')}" class="w-full p-2 rounded border dark:bg-zinc-800 dark:border-zinc-700 text-sm">${esc(currentComment)}</textarea></div>`;
+      }else{body=`<div class="gm-essay-answer">${answer(given,empty)}</div>`;}
+      const explain=htmlPresent(q.explanation)?`<details class="gm-explain"><summary>${t('Giải thích / Gợi ý của đề','Explanation / Model guidance')}</summary><div class="qeditor gm-content">${q.explanation}</div></details>`:'';
+      return `<section class="gm-card"><div class="gm-card-head"><div><div class="gm-qtitle">${t('Câu','Question')} ${qNo} <span>· ${esc(typeNames[q.type]||q.type||'')} · ${esc(q.points??0)} ${t('điểm tối đa','max points')}</span></div>${summary?`<div class="gm-summary">${esc(summary)}</div>`:''}</div>${badge(status)}</div><div class="qeditor gm-content">${content}</div><div class="gm-body">${body}</div>${explain}</section>`;
+    };
+    const items=asArray(questions).map(q=>{
+      if(q.type==='reading'){
+        const start=qNo+1;const subs=asArray(q.sub_blocks).map(sb=>sb.type==='text'?textBlock(sb):qCard(sb)).join('');
+        return `<div class="gm-split"><div class="gm-pane"><div class="gm-head"><i class="bi bi-book"></i> Reading</div><div class="gm-card qeditor gm-content">${q.content||''}</div></div><div class="gm-pane"><div class="gm-head"><i class="bi bi-list-check"></i> ${t('Câu','Questions')} ${start}${qNo>start?'–'+qNo:''}</div>${subs}</div></div>`;
+      }return q.type==='text'?textBlock(q):qCard(q);
+    }).join('');
+    return `<div class="gm-legend"><span>${t('Đối chiếu bài làm với đáp án hiện tại','Compare submitted answers with the current answer key')}</span><div>${badge('ok')}${badge('wrong')}${badge('empty')}${badge('partial')}${badge('pending')}</div><small>${t('Trạng thái đối chiếu không thay đổi điểm đã lưu.','Comparison indicators do not change saved grades.')}</small></div>${items||`<p class="gm-muted">${t('Không có câu hỏi để hiển thị.','No questions to display.')}</p>`}`;
+  }
+
   function openGradeAttempt(attemptId) {
     const r = currentAttemptsList.find(x => x.id === attemptId); if (!r || !currentResultsAssignment) return;
     currentGradingAttempt = r;
     pel('gmStudentName').innerText = r.profiles?.full_name || 'N/A';
     const ses = sessionOfAttempt(r);
     pel('gmWarn').innerHTML = ses ? violBadge(ses.violations || 0) : '';
-    let qNo = 0;
-    const textBlock = q => `<div class="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-xl p-3 qeditor text-sm ${q.two_col ? 'qeditor-2col' : ''}">${q.content || ''}</div>`;
-    const qCard = q => {
-      qNo++;
-      const given = r.answers ? r.answers[q.id] : null;
-      let bodyHtml = '';
-      if (q.type === 'mcq' || q.type === 'tf' || q.type === 'multi') {
-        const givenArr = Array.isArray(given) ? given : (given ? [given] : []);
-        bodyHtml = (q.options || []).map(o => `<div class="text-sm px-2.5 py-1.5 rounded-lg ${o.correct ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400' : (givenArr.includes(o.id) ? 'bg-red-50 dark:bg-red-950/40 text-red-600' : '')}">${givenArr.includes(o.id) ? '<i class="bi bi-arrow-right-circle-fill text-[#cf1717]"></i> ' : ''}${esc(o.text)}${o.correct ? ' <i class="bi bi-check-lg"></i>' : ''}</div>`).join('');
-      } else if (q.type === 'fill') {
-        if (q.blanks && q.blanks.length) {
-          const givenObj = (given && typeof given === 'object') ? given : {};
-          bodyHtml = q.blanks.map(bl => `<div class="text-sm">Chỗ trống ${bl.gap}: <b>${esc(givenObj[bl.gap] || '(bỏ trống)')}</b> <span class="text-gray-400">(chấp nhận: ${esc((bl.accepted_answers||[]).join(', '))})</span></div>`).join('');
-        } else {
-          bodyHtml = `<div class="text-sm">Trả lời: <b>${esc(given || '(bỏ trống)')}</b> <span class="text-gray-400">(chấp nhận: ${esc((q.accepted_answers||[]).join(', '))})</span></div>`;
-        }
-      } else if (q.type === 'essay') {
-        const currentVal = (r.manual_scores && r.manual_scores[q.id] !== undefined) ? r.manual_scores[q.id] : '';
-        const currentComment = (r.manual_comments && r.manual_comments[q.id]) || '';
-        bodyHtml = `
-          <div class="p-3 rounded-xl border dark:border-zinc-700 text-sm whitespace-pre-wrap bg-gray-50 dark:bg-zinc-800/60">${esc(given || '(bỏ trống)')}</div>
-          <div class="flex items-center gap-2 mt-2">
-            <label class="text-xs font-bold text-gray-600 dark:text-gray-300">Điểm giáo viên chấm (tối đa ${q.points}):</label>
-            <input type="number" min="0" max="${q.points}" step="0.25" value="${currentVal}" data-essay-score="${q.id}" oninput="updateGmTotal()" class="w-20 p-1.5 rounded border dark:bg-zinc-800 dark:border-zinc-700 text-sm">
-          </div>
-          <div class="mt-2">
-            <label class="text-xs font-bold text-gray-600 dark:text-gray-300 block mb-1"><i class="bi bi-pencil"></i> Nhận xét của giáo viên (học sinh sẽ thấy sau khi chấm)</label>
-            <textarea rows="2" data-essay-comment="${q.id}" placeholder="VD: Bài viết tốt nhưng cần chú ý thì hiện tại..." class="w-full p-2 rounded border dark:bg-zinc-800 dark:border-zinc-700 text-sm">${esc(currentComment)}</textarea>
-          </div>`;
-      }
-      return `
-        <div class="border dark:border-zinc-700 rounded-2xl p-3 sm:p-4 space-y-2 bg-white dark:bg-zinc-900">
-          <p class="text-xs font-extrabold text-[#cf1717]">Câu ${qNo} · ${q.points} điểm</p>
-          <div class="qeditor text-sm" style="min-height:0">${q.content || ''}</div>
-          <div class="space-y-1">${bodyHtml}</div>
-        </div>`;
-    };
-    pel('gmList').innerHTML = (currentResultsAssignment.questions || []).map(q => {
-      if (q.type === 'reading') {
-        const a = qNo + 1;
-        const subs = (q.sub_blocks || []).map(sb => sb.type === 'text' ? textBlock(sb) : qCard(sb)).join('');
-        const b = qNo;
-        const rng = b < a ? 'Câu hỏi' : (a === b ? `Câu ${a}` : `Câu ${a}–${b}`);
-        return `<div class="gm-split">
-          <div class="gm-pane"><div class="gm-head"><i class="bi bi-book"></i> Bài đọc (Reading)</div><div class="border dark:border-zinc-700 rounded-2xl p-4 bg-white dark:bg-zinc-900 qeditor text-sm">${q.content || ''}</div></div>
-          <div class="gm-pane"><div class="gm-head"><i class="bi bi-list-check"></i> ${rng}</div>${subs}</div>
-        </div>`;
-      }
-      return q.type === 'text' ? textBlock(q) : qCard(q);
-    }).join('');
+    pel('gmList').innerHTML = gmReviewHTML(currentResultsAssignment.questions || [], r);
+    pel('gmList').scrollTop = 0;
     updateGmTotal();
     pel('gradeModal').classList.remove('hidden'); pel('gradeModal').classList.add('flex');
   }

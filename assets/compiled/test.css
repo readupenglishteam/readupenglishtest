@@ -239,3 +239,19 @@ grammarly-extension,grammarly-popups,grammarly-desktop-integration,grammarly-car
   table col{width:auto!important}
   body .ru-dict-fab{width:34px!important;height:34px!important;right:6px!important;bottom:calc(env(safe-area-inset-bottom) + 14px)!important;opacity:.45}
 }
+
+/* Test multi-answer options: native square checkboxes, aligned like Exam. */
+#exQs .opt.opt-multi{align-items:center;gap:.75rem;padding:.625rem .75rem;border:1px solid #e5e7eb;border-radius:.5rem;min-width:0;background:transparent}
+#exQs .opt.opt-multi>input[type=checkbox]{appearance:auto;-webkit-appearance:auto;width:1.15rem;height:1.15rem;flex:0 0 1.15rem;margin:0;accent-color:#cf1717;cursor:pointer;color-scheme:light}
+#exQs .opt.opt-multi>.qc{min-width:0;line-height:1.5}
+#exQs .opt.opt-multi:hover{background:#fff;border-color:#d1d5db}
+#exQs .opt.opt-multi.sel{border-color:#e5e7eb;background:transparent}
+.dark #exQs .opt.opt-multi,.dark #exQs .opt.opt-multi.sel{border-color:#3f3f46;background:transparent}
+.dark #exQs .opt.opt-multi:hover{background:#27272a;border-color:#52525b}
+.dark #exQs .opt.opt-multi>input[type=checkbox]{color-scheme:dark}
+@media(max-width:640px){#exQs .opt.opt-multi{padding:.5rem;gap:.5rem}}
+
+/* Keep remaining plays readable even on narrow screens and in dark mode. */
+#exQs .rp-meta{flex-wrap:wrap;align-items:baseline;color:#4b5563}
+#exQs .rp-left{margin-left:auto;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.dark #exQs .rp-meta{color:#d4d4d8}

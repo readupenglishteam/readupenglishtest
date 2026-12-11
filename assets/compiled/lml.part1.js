@@ -272,18 +272,12 @@
     const e = earnedOf(q, g);
     let chip = 'bg-gray-100 text-gray-500', txt = `Tự luận / ${pts}`;
     if (e !== null) { const r = Math.round(e * 100) / 100; txt = `${r} / ${pts}`; chip = r >= pts ? 'bg-emerald-100 text-emerald-700' : r > 0 ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700'; }
-    let body = '';
-    if (q.type === 'mcq' || q.type === 'tf' || q.type === 'multi') {
-      const ga = Array.isArray(g) ? g : (g ? [g] : []);
-      body = (q.options || []).map(o => `<div class="p-2.5 rounded-xl border text-sm ${o.correct ? 'opt-correct' : (ga.includes(o.id) ? 'opt-wrong' : 'dark:border-zinc-700')}">${ga.includes(o.id) ? '<i class="bi bi-arrow-right-circle-fill"></i> ' : ''}${esc(o.text)}${o.correct ? ' <span class="text-emerald-600 font-bold text-xs">(Đáp án đúng)</span>' : ''}</div>`).join('');
-    } else if (q.type === 'fill') {
-      if (q.blanks && q.blanks.length) {
-        const go = (g && typeof g === 'object') ? g : {};
-        body = q.blanks.map(bl => { const v = (go[bl.gap] || '').trim(); const ok = (bl.accepted_answers || []).map(norm).includes(norm(v)); return `<div class="p-2.5 rounded-xl border text-sm ${ok ? 'opt-correct' : 'opt-wrong'}">Chỗ trống ${bl.gap}: bạn trả lời <b>${esc(v || '(bỏ trống)')}</b><span class="block text-xs text-gray-500">Đáp án chấp nhận: ${esc((bl.accepted_answers || []).join(', '))}</span></div>`; }).join('');
-      } else body = `<div class="p-2.5 rounded-xl border text-sm">Bạn trả lời: <b>${esc(g || '(bỏ trống)')}</b></div>`;
-    } else if (q.type === 'essay') body = `<div class="p-2.5 rounded-xl border dark:border-zinc-700 text-sm whitespace-pre-wrap">${esc(g || '(bỏ trống)')}</div>`;
+    let body = '', content = q.content || '';
+    if (['mcq','tf','multi'].includes(q.type)) body = RUStudentReview.options(q,g,true,true);
+    else if(q.type === 'fill') {const result=RUStudentReview.fill(q,g,true,true);content=result.content;body=result.body;}
+    else if (q.type === 'essay') body = `<div class="p-2.5 rounded-xl border dark:border-zinc-700 text-sm whitespace-pre-wrap">${esc(g || '(bỏ trống)')}</div>`;
     const expl = q.explanation ? `<div class="pt-2 border-t dark:border-zinc-800"><p class="text-[10px] font-bold uppercase text-gray-400 mb-1"><i class="bi bi-lightbulb"></i> Giải thích</p><div class="qcontent text-xs text-gray-600 dark:text-gray-300">${q.explanation}</div></div>` : '';
-    return card(q, n, `<div class="qcontent text-sm">${q.content || ''}</div><div class="space-y-2">${body}</div>${expl}`, `<span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full ${chip}">${txt} điểm</span>`)
+    return card(q, n, `<div class="qcontent text-sm">${content}</div><div class="space-y-2">${body}</div>${expl}`, `<span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full ${chip}">${txt} điểm</span>`)
       .replace(`Câu ${n} · ${q.points} điểm`, `Câu ${n}`);
   }
 

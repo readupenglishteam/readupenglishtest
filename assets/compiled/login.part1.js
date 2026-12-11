@@ -95,8 +95,19 @@ async function handleAuth(e) {
     const { data: authData, error: authError } = await sbClient.auth.signInWithPassword({ email, password });
     
     if (authError) {
-      msg.innerHTML = '<i class="bi bi-x-circle-fill"></i> Đăng nhập thất bại: ';
-      msg.appendChild(document.createTextNode(authError.message));
+      // Keep technical authentication errors out of the user-facing message.
+      const code = authError.code || '';
+      const detail = authError.message || '';
+      let message = 'Sai email hoặc mật khẩu!';
+      if (code === 'email_not_confirmed' || /email not confirmed/i.test(detail)) {
+        message = 'Email chưa được xác nhận. Vui lòng kiểm tra hộp thư!';
+      } else if (authError.status === 429 || /rate limit|too many requests/i.test(detail)) {
+        message = 'Vui lòng thử lại sau ít phút!';
+      } else if (authError.status >= 500 || /network|fetch|timeout/i.test(detail)) {
+        message = 'Không thể kết nối. Vui lòng thử lại!';
+      }
+      msg.innerHTML = '<i class="bi bi-x-circle-fill"></i> ';
+      msg.appendChild(document.createTextNode(message));
       msg.className = "mt-4 text-center text-sm font-semibold text-red-500";
       return;
     }
@@ -256,6 +267,19 @@ document.addEventListener("DOMContentLoaded", () => {
       separateDialCode: true,
       utilsScript: "https://cdn.jsdelivr.net/npm/intl-tel-input@18.2.1/build/js/utils.js",
     });
+    // The selected dial code changes width by country and is initially hidden.
+    const flag = phoneInputField.closest('.iti')?.querySelector('.iti__selected-flag');
+    if (flag) {
+      const syncPhoneInset = () => {
+        const width = flag.offsetWidth;
+        if (width > 0) phoneInputField.style.setProperty('--ru-phone-inset', (width + 12) + 'px');
+      };
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(syncPhoneInset).observe(flag);
+      phoneInputField.addEventListener('countrychange', syncPhoneInset);
+      document.getElementById('tabRegister')?.addEventListener('click', () => requestAnimationFrame(syncPhoneInset));
+      window.addEventListener('resize', syncPhoneInset);
+      syncPhoneInset();
+    }
   }
 
   // 2. Khởi tạo Bảng chọn Lịch ngày sinh (Định dạng hiển thị dd/mm/yyyy)
@@ -300,7 +324,7 @@ document.addEventListener("DOMContentLoaded", () => {
     var key=cls+'|'+txt; if(key===last)return; last=key;
     if(/text-red-/.test(cls)){
       if(/Vui lòng nhập/.test(txt)) speak('err','Bạn điền thiếu thông tin rồi nè 📝');
-      else if(/Email not confirmed/i.test(txt)) speak('err','Email chưa được xác nhận 📧 Kiểm tra hộp thư nhé!');
+      else if(/Email not confirmed|Email chưa được xác nhận/i.test(txt)) speak('err','Email chưa được xác nhận 📧 Kiểm tra hộp thư nhé!');
       else if(/Đăng nhập thất bại|Sai email|Invalid login/i.test(txt)) speak('err','Ối! Sai email hoặc mật khẩu rồi 😿 Thử lại nhé!');
       else if(/đăng ký/i.test(txt)) speak('err','Đăng ký chưa được 😿 Xem thông báo bên dưới nhé!');
       else speak('err','Có lỗi rồi 😿 Xem thông báo bên dưới nhé!');

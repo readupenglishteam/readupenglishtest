@@ -193,7 +193,7 @@ function startExam(d,aid,srv){
   X.paged=String(d.description||'').includes('[[ru:paged]]'); X.page=0;
   X.exit=false; try{ SB.rpc('test_check_exit',{p_assignment_id:String(aid),p_password:null}).then(r=>{ if(X&&!r.error&&r.data==='required'){ X.exit=true; try{sessionStorage.setItem('rt_pwok_'+aid,window.__lastPw||'');}catch(e){} keepFs(); } },()=>{}); }catch(e){}
   X.parts=window.RUParts?RUParts.build(X.q):null; X.part=0;
-  if(X.parts){ RUParts.keyBase='ru_pl_'+aid+'_'+mailKey(me.email); RUParts.onMsg=m=>toast(m); RUParts.wire($('exQs')); }
+  if(X.parts){ RUParts.keyBase='ru_pl_'+aid+'_'+mailKey(me.email); RUParts.onMsg=m=>toast(m); RUParts.wire($('exQs'), { stableCounter: true }); }
   restoreAnswers(); buildNav(); applyZoom(); setupPages();
   if(X.parts) showPart(X.parts.of[X.nav.length?0:0]||0,true); else $('exPartBox').innerHTML='';
   if(sv&&X.paged&&+sv.page>0) gotoPage(+sv.page,true);
@@ -296,10 +296,10 @@ function qHtml(q,next,sub){
     return rsplitHtml(q.content,qs,a,b); }
   const no=next(); let body='';
   if(q.type==='mcq'||q.type==='tf') body=(q.options||[]).map(o=>`<label class="opt" data-q="${q.id}" data-o="${o.id}"><input type="radio" name="r_${q.id}" class="mt-1 accent-[#cf1717]" onchange="setAns('${q.id}','${o.id}')"><span class="qc">${tfText(q,o.text)}</span></label>`).join('');
-  else if(q.type==='multi') body=(q.options||[]).map(o=>`<label class="opt" data-q="${q.id}" data-o="${o.id}"><input type="checkbox" class="mt-1 accent-[#cf1717]" onchange="setMulti('${q.id}')"><span class="qc">${o.text}</span></label>`).join('');
+  else if(q.type==='multi') body=(q.options||[]).map(o=>`<label class="opt opt-multi" data-q="${q.id}" data-o="${o.id}"><input type="checkbox" class="accent-[#cf1717]" onchange="setMulti('${q.id}')"><span class="qc">${o.text}</span></label>`).join('');
   else if(q.type==='essay') body=`<textarea rows="6" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" data-lt-active="false" data-ms-editor="false" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" class="${inp}" data-essay="${q.id}" oninput="setAns('${q.id}',this.value)" onpaste="return false" placeholder="Type your answer..."></textarea>`;
   else if(q.type==='fill') body=''; 
-  const content = q.type==='fill' ? (q.content||'').replace(GAPRE,(m,g)=>`<span contenteditable="true" role="textbox" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" data-lt-active="false" class="gap" data-fq="${q.id}" data-g="${g}" spellcheck="false" autocapitalize="off" onpaste="return false" ondrop="return false" onkeydown="if(event.key==='Enter')return false" oninput="setGap('${q.id}','${g}',this.textContent)"></span>`) : (q.content||'');
+  const content = RUHTML.active(q) ? RUHTML.render(q,g=>`data-fq="${esc(q.id)}" data-g="${g}" onchange="setGap(this.dataset.fq,this.dataset.g,this.value)"`) : q.type==='fill' ? (q.content||'').replace(GAPRE,(m,g)=>`<span contenteditable="true" role="textbox" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" data-lt-active="false" class="gap" data-fq="${q.id}" data-g="${g}" spellcheck="false" autocapitalize="off" onpaste="return false" ondrop="return false" onkeydown="if(event.key==='Enter')return false" oninput="setGap('${q.id}','${g}',this.textContent)"></span>`) : (q.content||'');
   return `<div id="qn_${no}" data-qn="${no}" data-qid="${esc(q.id)}" class="${N}${card} qcard p-5"><div class="flex items-center gap-2 mb-2"><span class="text-xs font-extrabold text-[#cf1717]">Question ${no}</span><span class="text-[11px] text-gray-400">(${q.points||0} ${(+q.points||0)===1?'point':'points'})</span><span class="qstat">Not yet answered</span><button type="button" class="qflag" data-flagq="${esc(q.id)}" onclick="toggleFlag('${esc(q.id)}')" aria-pressed="false"><i class="bi bi-flag"></i><span>Flag question</span></button></div>
     <div class="qc mb-3">${content}</div><div class="space-y-2">${body}</div></div>`;
 }
@@ -310,7 +310,7 @@ function setGap(q,g,v){ if(typeof X.ans[q]!=='object'||Array.isArray(X.ans[q])) 
 function restoreAnswers(){
   for(const [q,v] of Object.entries(X.ans)){
     document.querySelectorAll(`[data-q="${q}"]`).forEach(l=>{const i=l.querySelector('input'),on=Array.isArray(v)?v.includes(l.dataset.o):v===l.dataset.o;i.checked=on;l.classList.toggle('sel',on);});
-    if(v&&typeof v==='object'&&!Array.isArray(v)) Object.entries(v).forEach(([g,t])=>{const e=document.querySelector(`[data-fq="${q}"][data-g="${g}"]`);if(e)e.textContent=t;});
+    if(v&&typeof v==='object'&&!Array.isArray(v)) Object.entries(v).forEach(([g,t])=>{const e=document.querySelector(`[data-fq="${q}"][data-g="${g}"]`);if(e){if(e.tagName==='SELECT')e.value=t;else e.textContent=t;}});
     const ta=document.querySelector(`[data-essay="${q}"]`); if(ta&&typeof v==='string') ta.value=v;
   }
 }
@@ -540,23 +540,23 @@ async function showResult(id){
     const N=sub?'':'nrm ';
     if(q.type==='text') return `<div class="${N}${card} p-4 qc">${q.content||''}</div>`;
     if(q.type==='reading'){ const a=n+1, qs=(q.sub_blocks||[]).map(x=>rq(x,true)).join(''); return rsplitHtml(q.content,qs,a,n); }
-    n++; const g=given[q.id]; let b='';
-    if(['mcq','tf','multi'].includes(q.type)){const ga=Array.isArray(g)?g:(g?[g]:[]);b=(q.options||[]).map(o=>`<div class="opt ${o.correct?'ok':(ga.includes(o.id)?'bad':'')}" style="cursor:default"><span class="qc">${ga.includes(o.id)?'<i class="bi bi-arrow-right-circle-fill text-[#cf1717]"></i> ':''}${tfText(q,o.text)}</span></div>`).join('');}
-    else if(q.type==='fill'){const go=(g&&typeof g==='object')?g:{};b=(q.blanks||[]).map(bl=>`<div class="text-sm">Blank ${bl.gap}: <b>${esc(go[bl.gap]||'(left blank)')}</b> <span class="text-emerald-600">(answer: ${esc((bl.accepted_answers||[]).join(' / '))})</span></div>`).join('');}
+    n++; const g=given[q.id]; let b='', reviewContent=q.content||'';
+    if(['mcq','tf','multi'].includes(q.type)) b=RUStudentReview.options(q,g,true,false,o=>typeof tfText==='function'?tfText(q,o.text):o.text);
+    else if(q.type==='fill'){const result=RUStudentReview.fill(q,g,true,false);reviewContent=result.content;b=result.body;}
     else b=`<div class="text-sm whitespace-pre-wrap p-3 rounded-xl bg-gray-50 dark:bg-zinc-800">${esc(g||'(left blank)')}</div>${data.comments?.[q.id]?`<div class="text-xs mt-2 text-indigo-600"><i class="bi bi-chat-left-text"></i> ${esc(data.comments[q.id])}</div>`:''}`;
-    return `<div class="${N}${card} p-5"><div class="text-xs font-extrabold text-[#cf1717] mb-1">Question ${n}</div><div class="qc mb-2">${q.type==='fill'?(q.content||'').replace(GAPRE,'[$1]'):(q.content||'')}</div><div class="space-y-2">${b}</div>${q.explanation?`<div class="text-xs mt-2 text-gray-500"><i class="bi bi-lightbulb-fill text-amber-500"></i> ${q.explanation}</div>`:''}</div>`;
+    return `<div class="${N}${card} p-5"><div class="text-xs font-extrabold text-[#cf1717] mb-1">Question ${n}</div><div class="qc mb-2">${reviewContent}</div><div class="space-y-2">${b}</div>${q.explanation?`<div class="text-xs mt-2 text-gray-500"><i class="bi bi-lightbulb-fill text-amber-500"></i> ${q.explanation}</div>`:''}</div>`;
   };
   $('app').innerHTML=`${logo}<div class="max-w-6xl mx-auto"><button onclick="pickClass(cls)" class="text-xs font-bold text-[#cf1717] mb-3 hover:underline"><i class="bi bi-arrow-left"></i> Danh sách bài thi</button>
     <div class="nrm ${card} p-6 text-center mb-4"><div class="text-sm text-gray-500">Your grade</div><div class="text-5xl font-black text-[#cf1717]">${data.score}<span class="text-xl text-gray-400"> / ${data.total}</span></div>
     ${(data.attempts||0)>1?`<div class="text-xs text-gray-500 mt-1">Highest of ${data.attempts} attempts</div>`:''}
     <div class="text-xs text-gray-500 mt-2">Warnings: ${data.violations||0} • Essay grade (if any) is marked by the teacher</div></div>
-    <div class="space-y-4">${data.review&&data.questions?normQs(data.questions).map(q=>rq(q,false)).join(''):'<p class="nrm text-center text-gray-400 italic">The teacher has not allowed reviewing the detailed answers.</p>'}</div></div>`;
+    <div class="space-y-4">${data.review&&data.questions?RUStudentReview.legend(false)+normQs(data.questions).map(q=>rq(q,false)).join(''):'<p class="nrm text-center text-gray-400 italic">The teacher has not allowed reviewing the detailed answers.</p>'}</div></div>`;
   initTestReadingSplits($('app'));
   clearInterval(ticker); scrollTo(0,0); $('exam').classList.remove('reading-mode');
 }
 
 /* ---------- CHỐNG SAO CHÉP ---------- */
-const inField=e=>{const t=e.target&&e.target.nodeType===1?e.target:e.target&&e.target.parentElement;return !!(t&&t.matches&&t.matches('input[type=text],textarea,input[type=password],input[type=email],.gap'));};
+const inField=e=>{const t=e.target&&e.target.nodeType===1?e.target:e.target&&e.target.parentElement;return !!(t&&t.matches&&t.matches('input[type=text],textarea,input[type=password],input[type=email],select,.gap'));};
 ['copy','cut','dragstart','selectstart'].forEach(ev=>document.addEventListener(ev,e=>{ if(!inField(e)||ev==='copy'&&X) e.preventDefault(); }));
 document.addEventListener('paste',e=>{ if(X) e.preventDefault(); });
 document.addEventListener('contextmenu',e=>e.preventDefault());

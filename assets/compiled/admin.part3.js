@@ -205,6 +205,7 @@ function initPassageEditor() {
     `<label class="${btn} cursor-pointer bg-blue-50 text-blue-700"><i class="bi bi-file-earmark-text-fill"></i> Nhập file .docx<input type="file" accept=".docx" class="hidden" onchange="importPassageDocx(this)"></label>`;
 
   const e = pasEd();
+  pasTa().addEventListener('input', refreshPassageHtmlPreview);
   // nhớ vị trí con trỏ trong editor
   document.addEventListener('selectionchange', () => {
     const s = getSelection();
@@ -237,7 +238,7 @@ function pasCmd(c, v) { pasRestore(); document.execCommand(c, false, v || null);
 function insertPassageHtml(html) {
   if (passageMode === 'html') {
     const t = pasTa(), a = t.selectionStart ?? t.value.length, b = t.selectionEnd ?? a;
-    t.value = t.value.slice(0, a) + '\n' + html + '\n' + t.value.slice(b); return;
+    t.value = t.value.slice(0, a) + '\n' + html + '\n' + t.value.slice(b); refreshPassageHtmlPreview(); return;
   }
   pasRestore(); document.execCommand('insertHTML', false, html);
 }
@@ -291,17 +292,24 @@ async function importPassageDocx(inp) {
 }
 
 /* ---------- LẤY / GÁN / CHUYỂN CHẾ ĐỘ ---------- */
+function refreshPassageHtmlPreview() {
+  const pane=document.getElementById('passageHtmlPreview'),content=document.getElementById('passageHtmlPreviewContent');
+  if(!pane||!content)return;
+  pane.hidden=passageMode!=='html';
+  if(!pane.hidden)content.innerHTML=RUEditor.sanitize(RUEditor.sourceText(pasTa().value));
+}
 function getPassageHtml() {
-  const h = (passageMode === 'html' ? pasTa().value : pasEd().innerHTML).trim();
+  const h = RUEditor.sanitize(passageMode === 'html' ? RUEditor.sourceText(pasTa().value) : pasEd().innerHTML).trim();
   const d = document.createElement('div'); d.innerHTML = h;
   return (!d.textContent.trim() && !d.querySelector('img,iframe,table')) ? '' : h;
 }
-function setPassageHtml(h) { _psel = null; pasEd().innerHTML = h || ''; pasTa().value = h || ''; }
+function setPassageHtml(h) { _psel = null; const safe=RUEditor.sanitize(RUEditor.sourceText(h||''));pasEd().innerHTML=safe;pasTa().value=RUPreview.unscope(safe); refreshPassageHtmlPreview(); }
 function setPassageMode(m) {
   if (m !== passageMode) {
-    if (m === 'html') pasTa().value = pasEd().innerHTML; else pasEd().innerHTML = pasTa().value;
+    if (m === 'html') pasTa().value = RUPreview.unscope(pasEd().innerHTML); else pasEd().innerHTML = RUEditor.sanitize(RUEditor.sourceText(pasTa().value));
     passageMode = m; _psel = null;
   }
+  refreshPassageHtmlPreview();
   pasTa().classList.toggle('hidden', m !== 'html');
   pasEd().classList.toggle('hidden', m === 'html');
   document.getElementById('passageToolbar').classList.toggle('hidden', m === 'html');
@@ -405,12 +413,13 @@ function qbInsertAudio(input) {
 
 /* ---------- Thêm / xóa / di chuyển khối ---------- */
 function qbAdd(type) {
+  const interactive=type==='html_interactive'; if(interactive)type='fill';
   const base = { id: qbNewId(), type, content: '', points: 1, explanation: '' };
   if (type === 'mcq' || type === 'multi') base.options = [{ id: 'a', text: '', correct: type === 'mcq' }, { id: 'b', text: '', correct: false }];
   if (type === 'tf') base.options = [{ id: 'true', text: 'True', correct: true }, { id: 'false', text: 'False', correct: false }];
   if (type === 'fill') base.blanks = {};
   if (type === 'text') base.points = 0;
-  qbBlocks.push(base); qbRender();
+  if(interactive)RUHTML.init(base); qbBlocks.push(base); qbRender();
 }
 function qbRemove(id) { qbBlocks = qbBlocks.filter(b => b.id !== id); qbRender(); }
 function qbMove(id, dir) {
@@ -442,10 +451,9 @@ function qbUpdBlank(bid, n, v) { const b = qbFind(bid); if (!b) return; b.blanks
 function qbInsertGap(bid) {
   const b = qbFind(bid); if (!b) return;
   const div = qbEl('qb-' + bid); if (!div) return;
-  div.focus();
-  const nums = qbGaps(b.content);
-  document.execCommand('insertText', false, `{{${nums.length ? Math.max(...nums) + 1 : 1}}}`);
-  b.content = div.innerHTML; qbRender();
+  const nums = qbGaps(b.content), token=`{{${nums.length ? Math.max(...nums)+1 : 1}}}`;
+  if(!RUEditor.insertGap(div,token)){div.focus();document.execCommand('insertText',false,token);}
+  b.content=RUEditor.sanitize(div.innerHTML);qbRender();
 }
 function qbFillUI(b) {
   const gaps = qbGaps(b.content); b.blanks = b.blanks || {};
@@ -475,7 +483,7 @@ function qbRender() {
   qbEl('qbBlocks').innerHTML = qbBlocks.map((b, idx) => `
     <div class="border dark:border-zinc-700 rounded-2xl p-4 space-y-3 bg-white dark:bg-zinc-900" data-block="${b.id}">
       <div class="flex items-center justify-between">
-        <span class="text-xs font-extrabold text-[#cf1717]">Câu ${b.type === 'text' ? '' : qbBlocks.slice(0, idx + 1).filter(x => x.type !== 'text').length} — ${QB_LABEL[b.type]}</span>
+        <span class="text-xs font-extrabold text-[#cf1717]">Câu ${b.type === 'text' ? '' : qbBlocks.slice(0, idx + 1).filter(x => x.type !== 'text').length} — ${RUHTML.active(b)?"Dropdown":QB_LABEL[b.type]}</span>
         <div class="flex items-center gap-2 text-xs">
           ${b.type !== 'text' ? `<label class="flex items-center gap-1">Điểm: <input type="number" min="0" step="0.5" value="${b.points}" oninput="qbUpdate('${b.id}','points',this.value,true)" class="w-14 p-1 rounded border dark:bg-zinc-800 dark:border-zinc-700"></label>` : ''}
           <button type="button" onclick="qbMove('${b.id}',-1)" title="Lên"><i class="bi bi-arrow-up"></i></button>
@@ -485,7 +493,7 @@ function qbRender() {
       </div>
       <div>
         <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">${b.type === 'text' ? 'Nội dung' : 'Nội dung câu hỏi'}</label>
-        ${RUEditor.button(b.id,'qb-')}<div id="qb-${b.id}" class="qeditor p-3 border rounded-lg dark:bg-zinc-800 dark:border-zinc-700" contenteditable="true" oninput="qbUpdate('${b.id}','content',this.innerHTML)">${b.content || ''}</div>
+        ${RUHTML.active(b)?RUHTML.editor(b,'qbFind'):`${RUEditor.button(b.id,'qb-')}<div id="qb-${b.id}" class="qeditor p-3 border rounded-lg dark:bg-zinc-800 dark:border-zinc-700" contenteditable="true" oninput="qbUpdate('${b.id}','content',this.innerHTML)">${b.content || ''}</div>`}
       </div>
       ${(b.type === 'mcq' || b.type === 'multi' || b.type === 'tf') ? `
         <div class="space-y-2">
@@ -500,11 +508,11 @@ function qbRender() {
             </div>`).join('')}
           ${b.type !== 'tf' ? `<button type="button" onclick="qbAddOpt('${b.id}')" class="text-xs font-bold text-[#cf1717] hover:underline">+ Thêm lựa chọn</button>` : ''}
         </div>` : ''}
-      ${b.type === 'fill' ? qbFillUI(b) : ''}
+      ${b.type === 'fill' && !RUHTML.active(b) ? qbFillUI(b) : ''}
       ${b.type !== 'text' ? `
         <div>
           <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1"><i class="bi bi-lightbulb-fill"></i> Đáp án & giải thích (hiện ra sau khi học sinh nộp bài)</label>
-          <div class="qeditor p-3 border rounded-lg dark:bg-zinc-800 dark:border-zinc-700" contenteditable="true" oninput="qbUpdate('${b.id}','explanation',this.innerHTML)">${b.explanation || ''}</div>
+          ${RUEditor.button(b.id,'qb-','explanation')}<div id="qb-${b.id}-explanation" class="qeditor p-3 border rounded-lg dark:bg-zinc-800 dark:border-zinc-700" contenteditable="true" oninput="qbUpdate('${b.id}','explanation',this.innerHTML)">${b.explanation || ''}</div>
         </div>` : ''}
     </div>`).join('') || '<p class="text-xs text-gray-400 italic text-center py-6">Chưa có câu hỏi nào — bấm nút bên dưới để thêm.</p>';
   qbEl('qbBlocks').querySelectorAll('textarea[oninput*="qbUpdBlank"]').forEach(qbGrow);
@@ -529,11 +537,12 @@ function qbDenorm(arr) {
   });
 }
 function qbNormalize(b) {
+  const err=RUHTML.validate(b);if(err)throw new Error(err);
   const nb = JSON.parse(JSON.stringify(b)); delete nb._needsCheck;
   if (nb.type === 'fill') {
-    nb.blanks = qbGaps(nb.content).map(n => ({ gap: n, accepted_answers: ((b.blanks && b.blanks[n]) || '').split(';').map(s => s.trim()).filter(Boolean) }));
+    nb.blanks = (RUHTML.active(nb)?RUHTML.gaps(nb.content):qbGaps(nb.content)).map(n => ({ gap: n, accepted_answers: ((b.blanks && b.blanks[n]) || '').split(';').map(s => s.trim()).filter(Boolean) }));
   }
-  return nb;
+  return RUHTML.prepare(nb);
 }
 function qbGetData() {
   if (qbMode === 'json') return JSON.parse(qbEl('examQuestions').value.trim() || '[]');
@@ -541,6 +550,7 @@ function qbGetData() {
 }
 function qbValidate() {
   if (qbMode !== 'blocks') return '';
+  for(const b of qbBlocks){const err=RUHTML.validate(b);if(err)return err;}
   for (const b of qbBlocks) if (b.type === 'fill' && !qbGaps(b.content).length)
     return '<i class="bi bi-exclamation-triangle-fill"></i> Có câu điền khuyết chưa có chỗ trống nào — hãy bấm "+ Chèn chỗ trống" trong câu đó trước khi lưu.';
   return '';
@@ -636,54 +646,105 @@ document.addEventListener('DOMContentLoaded', () => { qbRender(); });
 (function (w) {
   'use strict';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const allowed = new Set('P BR DIV SPAN B STRONG I EM U S SUB SUP H1 H2 H3 H4 H5 H6 UL OL LI BLOCKQUOTE HR TABLE THEAD TBODY TFOOT TR TH TD IMG A FONT SMALL BIG CODE PRE MARK SECTION ARTICLE AUDIO SOURCE VIDEO FIGURE FIGCAPTION'.split(' '));
-  const drop = new Set('SCRIPT STYLE IFRAME OBJECT EMBED FORM INPUT TEXTAREA BUTTON SELECT OPTION SVG MATH LINK META BASE TEMPLATE'.split(' '));
-  // Allow the presentation properties required for teacher-authored lesson content, but never
-  // execute scripts, load URLs from CSS, or allow unsafe HTML elements/attributes.
-  const styleOK = /^(color|background|background-color|font-family|font-size|font-weight|font-style|text-decoration|text-transform|text-align|line-height|letter-spacing|border|border-(color|width|style|radius|top|bottom|left|right)|border-collapse|padding(-top|-bottom|-left|-right)?|margin(-top|-bottom|-left|-right)?|width|max-width|min-width|height|max-height|min-height|vertical-align|list-style-type|white-space|display|gap|row-gap|column-gap|flex|flex-direction|flex-wrap|align-items|justify-content|grid-template-columns|grid-template-rows|box-shadow|opacity)$/i;
-  function safeDeclarations(css) {
-    return String(css||'').split(';').map(piece => {
-      const index=piece.indexOf(':');if(index<0)return '';
-      const name=piece.slice(0,index).trim().toLowerCase(),value=piece.slice(index+1).trim();
-      if(!styleOK.test(name)||!value||value.length>300||/url\s*\(|expression\s*\(|@import|[<>\\]|var\s*\(|-moz-binding|javascript:/i.test(value))return '';
-      if(name==='display' && !/^(block|inline|inline-block|flex|inline-flex|grid|inline-grid|table|table-row|table-cell|none)$/i.test(value))return '';
-      return name+':'+value;
-    }).filter(Boolean).join(';');
+  const allowed = new Set('P BR DIV SPAN B STRONG I EM U S SUB SUP H1 H2 H3 H4 H5 H6 UL OL LI BLOCKQUOTE HR TABLE THEAD TBODY TFOOT TR TH TD CAPTION COLGROUP COL IMG A FONT SMALL BIG CODE PRE MARK SECTION ARTICLE HEADER FOOTER NAV ASIDE DL DT DD ABBR DEL INS Q CITE KBD SAMP VAR WBR LABEL DETAILS SUMMARY AUDIO SOURCE VIDEO FIGURE FIGCAPTION'.split(' '));
+  const drop = new Set('SCRIPT IFRAME OBJECT EMBED FORM INPUT TEXTAREA BUTTON SELECT OPTION SVG MATH LINK META BASE TEMPLATE'.split(' '));
+  // Inline style="" : whitelisted properties (layout properties included so Flex/Grid designs keep working).
+  const styleOK = /^(color|background|background-color|font|font-family|font-size|font-weight|font-style|font-variant|text-decoration|text-decoration-color|text-align|text-indent|text-transform|text-shadow|line-height|letter-spacing|word-spacing|word-break|overflow-wrap|hyphens|border|border-(top|right|bottom|left)(-(color|width|style))?|border-color|border-width|border-style|border-radius|border-collapse|border-spacing|outline|outline-offset|box-shadow|box-sizing|opacity|padding(-(left|right|top|bottom))?|margin(-(left|right|top|bottom))?|width|max-width|min-width|height|max-height|min-height|vertical-align|list-style|list-style-type|list-style-position|white-space|display|flex|flex-(direction|wrap|flow|grow|shrink|basis)|order|align-(items|content|self)|justify-(content|items|self)|place-(items|content|self)|gap|row-gap|column-gap|grid|grid-(template|template-columns|template-rows|template-areas|column|row|area|auto-flow|auto-columns|auto-rows|column-start|column-end|row-start|row-end)|float|clear|overflow|overflow-x|overflow-y|position|top|right|bottom|left|aspect-ratio|object-fit|columns|column-count|column-gap|cursor)$/i;
+  const badVal = /url\s*\(|expression\s*\(|javascript:|vbscript:|behavior\s*:|-moz-binding|@import|image-set\s*\(|[<>\\]/i;
+  const badDecl = (p, v) => badVal.test(v) || (/^position$/i.test(p) && /fixed|sticky/i.test(v));
+  // ---- <style> support: sanitise + scope every rule under a unique wrapper so it cannot leak out of the question ----
+  function splitSel(s) { const out = []; let d = 0, cur = ''; for (const ch of s) { if (ch === '(' || ch === '[') d++; if (ch === ')' || ch === ']') d--; if (ch === ',' && d === 0) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out; }
+  function scopeSel(sel, scope) {
+    return splitSel(sel).map(s => {
+      s = s.trim(); if (!s) return '';
+      // Restrict selectors to the authored content, including when reopening stored CSS.
+      if (s === scope) return scope;
+      if (s.startsWith(scope+' ')) s=s.slice(scope.length).trim();
+      if (/^(html|body|:root)$/i.test(s)) return scope;
+      s=s.replace(/^(html|body|:root)\s+/i,'');
+      if (!/^(?:[a-z][\w-]*|\*|\.[\w-]+)(?:[.#][\w-]+|:[\w-]+)*(?:(?:\s+|\s*>\s*)(?:[a-z][\w-]*|\*|\.[\w-]+)(?:[.#][\w-]+|:[\w-]+)*)*$/i.test(s)) return '';
+      return scope + ' ' + s;
+    }).filter(Boolean).join(',');
+  }
+  function declText(st) {
+    let out = '';
+    for (let i=0;i<st.length;i++) {
+      const p=st[i],v=st.getPropertyValue(p);
+      if (!styleOK.test(p)||badDecl(p,v)) continue;
+      out += `${p}:${v}${st.getPropertyPriority(p)?' !important':''};`;
+    }
+    return out;
+  }
+  function scopeRules(rules, scope) {
+    let out = '';
+    for (const r of Array.from(rules)) {
+      if (r.type === 1) { const d = declText(r.style),sel=scopeSel(r.selectorText,scope); if (d&&sel) out += `${sel}{${d}}`; }
+      else if (r.type === 4 || r.type === 12) { const inner = scopeRules(r.cssRules, scope); if (inner) out += `@${r.type === 4 ? 'media' : 'supports'} ${r.conditionText || (r.media && r.media.mediaText) || ''}{${inner}}`; }
+
+    }
+    return out;
+  }
+  function hashOf(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  function scopedCss(css, scope) {
+    try { const sheet = new CSSStyleSheet(); sheet.replaceSync(css); return scopeRules(sheet.cssRules, scope).replace(/</g, ''); }
+    catch (e) { return ''; }
+  }
+  const WRAP_RE = /^\s*<div class="ru-scope (ru-s-[a-z0-9]+)">/i;
+  // Turn stored (scoped) HTML back into the "natural" code the teacher originally wrote (for the HTML tab).
+  function unscope(html) {
+    html = String(html ?? ''); const m = html.match(WRAP_RE); if (!m) return html;
+    const cls = '.' + m[1];
+    let inner = html.replace(WRAP_RE, '').replace(/<\/div>\s*$/i, '');
+    inner = inner.replace(/<style[^>]*>([\s\S]*?)<\/style>/i, (all, css) => '<style>\n' + css.split(cls + ' ').join('').split(cls).join('body').replace(/\}(?=[^\n])/g, '}\n') + '</style>');
+    return inner;
   }
   function clean(html) {
-    const doc=new DOMParser().parseFromString(String(html??''),'text/html');
-    // Scoped style tags are converted to safe inline declarations, so HTML+CSS pasted by
-    // teachers continues to look as intended in the editor, preview and student views.
-    for(const sheet of Array.from(doc.querySelectorAll('style')).slice(0,12)) {
-      const css=(sheet.textContent||'').slice(0,12000);
-      const rules=/([^{}]+)\{([^{}]+)\}/g;let rule,count=0;
-      while((rule=rules.exec(css))&&++count<=100){
-        const declarations=safeDeclarations(rule[2]);if(!declarations)continue;
-        for(const sel of rule[1].split(',').slice(0,8)){
-          const selector=sel.trim();
-          // Only classes and plain tags within the authored fragment; never global CSS.
-          if(!/^[a-zA-Z][\w-]*(?:\.[\w-]+)*(?:\s+[a-zA-Z][\w-]*(?:\.[\w-]+)*)*$|^\.[\w-]+(?:\s+[a-zA-Z][\w-]*(?:\.[\w-]+)*)*$/i.test(selector))continue;
-          try{for(const el of Array.from(doc.body.querySelectorAll(selector)).slice(0,250)) el.setAttribute('style',((el.getAttribute('style')||'')+';'+declarations).replace(/^;/,''));}catch{}
-        }
-      }
+    const doc = new DOMParser().parseFromString(String(html ?? ''), 'text/html');
+    // 1) Re-open content that was already wrapped by an earlier clean() so it stays idempotent.
+    let scope = '';
+    const first = doc.body.firstElementChild;
+    if (first && first.tagName === 'DIV' && first.classList.contains('ru-scope') && doc.body.children.length === 1) {
+      const validScope=Array.from(first.classList).find(c => /^ru-s-[a-z0-9]+$/i.test(c)); scope=validScope?'.'+validScope:'';
+      first.replaceWith(...Array.from(first.childNodes));
     }
+    // 2) Collect all <style> blocks (kept only if they survive sanitising).
+    let rawCss = '';
+    doc.querySelectorAll('style').forEach(s => { rawCss += s.textContent + '\n'; s.remove(); });
     function walk(node) {
-      for(const child of Array.from(node.children)){
-        if(drop.has(child.tagName)){child.remove();continue;}
-        if(!allowed.has(child.tagName)){walk(child);child.replaceWith(...Array.from(child.childNodes));continue;}
-        for(const attr of Array.from(child.attributes)){
-          const k=attr.name.toLowerCase(),v=attr.value.trim();
-          if(k.startsWith('on')||k==='srcdoc'){child.removeAttribute(attr.name);continue;}
-          if(k==='style'){const safe=safeDeclarations(v);if(safe)child.setAttribute('style',safe);else child.removeAttribute('style');}
-          else if(k==='href'||k==='src'){
-            if(!/^(https?:\/\/|\/[^/]|#|data:image\/(png|jpeg|gif|webp);base64,|data:audio\/(mpeg|mp3|wav|ogg);base64,)/i.test(v))child.removeAttribute(attr.name);
-          }else if(!['class','title','alt','width','height','colspan','rowspan','align','target','rel','controls','poster','type','start'].includes(k))child.removeAttribute(attr.name);
+      for (const child of Array.from(node.children)) {
+        if (child.tagName === 'IFRAME') {
+          const src=child.getAttribute('src')||'';
+          if (!/^https:\/\/(?:www\.)?youtube(?:-nocookie)?\.com\/embed\/[\w-]{11}(?:\?[\w=&%-]*)?$/i.test(src)) {child.remove();continue;}
+          for(const a of Array.from(child.attributes)) if(!['src','style','width','height','title','allowfullscreen'].includes(a.name)) child.removeAttribute(a.name);
+          child.setAttribute('allowfullscreen','');child.setAttribute('loading','lazy');
+        } else if (drop.has(child.tagName)) { child.remove(); continue; }
+        if (child.tagName !== 'IFRAME' && !allowed.has(child.tagName)) { walk(child); child.replaceWith(...Array.from(child.childNodes)); continue; }
+        for (const a of Array.from(child.attributes)) {
+          const k = a.name.toLowerCase(), v = a.value.trim();
+          if (k.startsWith('on') || k === 'srcdoc') { child.removeAttribute(a.name); continue; }
+          if (k === 'style') {
+            const safe = v.split(';').map(x => x.trim()).filter(x => {
+              const i = x.indexOf(':'); if (i < 1) return false;
+              const p = x.slice(0, i).trim(), val = x.slice(i + 1).trim();
+              return styleOK.test(p) && !badDecl(p, val);
+            }).join(';');
+            if (safe) child.setAttribute('style', safe); else child.removeAttribute('style');
+          } else if (k === 'href' || k === 'src') {
+            if (!/^(https?:\/\/|\/[^/]|#|data:image\/(png|jpeg|gif|webp);base64,|data:audio\/(mpeg|mp3|wav|ogg);base64,)/i.test(v)) child.removeAttribute(a.name);
+          } else if (child.tagName==='FONT' && ['color','face','size'].includes(k)) { continue; } else if (child.tagName==='IFRAME' && ['allowfullscreen','loading'].includes(k)) { continue; } else if (!['class','title','alt','width','height','colspan','rowspan','align','target','rel','controls','poster','type','start','open','lang','dir'].includes(k)) child.removeAttribute(a.name);
         }
-        if(child.tagName==='A')child.setAttribute('rel','noopener noreferrer');
+        if (child.tagName === 'A') child.setAttribute('rel','noopener noreferrer');
         walk(child);
       }
     }
-    walk(doc.body);return doc.body.innerHTML;
+    walk(doc.body);
+    let out = doc.body.innerHTML;
+    if (rawCss.trim()) {
+      const sc = scope || ('.ru-s-' + hashOf(rawCss.replace(/\s+/g, '')));
+      const css = scopedCss(rawCss, sc);
+      if (css) out = `<div class="ru-scope ${sc.slice(1)}"><style>${css}</style>${out}</div>`;
+    }
+    return out;
   }
   const typeLabels = {mcq:'Trắc nghiệm',multi:'Chọn nhiều đáp án',tf:'Đúng / Sai',fill:'Điền khuyết',essay:'Tự luận',text:'Hướng dẫn',reading:'Bài đọc'};
   let current = null, mode = 'paper', oldOverflow = '';
@@ -697,9 +758,10 @@ document.addEventListener('DOMContentLoaded', () => { qbRender(); });
   function renderOne(q, index, isAnswer) {
     if (!q || typeof q !== 'object') return '';
     if (q.type === 'reading') return `<section class="rup-reading"><div class="rup-reading__label">BÀI ĐỌC · READING</div><div class="rup-rich ${q.two_col ? 'rup-two-col' : ''}">${clean(q.content)}</div><div class="rup-reading__questions">${renderQs(q.sub_blocks || [],isAnswer)}</div></section>`;
-    const name = typeLabels[q.type] || q.type || 'Câu hỏi';
+    const name = RUHTML.active(q) ? 'Dropdown' : (typeLabels[q.type] || q.type || 'Câu hỏi');
     let content = clean(q.content);
-    if (q.type === 'fill') content = content.replace(/\{\{(\d+)\}\}/g, (_,n) => `<span class="rup-gap" title="Chỗ trống ${n}">${isAnswer ? esc((() => { const b=q.blanks; const v=Array.isArray(b)?b.find(x=>String(x.gap)===n)?.accepted_answers?.[0]:b?.[n]; return typeof v==='string'?v.split(';')[0]:v || '_____';})()) : '________'}</span>`);
+    if (RUHTML.active(q)) content = RUHTML.render({...q,content:clean(q.content)},()=>'',isAnswer);
+    else if (q.type === 'fill') content = content.replace(/\{\{(\d+)\}\}/g, (_,n) => `<span class="rup-gap" title="Chỗ trống ${n}">${isAnswer ? esc((() => { const b=q.blanks; const v=Array.isArray(b)?b.find(x=>String(x.gap)===n)?.accepted_answers?.[0]:b?.[n]; return typeof v==='string'?v.split(';')[0]:v || '_____';})()) : '________'}</span>`);
     let details='';
     if (Array.isArray(q.options)) details=`<div class="rup-options">${q.options.map((o,i) => `<div class="rup-option ${isAnswer&&o.correct?'rup-correct':''}"><span class="rup-option__marker">${String.fromCharCode(65+i)}.</span><span class="rup-rich">${clean(o.text)}</span>${isAnswer&&o.correct?'<b class="rup-correct-label">✓ Đúng</b>':''}</div>`).join('')}</div>`;
     if (q.type === 'essay') details += '<div class="rup-essay">Không gian trả lời tự luận</div>';
@@ -737,45 +799,79 @@ document.addEventListener('DOMContentLoaded', () => { qbRender(); });
   }
   function close() { const modal=document.getElementById('ruPreviewOverlay');if(modal)modal.classList.remove('rup-visible');document.body.style.overflow=oldOverflow;current=null; }
   document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.getElementById('ruPreviewOverlay')?.classList.contains('rup-visible'))close(); });
-  w.RUPreview={open,close,setMode,clean};
+  w.RUPreview={open,close,setMode,clean,unscope};
 })(window);
-
 ;
 /* Source: assets/js/ru-editor.js */
-/* Safe WYSIWYG/HTML dual editor with immediately rendered HTML preview. */
+/* Shared HTML question editor — raw code, formatted paste, live preview and safe persistence. */
 (function (w) {
  'use strict';
  const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const clean=html=>w.RUPreview?.clean ? w.RUPreview.clean(html) : String(html||'');
- function button(id,prefix='qc-') {
-   const idAttr=escape(prefix+id);
-   return `<div class="rue-tabs" data-rue-for="${idAttr}"><button type="button" class="rue-selected" data-rue-visual="${idAttr}" onclick="RUEditor.toggle('${idAttr}','visual')"><i class="bi bi-palette" aria-hidden="true"></i> Trực quan</button><button type="button" data-rue-html="${idAttr}" onclick="RUEditor.toggle('${idAttr}','html')"><i class="bi bi-code-slash" aria-hidden="true"></i> HTML + Xem nhanh</button><span><i class="bi bi-info-circle" aria-hidden="true"></i> Dùng <code>style="..."</code> hoặc <code>&lt;style&gt;</code> với thuộc tính CSS an toàn; JavaScript/iframe bị chặn.</span></div>`;
+ const clean=html=>w.RUPreview.clean(html);
+ function sourceText(value){
+   let s=String(value??'').trim();
+   if (/^&lt;(?:[a-z]|!doctype)/i.test(s) && /&gt;/i.test(s)) {
+     const decoder=document.createElement('textarea');decoder.innerHTML=s;s=decoder.value.trim();
+   }
+   const fenced=s.match(/^```(?:html|htm)?\s*\n?([\s\S]*?)\n?```$/i);if(fenced)s=fenced[1].trim();
+   if(/^(["'])\s*<(?:[a-z][\w-]*\b|!doctype\b)/i.test(s)&&s.endsWith(s[0]))s=s.slice(1,-1).trim();
+   return s;
  }
- function fieldUpdate(selector,value){const id=selector.slice(3),kind=selector.slice(0,2);if(kind==='qb'&&typeof w.qbUpdate==='function')w.qbUpdate(id,'content',value);if(kind==='qc'&&typeof w.updateField==='function')w.updateField(id,'content',value);}
+ function isMarkup(value){const s=sourceText(value);return /^\s*<(?:!doctype\s+html\b|(?:html|head|body|div|p|span|section|article|header|footer|aside|h[1-6]|table|ul|ol|li|blockquote|style|pre|code|b|strong|i|em|u|font|img|br|hr|audio|video|figure|dl|details|script|iframe)\b)/i.test(s) && /<\/?[a-z][^>]*>/i.test(s);}
+ function button(id,prefix='qc-',field='content') {
+   const idAttr=escape(prefix+id+(field==='content'?'':'-'+field));
+   return `<div class="rue-tabs" data-rue-for="${idAttr}"><button type="button" class="rue-selected" data-rue-visual="${idAttr}" onclick="RUEditor.toggle('${idAttr}','visual')"><i class="bi bi-palette" aria-hidden="true"></i> Trực quan</button><button type="button" data-rue-html="${idAttr}" onclick="RUEditor.toggle('${idAttr}','html')"><i class="bi bi-code-slash" aria-hidden="true"></i> HTML + Xem nhanh</button><span>Dán mã HTML trực tiếp hoặc chuyển sang tab HTML. Giữ màu, khoảng cách và bố cục CSS an toàn.</span></div>`;
+ }
  function workbench(visual){
    const bench=document.createElement('div');bench.className='rue-workbench';bench.hidden=true;
-   bench.innerHTML=`<div class="rue-code"><div class="rue-pane-label"><i class="bi bi-code-slash"></i> Mã nguồn HTML</div><textarea class="rue-source" spellcheck="false" aria-label="Mã nguồn HTML của câu hỏi" placeholder="<section style=\"background:#fff8e1;padding:16px;border-radius:10px\">Nội dung…</section>"></textarea></div><div class="rue-preview-pane"><div class="rue-pane-label"><i class="bi bi-eye"></i> Giao diện xem trước <span>(tự cập nhật)</span></div><div class="rue-preview-content ru-rich qcontent"></div></div>`;
+   bench.innerHTML=`<div class="rue-code"><div class="rue-pane-label"><i class="bi bi-code-slash"></i> Mã nguồn HTML</div><textarea class="rue-source" spellcheck="false" aria-label="Mã nguồn HTML" placeholder='&lt;div style="padding:4px"&gt;Nội dung…&lt;/div&gt;'></textarea></div><div class="rue-preview-pane"><div class="rue-pane-label"><i class="bi bi-eye"></i> Giao diện xem trước <span>(tự cập nhật)</span></div><div class="rue-preview-content ru-rich qcontent"></div></div>`;
    visual.insertAdjacentElement('afterend',bench);return bench;
  }
+ function getBench(visual){const b=visual?.nextElementSibling;return b?.classList.contains('rue-workbench')?b:null;}
+ function commit(visual,html){visual.innerHTML=html;visual.dispatchEvent(new Event('input',{bubbles:true}));}
  function toggle(selector,mode){
    const visual=document.getElementById(selector),tabs=document.querySelector(`[data-rue-for="${CSS.escape(selector)}"]`);if(!visual||!tabs)return;
-   const bench=visual.nextElementSibling?.classList.contains('rue-workbench')?visual.nextElementSibling:workbench(visual),ta=bench.querySelector('textarea'),preview=bench.querySelector('.rue-preview-content');
+   let bench=getBench(visual);
    if(mode==='html'){
-     ta.value=visual.innerHTML;
-     preview.innerHTML=clean(ta.value);
+     if(bench&&!bench.hidden)return; // clicking the active tab cannot overwrite edits
+     bench=bench||workbench(visual);
+     const ta=bench.querySelector('textarea'),preview=bench.querySelector('.rue-preview-content');
+     ta.value=w.RUPreview.unscope(visual.innerHTML);
+     preview.innerHTML=clean(sourceText(ta.value));
      visual.hidden=true;visual.style.display='none';bench.hidden=false;
-     ta.oninput=()=>{const safe=clean(ta.value);preview.innerHTML=safe;fieldUpdate(selector,safe);};
+     ta.oninput=()=>{const safe=clean(sourceText(ta.value));preview.innerHTML=safe;commit(visual,safe);};
+     if(visual.closest('.ruhi-editor'))ta.oninput();
    }else{
-     // Commit the last source edit before restoring the visual editor.
-     const safe=clean(ta.value);visual.innerHTML=safe;visual.hidden=false;visual.style.display='';bench.hidden=true;
-     fieldUpdate(selector,safe);
-     visual.dispatchEvent(new Event('input',{bubbles:true}));
+     if(!bench||bench.hidden)return; // initial Visual click must not clear existing content
+     commit(visual,clean(sourceText(bench.querySelector('textarea').value)));
+     visual.hidden=false;visual.style.display='';bench.hidden=true;
    }
-   tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('rue-selected',mode==='html'?b.hasAttribute('data-rue-html'):b.hasAttribute('data-rue-visual')));
+   tabs.querySelectorAll('button').forEach(b=>{const selected=mode==='html'?b.hasAttribute('data-rue-html'):b.hasAttribute('data-rue-visual');b.classList.toggle('rue-selected',selected);b.setAttribute('aria-pressed',String(selected));});
  }
- w.RUEditor={button,toggle,sanitize:clean};
+ function insertGap(visual,token){
+   const bench=getBench(visual);if(!bench||bench.hidden)return false;
+   const ta=bench.querySelector('textarea'),a=ta.selectionStart,b=ta.selectionEnd;
+   ta.setRangeText(token,a,b,'end');ta.dispatchEvent(new Event('input',{bubbles:true}));return true;
+ }
+ // Capture before the older Word-paste handlers: their narrow filter strips spacing and layout.
+ document.addEventListener('paste',e=>{
+   if(e.defaultPrevented||!e.clipboardData)return;
+   const visual=e.target.closest?.('.qeditor[contenteditable="true"],#passageEditor[contenteditable="true"]');if(!visual)return;
+   const plain=e.clipboardData.getData('text/plain'),rich=e.clipboardData.getData('text/html');
+   const raw=isMarkup(plain);if(!raw&&!rich)return; // ordinary text and image paste retain native behaviour
+   const html=clean(raw?sourceText(plain):rich);
+   e.preventDefault();e.stopImmediatePropagation();
+   if(!html)return;
+   const selection=w.getSelection();let range=selection?.rangeCount?selection.getRangeAt(0):null;
+   if(!range||!visual.contains(range.commonAncestorContainer)){range=document.createRange();range.selectNodeContents(visual);range.collapse(false);}
+   // Insert a sanitized fragment instead of letting the browser restyle it on paste.
+   const fragment=range.createContextualFragment(html),last=fragment.lastChild;
+   range.deleteContents();range.insertNode(fragment);
+   if(last&&selection){range.setStartAfter(last);range.collapse(true);selection.removeAllRanges();selection.addRange(range);}
+   visual.dispatchEvent(new Event('input',{bubbles:true}));
+ },true);
+ w.RUEditor={button,toggle,sanitize:clean,sourceText,insertGap};
 })(window);
-
 ;
 /* Source: assets/js/pages/admin.09.js */
 

@@ -214,11 +214,11 @@
   .qcontent audio{width:100%;margin:.5em 0}
   /* Question header: same size / line-height for "Question N:" and its content, whatever the editor pasted in */
   .qhead .qnum, .qhead .qcontent { line-height: 1.5; }
-  .qhead .qcontent, .qhead .qcontent * { font-size: inherit !important; line-height: 1.5 !important; font-family: inherit !important; }
-  .qhead .qcontent p { margin: 0 !important; }
-  .qhead .qcontent p + p { margin-top: .4em !important; }
-  .qhead .qcontent > *:first-child { margin-top: 0 !important; }
-  .qhead .qcontent > *:last-child { margin-bottom: 0 !important; }
+  .qhead .qcontent, .qhead .qcontent * { font-size: inherit; line-height: inherit; font-family: inherit; }
+  .qhead .qcontent p { margin: 0; }
+  .qhead .qcontent p + p { margin-top: .4em; }
+  .qhead .qcontent > *:first-child { margin-top: 0; }
+  .qhead .qcontent > *:last-child { margin-bottom: 0; }
   .qhead .qcontent img { max-width: 100%; height: auto; }
   /* Fill-in blanks grow with the typed text */
   input.fill-auto { width: 7rem; max-width: 100%; box-sizing: content-box; }

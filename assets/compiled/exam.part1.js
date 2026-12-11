@@ -64,7 +64,7 @@
       if (t === 'multi') return Array.from(document.querySelectorAll(`input[name="q_idx_${idx}"]:checked`)).map(i => i.value);
       if (t === 'mcq' || t === 'tf') { const r = document.querySelector(`input[name="q_idx_${idx}"]:checked`); return r ? r.value : ''; }
       if (t === 'essay') { const e = document.querySelector(`textarea[name="q_idx_${idx}"]`); return e ? e.value.trim() : ''; }
-      const blanks = document.querySelectorAll(`input[name^="q_idx_${idx}_blank_"]`);
+      const blanks = document.querySelectorAll(`input[name^="q_idx_${idx}_blank_"],select[name^="q_idx_${idx}_blank_"]`);
       if (blanks.length) { const o = {}; blanks.forEach(i => { o[i.getAttribute('data-blank')] = i.value.trim(); }); return o; }
       if (t === 'fill') return {};
       if (q.options && Array.isArray(q.options) && q.options.length > 0) {
@@ -157,7 +157,7 @@
           <textarea name="q_idx_${idx}" rows="4" placeholder="Write your essay answer here..." class="w-full p-2.5 text-xs sm:text-sm rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 focus:outline-none focus:ring-2 focus:ring-[#cf1717]"></textarea></div>`;
       }
       if (q.type === 'fill') {
-        const html = String(q.content || '').replace(/\{\{\s*(\d+)\s*\}\}/g, (m, n) =>
+        const html = RUHTML.active(q) ? RUHTML.render(q,n=>`name="q_idx_${idx}_blank_${n}" data-qidx="${idx}" data-blank="${n}"`) : String(q.content || '').replace(/\{\{\s*(\d+)\s*\}\}/g, (m, n) =>
           `<input type="text" name="q_idx_${idx}_blank_${n}" data-qidx="${idx}" data-blank="${n}" placeholder="(${n})" autocomplete="off" class="fill-auto inline-block mx-1 px-2 py-0.5 text-xs sm:text-sm rounded border border-gray-300 dark:border-zinc-600 border-b-2 border-b-[#cf1717] bg-white dark:bg-zinc-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#cf1717]">`);
         return `<div class="${box}">${head(html)}</div>`;
       }
@@ -200,31 +200,15 @@
           <span class="text-gray-400 font-bold block mb-1">Your essay answer:</span>
           <p class="text-gray-800 dark:text-gray-200 whitespace-pre-line font-medium">${escHTML(userVal) || 'No answer entered.'}</p></div>`;
       } else if (q.type === 'fill') {
-        contentHTML = contentHTML.replace(/\{\{\s*(\d+)\s*\}\}/g, (m, n) => `<b class="text-[#cf1717]">(${n})</b> ______`);
-        const u = (userVal && typeof userVal === 'object') ? userVal : {};
-        body = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">` + blockBlanks(q).map(b => {
-          const ok = checkSingleMatch(u[b.gap], b.accepted);
-          return `<div class="p-2.5 bg-white dark:bg-zinc-800 rounded-xl border border-gray-100 dark:border-zinc-700 text-xs space-y-1">
-            <div class="font-bold text-[#cf1717] dark:text-red-400">Blank (${escHTML(b.gap)}):</div>
-            <div><span class="text-gray-400">Your answer:</span> <strong class="${ok ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}">${escHTML(u[b.gap]) || 'Not answered'}</strong></div>
-            <div><span class="text-gray-400">Correct answer:</span> <strong class="text-green-600 dark:text-green-400">${escHTML(b.accepted.join(' / '))}</strong></div></div>`;
-        }).join('') + `</div>`;
-      } else {
-        const picked = Array.isArray(userVal) ? userVal.map(String) : (userVal ? [String(userVal)] : []);
-        body = (q.options || []).map(o => {
-          const isPicked = picked.includes(String(o.id));
-          let cls = 'text-gray-600 dark:text-gray-400 p-1.5 rounded-lg';
-          if (o.correct) cls = 'font-bold text-green-700 dark:text-green-300 bg-green-100 dark:bg-green-900/50 p-1.5 rounded-lg';
-          else if (isPicked) cls = 'font-bold text-red-700 dark:text-red-300 bg-red-100 dark:bg-red-900/50 p-1.5 rounded-lg line-through';
-          return `<div class="${cls}">${isPicked ? '<i class="bi bi-hand-index-thumb-fill mr-1"></i>' : ''}${escHTML(o.text)}${o.correct ? ' <i class="bi bi-check-lg"></i>' : ''}</div>`;
-        }).join('');
-      }
+        const reviewQ={...q,blanks:blockBlanks(q).map(b=>({gap:b.gap,accepted_answers:b.accepted}))};
+        const result=RUStudentReview.fill(reviewQ,userVal,true,false,checkSingleMatch);contentHTML=result.content;body=result.body;
+      } else {body=RUStudentReview.options(q,userVal,true,false);}
       const exp = (typeof q.explanation === 'string' && q.explanation.replace(/<[^>]*>|&nbsp;/g, '').trim()) ? `
         <div class="mt-3 pt-3 border-t border-gray-200/60 dark:border-zinc-700/60 text-xs">
           <div class="flex items-center gap-1 text-[#cf1717] dark:text-red-400 font-bold mb-1"><i class="bi bi-lightbulb-fill"></i><span>Detailed explanation:</span></div>
           <div class="qcontent text-gray-700 dark:text-gray-300 leading-relaxed bg-white dark:bg-zinc-800 p-3 rounded-xl border border-gray-100 dark:border-zinc-700">${q.explanation}</div>
         </div>` : '';
-      return `<div class="p-4 sm:p-5 rounded-2xl border ${style} space-y-3 mb-4">
+      return `<div class="p-4 sm:p-5 rounded-2xl border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 space-y-3 mb-4">
         <div class="flex justify-between items-start gap-2">
           <div class="min-w-0 flex-1">${qHead(q._num, contentHTML, 'text-sm')}</div>
           ${badge}
@@ -698,65 +682,19 @@
           containerStyle = 'bg-red-50/50 border-red-200 dark:bg-red-950/20 dark:border-red-900';
         }
 
-        let bodyHTML = '';
-
+        let bodyHTML = '', contentHTML = q.question || q.title || '';
         if (status === 'essay') {
-          bodyHTML = `
-            <div class="p-3 bg-white dark:bg-zinc-800 rounded-xl border border-gray-100 dark:border-zinc-700 text-xs">
-              <span class="text-gray-400 font-bold block mb-1">Your essay answer:</span>
-              <p class="text-gray-800 dark:text-gray-200 whitespace-pre-line font-medium">${userVal || 'No answer entered.'}</p>
-            </div>`;
-        } else if (q.options && Array.isArray(q.options) && q.options.length > 0) {
-          bodyHTML = q.options.map(opt => {
-            const optKey = opt.trim().charAt(0).toLowerCase();
-            const correctKey = (correctVal || '').toString().trim().charAt(0).toLowerCase();
-            const userKey = (userVal || '').toString().trim().charAt(0).toLowerCase();
-
-            let style = "text-gray-600 dark:text-gray-400 p-1.5 rounded-lg";
-            if (optKey === correctKey) {
-              style = "font-bold text-green-700 dark:text-green-300 bg-green-100 dark:bg-green-900/50 p-1.5 rounded-lg";
-            } else if (optKey === userKey && status !== 'correct') {
-              style = "font-bold text-red-700 dark:text-red-300 bg-red-100 dark:bg-red-900/50 p-1.5 rounded-lg line-through";
-            }
-            return `<div class="${style}">${opt}</div>`;
-          }).join('');
-
+          bodyHTML = `<div class="p-3 bg-white dark:bg-zinc-800 rounded-xl border border-gray-100 dark:border-zinc-700 text-xs"><span class="text-gray-400 font-bold block mb-1">Your essay answer:</span><p class="whitespace-pre-line">${escHTML(userVal || 'No answer entered.')}</p></div>`;
+        } else if (Array.isArray(q.options) && q.options.length) {
+          const key=v=>String(v||'').trim().charAt(0).toLowerCase();
+          bodyHTML=RUStudentReview.options({type:'mcq',options:q.options.map(opt=>({id:key(opt),text:opt,correct:key(opt)===key(correctVal)}))},key(userVal),true,false);
         } else {
-          const isMultiBlank = (typeof correctVal === 'object' && correctVal !== null && !Array.isArray(correctVal)) || 
-                               (typeof userVal === 'object' && userVal !== null);
-
-          if (isMultiBlank) {
-            const keys = Array.from(new Set([
-              ...Object.keys(correctVal || {}),
-              ...Object.keys(userVal || {})
-            ])).sort((a, b) => Number(a) - Number(b));
-
-            const subItemsHTML = keys.map(key => {
-              const uSubAns = (userVal && userVal[key]) ? userVal[key] : 'Not answered';
-              let cSubAns = correctVal ? correctVal[key] : '';
-              if (Array.isArray(cSubAns)) cSubAns = cSubAns.join(' / ');
-
-              const isSubCorrect = checkSingleMatch(uSubAns, correctVal ? correctVal[key] : '');
-
-              return `
-                <div class="p-2.5 bg-white dark:bg-zinc-800 rounded-xl border border-gray-100 dark:border-zinc-700 text-xs space-y-1">
-                  <div class="font-bold text-[#cf1717] dark:text-red-400">Blank (${key}):</div>
-                  <div><span class="text-gray-400">Your answer:</span> <strong class="${isSubCorrect ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}">${uSubAns}</strong></div>
-                  <div><span class="text-gray-400">Correct answer:</span> <strong class="text-green-600 dark:text-green-400">${cSubAns}</strong></div>
-                </div>`;
-            }).join('');
-
-            bodyHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">${subItemsHTML}</div>`;
-          } else {
-            let displayCorrect = correctVal;
-            if (Array.isArray(displayCorrect)) displayCorrect = displayCorrect.join(' / ');
-
-            bodyHTML = `
-              <div class="p-2.5 bg-white dark:bg-zinc-800 rounded-xl border border-gray-100 dark:border-zinc-700 space-y-1 text-xs">
-                <div><span class="text-gray-400">Your answer:</span> <strong class="${status === 'correct' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}">${userVal || 'Not answered'}</strong></div>
-                <div><span class="text-gray-400">Correct answer:</span> <strong class="text-green-600 dark:text-green-400">${displayCorrect}</strong></div>
-              </div>`;
-          }
+          const multi=correctVal&&typeof correctVal==='object'&&!Array.isArray(correctVal);
+          const keys=multi?Object.keys(correctVal):[];
+          const accepted=v=>Array.isArray(v)?v:v==null?[]:[v];
+          if(multi)contentHTML=String(contentHTML).replace(/\((\d+)\)/g,(m,n)=>keys.includes(n)?`{{${n}}}`:m);
+          const reviewQ={type:'fill',content:contentHTML,blanks:keys.map(gap=>({gap,accepted_answers:accepted(correctVal[gap])})),accepted_answers:multi?[]:accepted(correctVal)};
+          const result=RUStudentReview.fill(reviewQ,userVal,true,false,checkSingleMatch);contentHTML=result.content;bodyHTML=result.body;
         }
 
         let explanationHTML = '';
@@ -793,9 +731,9 @@
         }
 
         return `
-          <div class="p-4 sm:p-5 rounded-2xl border ${containerStyle} space-y-3 mb-4">
+          <div class="p-4 sm:p-5 rounded-2xl border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 space-y-3 mb-4">
             <div class="flex justify-between items-start gap-2">
-              <div class="min-w-0 flex-1">${qHead(idx + 1, q.question || q.title || '', 'text-sm')}</div>
+              <div class="min-w-0 flex-1">${qHead(q._num || idx + 1, contentHTML, 'text-sm')}</div>
               ${badgeHTML}
             </div>
 
@@ -1250,7 +1188,7 @@ async function onExamFinished(score, totalQuestions, timeInSeconds) {
 let EX = null;
 function exAnswered(card) {
   return !!card.querySelector('input[type=radio]:checked,input[type=checkbox]:checked') ||
-    [...card.querySelectorAll('textarea,input[type=text]')].some(t => t.value.trim() !== '');
+    [...card.querySelectorAll('textarea,input[type=text],select.ruhi-select')].some(t => t.value.trim() !== '');
 }
 function exSetupNav(questions) {
   const form = document.getElementById('questionsForm'), bar = document.getElementById('exNavBar'), strip = document.getElementById('exNavStrip');
@@ -1624,7 +1562,7 @@ function exApplyProgress(p) {
     const v = p.ans[q._key]; if (v == null) return;
     const named = document.querySelectorAll(`input[name="q_idx_${i}"]`);
     if (Array.isArray(v)) named.forEach(inp => { inp.checked = v.map(String).includes(inp.value); });
-    else if (v && typeof v === 'object') document.querySelectorAll(`input[name^="q_idx_${i}_blank_"]`).forEach(inp => { const x = v[inp.getAttribute('data-blank')]; if (x != null) inp.value = x; });
+    else if (v && typeof v === 'object') document.querySelectorAll(`input[name^="q_idx_${i}_blank_"],select[name^="q_idx_${i}_blank_"]`).forEach(inp => { const x = v[inp.getAttribute('data-blank')]; if (x != null) inp.value = x; });
     else if (named.length && (named[0].type === 'radio' || named[0].type === 'checkbox')) named.forEach(inp => { inp.checked = inp.value === String(v); });
     else { const el = document.querySelector(`textarea[name="q_idx_${i}"], input[name="q_idx_${i}"]`); if (el) el.value = v; }
   });
