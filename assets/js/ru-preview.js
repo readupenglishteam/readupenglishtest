@@ -13,30 +13,30 @@
   function scopeSel(sel, scope) {
     return splitSel(sel).map(s => {
       s = s.trim(); if (!s) return '';
-      if (s.startsWith(scope)) return s;
-      if (/^(html|body|:root)(?![\w-])/i.test(s)) return s.replace(/^(html|body|:root)/i, scope);
+      // Restrict selectors to the authored content, including when reopening stored CSS.
+      if (s === scope) return scope;
+      if (s.startsWith(scope+' ')) s=s.slice(scope.length).trim();
+      if (/^(html|body|:root)$/i.test(s)) return scope;
+      s=s.replace(/^(html|body|:root)\s+/i,'');
+      if (!/^(?:[a-z][\w-]*|\*|\.[\w-]+)(?:[.#][\w-]+|:[\w-]+)*(?:(?:\s+|\s*>\s*)(?:[a-z][\w-]*|\*|\.[\w-]+)(?:[.#][\w-]+|:[\w-]+)*)*$/i.test(s)) return '';
       return scope + ' ' + s;
     }).filter(Boolean).join(',');
   }
   function declText(st) {
-    let clean = true;
-    for (let i = 0; i < st.length; i++) { const p = st[i], v = st.getPropertyValue(p); if (/^(z-index|behavior|-moz-binding)$/i.test(p) || (p.startsWith('--') ? badVal.test(v) : badDecl(p, v))) { clean = false; break; } }
-    if (clean) return st.cssText;
     let out = '';
-    for (let i = 0; i < st.length; i++) {
-      const p = st[i], v = st.getPropertyValue(p);
-      if (p.startsWith('--')) { if (badVal.test(v)) continue; }
-      else if (/^(z-index|behavior|-moz-binding)$/i.test(p) || badDecl(p, v)) continue;
-      out += `${p}:${v}${st.getPropertyPriority(p) ? ' !important' : ''};`;
+    for (let i=0;i<st.length;i++) {
+      const p=st[i],v=st.getPropertyValue(p);
+      if (!styleOK.test(p)||badDecl(p,v)) continue;
+      out += `${p}:${v}${st.getPropertyPriority(p)?' !important':''};`;
     }
     return out;
   }
   function scopeRules(rules, scope) {
     let out = '';
     for (const r of Array.from(rules)) {
-      if (r.type === 1) { const d = declText(r.style); if (d) out += `${scopeSel(r.selectorText, scope)}{${d}}`; }
+      if (r.type === 1) { const d = declText(r.style),sel=scopeSel(r.selectorText,scope); if (d&&sel) out += `${sel}{${d}}`; }
       else if (r.type === 4 || r.type === 12) { const inner = scopeRules(r.cssRules, scope); if (inner) out += `@${r.type === 4 ? 'media' : 'supports'} ${r.conditionText || (r.media && r.media.mediaText) || ''}{${inner}}`; }
-      else if (r.type === 7) { if (!badVal.test(r.cssText)) out += r.cssText; }
+
     }
     return out;
   }
@@ -60,7 +60,7 @@
     let scope = '';
     const first = doc.body.firstElementChild;
     if (first && first.tagName === 'DIV' && first.classList.contains('ru-scope') && doc.body.children.length === 1) {
-      scope = '.' + Array.from(first.classList).find(c => /^ru-s-/.test(c));
+      const validScope=Array.from(first.classList).find(c => /^ru-s-[a-z0-9]+$/i.test(c)); scope=validScope?'.'+validScope:'';
       first.replaceWith(...Array.from(first.childNodes));
     }
     // 2) Collect all <style> blocks (kept only if they survive sanitising).
@@ -68,8 +68,13 @@
     doc.querySelectorAll('style').forEach(s => { rawCss += s.textContent + '\n'; s.remove(); });
     function walk(node) {
       for (const child of Array.from(node.children)) {
-        if (drop.has(child.tagName)) { child.remove(); continue; }
-        if (!allowed.has(child.tagName)) { walk(child); child.replaceWith(...Array.from(child.childNodes)); continue; }
+        if (child.tagName === 'IFRAME') {
+          const src=child.getAttribute('src')||'';
+          if (!/^https:\/\/(?:www\.)?youtube(?:-nocookie)?\.com\/embed\/[\w-]{11}(?:\?[\w=&%-]*)?$/i.test(src)) {child.remove();continue;}
+          for(const a of Array.from(child.attributes)) if(!['src','style','width','height','title','allowfullscreen'].includes(a.name)) child.removeAttribute(a.name);
+          child.setAttribute('allowfullscreen','');child.setAttribute('loading','lazy');
+        } else if (drop.has(child.tagName)) { child.remove(); continue; }
+        if (child.tagName !== 'IFRAME' && !allowed.has(child.tagName)) { walk(child); child.replaceWith(...Array.from(child.childNodes)); continue; }
         for (const a of Array.from(child.attributes)) {
           const k = a.name.toLowerCase(), v = a.value.trim();
           if (k.startsWith('on') || k === 'srcdoc') { child.removeAttribute(a.name); continue; }
@@ -82,7 +87,7 @@
             if (safe) child.setAttribute('style', safe); else child.removeAttribute('style');
           } else if (k === 'href' || k === 'src') {
             if (!/^(https?:\/\/|\/[^/]|#|data:image\/(png|jpeg|gif|webp);base64,|data:audio\/(mpeg|mp3|wav|ogg);base64,)/i.test(v)) child.removeAttribute(a.name);
-          } else if (!['class','title','alt','width','height','colspan','rowspan','align','target','rel','controls','poster','type','start','open','lang','dir'].includes(k)) child.removeAttribute(a.name);
+          } else if (child.tagName==='FONT' && ['color','face','size'].includes(k)) { continue; } else if (child.tagName==='IFRAME' && ['allowfullscreen','loading'].includes(k)) { continue; } else if (!['class','title','alt','width','height','colspan','rowspan','align','target','rel','controls','poster','type','start','open','lang','dir'].includes(k)) child.removeAttribute(a.name);
         }
         if (child.tagName === 'A') child.setAttribute('rel','noopener noreferrer');
         walk(child);

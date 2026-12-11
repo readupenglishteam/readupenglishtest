@@ -1740,7 +1740,7 @@
         ${(b.type !== 'text' && b.type !== 'reading') ? `
           <div>
             <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1"><i class="bi bi-lightbulb"></i> Đáp án & giải thích (hiện ra sau khi học sinh nộp bài)</label>
-            <div class="qeditor p-3 border rounded-lg dark:bg-zinc-800 dark:border-zinc-700" contenteditable="true" oninput="updateField('${b.id}','explanation',this.innerHTML)">${b.explanation || ''}</div>
+            ${RUEditor.button(b.id,'qc-','explanation')}<div id="qc-${b.id}-explanation" class="qeditor p-3 border rounded-lg dark:bg-zinc-800 dark:border-zinc-700" contenteditable="true" oninput="updateField('${b.id}','explanation',this.innerHTML)">${b.explanation || ''}</div>
           </div>` : ''}
       </div>`).join('') || '<p class="text-xs text-gray-400 italic text-center py-6">Chưa có câu hỏi nào — bấm nút bên dưới để thêm.</p>';
     pel('questionBlocks').querySelectorAll('textarea[oninput*="updateBlankAnswer"]').forEach(autoGrowTextarea);
@@ -1799,7 +1799,7 @@
           </div>` : ''}
         ${b.type === 'fill' ? renderFillGapsUI(b) : ''}
         ${b.type !== 'text' ? `<div><label class="block text-[10px] font-bold uppercase text-gray-500 mb-1"><i class="bi bi-lightbulb"></i> Giải thích</label>
-          <div class="qeditor p-2 border rounded dark:bg-zinc-800 dark:border-zinc-700 text-xs" contenteditable="true" oninput="updateField('${b.id}','explanation',this.innerHTML)">${b.explanation || ''}</div></div>` : ''}
+          ${RUEditor.button(b.id,'qc-','explanation')}<div id="qc-${b.id}-explanation" class="qeditor p-2 border rounded dark:bg-zinc-800 dark:border-zinc-700 text-xs" contenteditable="true" oninput="updateField('${b.id}','explanation',this.innerHTML)">${b.explanation || ''}</div></div>` : ''}
       </div>`).join('');
   }
 
@@ -1865,10 +1865,8 @@
   function insertGapAtCursor(bid) {
     const b = findBlock(bid); if (!b) return;
     const div = pel('qc-' + bid); if (!div) return;
-    div.focus();
-    const nums = extractGapNumbers(b.content);
-    const next = nums.length ? Math.max(...nums) + 1 : 1;
-    document.execCommand('insertText', false, `{{${next}}}`);
+    const nums=extractGapNumbers(b.content),next=nums.length?Math.max(...nums)+1:1;
+    if(!RUEditor.insertGap(div,`{{${next}}}`)){div.focus();document.execCommand('insertText',false,`{{${next}}}`);}
     renderBlocks();
   }
 
@@ -2161,62 +2159,97 @@
   // ---- Modal chấm bài chi tiết (xem từng câu + cho điểm câu tự luận) ----
   let currentGradingAttempt = null;
 
+  // Presentation only: stored auto_score and manual grading remain unchanged.
+  function gmReviewHTML(questions, r) {
+    const t = (vi, en) => window.RULang ? window.RULang.t(en, vi) : vi;
+    const asArray = v => Array.isArray(v) ? v : [];
+    const str = v => (v == null || typeof v === 'object') ? '' : String(v);
+    const norm = v => str(v).trim().toLowerCase();
+    const has = v => str(v).trim() !== '';
+    const labels = {ok:t('Đúng','Correct'),wrong:t('Sai','Incorrect'),empty:t('Bỏ trống','Unanswered'),partial:t('Chưa hoàn toàn đúng','Partially matched'),unknown:t('Chưa có đáp án chuẩn','No answer key'),pending:t('Chờ chấm','Awaiting grading'),graded:t('Đã chấm','Graded')};
+    const icons = {ok:'check-circle-fill',wrong:'x-circle-fill',empty:'dash-circle',partial:'exclamation-circle',unknown:'question-circle',pending:'clock',graded:'check-circle-fill'};
+    const badge = (s, label=labels[s]) => `<span class="gm-tag gm-${s}"><i class="bi bi-${icons[s]}" aria-hidden="true"></i> ${esc(label)}</span>`;
+    const answer = (v, fallback) => has(v) ? esc(str(v)) : `<span class="gm-muted">${esc(fallback)}</span>`;
+    const empty = t('Không trả lời','No answer');
+    const noKey = t('Chưa thiết lập','Not configured');
+    const compare = (v, accepted) => !has(v) ? 'empty' : !accepted.length ? 'unknown' : accepted.some(a=>norm(a)===norm(v)) ? 'ok' : 'wrong';
+    const blanksOf = q => Array.isArray(q.blanks) ? q.blanks.map(b=>({gap:String(b.gap),accepted:asArray(b.accepted_answers).filter(has)})) : Object.entries(q.blanks||{}).map(([gap,v])=>({gap,accepted:String(v||'').split(';').map(x=>x.trim()).filter(Boolean)}));
+    const htmlPresent = html => { const d=document.createElement('template');d.innerHTML=String(html||'');return !!(d.content.textContent.trim()||d.content.querySelector('img,audio,video,iframe,table,hr,svg')); };
+    const textBlock = q => htmlPresent(q.content) ? `<section class="gm-instruction"><div class="gm-section-label"><i class="bi bi-info-circle"></i> ${t('Hướng dẫn / Nội dung chung','Instructions / Context')}</div><div class="qeditor gm-content ${q.two_col?'qeditor-2col':''}">${q.content||''}</div></section>` : '';
+    // Replace gap tokens in the question without changing its saved HTML or answer data.
+    const inlineAnswers = (q, rows) => {
+      const d=document.createElement('template');d.innerHTML=q.content||'';
+      const walker=document.createTreeWalker(d.content,NodeFilter.SHOW_TEXT), nodes=[];
+      while(walker.nextNode())nodes.push(walker.currentNode);
+      for(const node of nodes){
+        if(node.parentElement?.closest('style,script,textarea')||!/\{\{\s*\d+\s*\}\}/.test(node.nodeValue))continue;
+        const f=document.createDocumentFragment();let last=0;
+        for(const m of node.nodeValue.matchAll(/\{\{\s*(\d+)\s*\}\}/g)){
+          f.append(document.createTextNode(node.nodeValue.slice(last,m.index)));
+          const row=rows.find(x=>x.gap===m[1]);const s=document.createElement('span');s.className='gm-inline gm-'+(row?.status||'unknown');
+          s.textContent=`${t('Ô','Blank')} ${m[1]}: ${has(row?.given)?str(row.given):empty}`;f.append(s);last=m.index+m[0].length;
+        }
+        f.append(document.createTextNode(node.nodeValue.slice(last)));node.replaceWith(f);
+      }
+      for(const slot of d.content.querySelectorAll('.ruhi-slot'))slot.replaceWith(...slot.childNodes);
+      return d.innerHTML;
+    };
+    const pair = (student, key, status, title) => `<div class="gm-answer-pair gm-pair-${status}"><div class="gm-pair-head"><b>${esc(title)}</b>${badge(status)}</div><div class="gm-pair-grid"><div class="gm-student-cell"><div class="gm-section-label"><i class="bi bi-person-fill"></i> ${t('Học sinh trả lời','Student answer')}</div><div class="gm-value" data-ru-i18n-skip>${student}</div></div><div class="gm-key-cell"><div class="gm-section-label"><i class="bi bi-key-fill"></i> ${t('Đáp án chuẩn','Answer key')}</div><div class="gm-value" data-ru-i18n-skip>${key}</div></div></div></div>`;
+    let qNo=0;
+    const qCard = q => {
+      qNo++;const given=r.answers?.[q.id];let body='',status='unknown',summary='',content=q.content||'';
+      const typeNames={mcq:'Multiple Choice',tf:'True / False',multi:'Multiple Answers',fill:window.RUHTML?.active(q)?'Dropdown':'Fill in the Blanks',essay:'Essay'};
+      if(['mcq','tf','multi'].includes(q.type)){
+        const opts=asArray(q.options);const picked=(Array.isArray(given)?given:has(given)?[given]:[]).map(String);
+        const keys=opts.filter(o=>o.correct).map(o=>String(o.id));
+        const good=picked.filter(v=>keys.includes(v)).length,wrong=picked.filter(v=>!keys.includes(v)).length,missed=keys.filter(v=>!picked.includes(v)).length;
+        status=!picked.length?'empty':!keys.length?'unknown':!wrong&&!missed?'ok':good?'partial':'wrong';
+        summary=q.type==='multi'?`${t('Chọn đúng','Correct selections')}: ${good}/${keys.length} · ${t('Chọn sai','Wrong selections')}: ${wrong} · ${t('Thiếu','Missed')}: ${missed}`:'';
+        const optionText=o=>q.type==='tf'?({'đúng':'True','dung':'True','sai':'False'}[norm(o.text)]||o.text):o.text;
+        const selectedList=picked.map(id=>{const o=opts.find(o=>String(o.id)===id);return o?str(optionText(o)):id;});
+        const listHtml=arr=>arr.length?`<ul class="gm-answer-list">${arr.map(v=>`<li>${esc(v)}</li>`).join('')}</ul>`:'';
+        body=pair(listHtml(selectedList)||answer('',empty),listHtml(opts.filter(o=>o.correct).map(optionText))||answer('',noKey),status,t('Đối chiếu đáp án','Answer comparison'));
+        body+=`<div class="gm-section-label gm-options-label">${t('Tất cả lựa chọn','All options')}</div><div class="gm-options">${opts.map((o,i)=>{
+          const sel=picked.includes(String(o.id)), key=!!o.correct;
+          const state=sel?(key?'ok':'wrong'):key?'partial':'neutral';
+          const verdict=sel?(key?t('Chọn đúng','Correctly selected'):t('Chọn sai','Incorrectly selected')):key?t('Đáp án đúng bị bỏ sót','Correct option missed'):t('Không chọn','Not selected');
+          return `<div class="gm-option gm-opt-${state}"><span class="gm-option-letter">${i<26?String.fromCharCode(65+i):i+1}</span><div class="gm-option-text"><div data-ru-i18n-skip>${esc(optionText(o))}</div><div class="gm-option-meta">${sel?`<span class="gm-selected"><i class="bi bi-person-check-fill"></i> ${t('HS đã chọn','Student selected')}</span>`:''}${key?`<span class="gm-key-mark"><i class="bi bi-key-fill"></i> ${t('Đáp án chuẩn','Answer key')}</span>`:''}</div></div><span class="gm-option-verdict">${esc(verdict)}</span></div>`;
+        }).join('')}</div>`;
+      }else if(q.type==='fill'){
+        let rows=blanksOf(q);const obj=given&&typeof given==='object'&&!Array.isArray(given)?given:{};
+        if(rows.length){rows=rows.map(b=>({...b,given:obj[b.gap],status:compare(obj[b.gap],b.accepted)}));content=inlineAnswers(q,rows);}
+        else{rows=[{gap:'',given,accepted:asArray(q.accepted_answers).filter(has),status:compare(given,asArray(q.accepted_answers).filter(has))}];}
+        const ok=rows.filter(x=>x.status==='ok').length,bl=rows.filter(x=>x.status==='empty').length,unknown=rows.filter(x=>x.status==='unknown').length;
+        status=bl===rows.length?'empty':ok===rows.length?'ok':ok?'partial':unknown?'unknown':'wrong';
+        if(rows.length>1)summary=`${t('Ô đúng','Correct blanks')}: ${ok}/${rows.length} · ${t('Bỏ trống','Unanswered')}: ${bl}`;
+        body=`<div class="gm-pairs">${rows.map(b=>pair(answer(b.given,empty),b.accepted.length?`<ul class="gm-answer-list">${b.accepted.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>`:answer('',noKey),b.status,b.gap?t('Ô','Blank')+' '+b.gap:t('Đối chiếu đáp án','Answer comparison'))).join('')}</div>`;
+      }else if(q.type==='essay'){
+        const currentVal=r.manual_scores?.[q.id]??'',currentComment=r.manual_comments?.[q.id]||'';
+        status=currentVal!==''?'graded':'pending';
+        body=`<div class="gm-essay"><div class="gm-section-label"><i class="bi bi-person-fill"></i> ${t('Bài làm của học sinh','Student response')}${!has(given)?' · '+empty:''}</div><div class="gm-essay-answer" data-ru-i18n-skip>${answer(given,empty)}</div></div>
+          <div class="flex items-center gap-2 mt-2 flex-wrap"><label class="text-xs font-bold text-gray-600 dark:text-gray-300">${t('Điểm giáo viên chấm (tối đa','Teacher score (max')} ${esc(q.points)}):</label><input type="number" min="0" max="${esc(q.points)}" step="0.25" value="${esc(currentVal)}" data-essay-score="${esc(q.id)}" oninput="updateGmTotal()" class="w-20 p-1.5 rounded border dark:bg-zinc-800 dark:border-zinc-700 text-sm"></div>
+          <div class="mt-2"><label class="text-xs font-bold text-gray-600 dark:text-gray-300 block mb-1"><i class="bi bi-pencil"></i> ${t('Nhận xét của giáo viên (học sinh sẽ thấy sau khi chấm)','Teacher feedback (visible to student after grading)')}</label><textarea rows="2" data-essay-comment="${esc(q.id)}" placeholder="${t('Nhập nhận xét...','Enter feedback...')}" class="w-full p-2 rounded border dark:bg-zinc-800 dark:border-zinc-700 text-sm">${esc(currentComment)}</textarea></div>`;
+      }else{body=`<div class="gm-essay-answer">${answer(given,empty)}</div>`;}
+      const explain=htmlPresent(q.explanation)?`<details class="gm-explain"><summary>${t('Giải thích / Gợi ý của đề','Explanation / Model guidance')}</summary><div class="qeditor gm-content">${q.explanation}</div></details>`:'';
+      return `<section class="gm-card"><div class="gm-card-head"><div><div class="gm-qtitle">${t('Câu','Question')} ${qNo} <span>· ${esc(typeNames[q.type]||q.type||'')} · ${esc(q.points??0)} ${t('điểm tối đa','max points')}</span></div>${summary?`<div class="gm-summary">${esc(summary)}</div>`:''}</div>${badge(status)}</div><div class="qeditor gm-content">${content}</div><div class="gm-body">${body}</div>${explain}</section>`;
+    };
+    const items=asArray(questions).map(q=>{
+      if(q.type==='reading'){
+        const start=qNo+1;const subs=asArray(q.sub_blocks).map(sb=>sb.type==='text'?textBlock(sb):qCard(sb)).join('');
+        return `<div class="gm-split"><div class="gm-pane"><div class="gm-head"><i class="bi bi-book"></i> Reading</div><div class="gm-card qeditor gm-content">${q.content||''}</div></div><div class="gm-pane"><div class="gm-head"><i class="bi bi-list-check"></i> ${t('Câu','Questions')} ${start}${qNo>start?'–'+qNo:''}</div>${subs}</div></div>`;
+      }return q.type==='text'?textBlock(q):qCard(q);
+    }).join('');
+    return `<div class="gm-legend"><span>${t('Đối chiếu bài làm với đáp án hiện tại','Compare submitted answers with the current answer key')}</span><div>${badge('ok')}${badge('wrong')}${badge('empty')}${badge('partial')}${badge('pending')}</div><small>${t('Trạng thái đối chiếu không thay đổi điểm đã lưu.','Comparison indicators do not change saved grades.')}</small></div>${items||`<p class="gm-muted">${t('Không có câu hỏi để hiển thị.','No questions to display.')}</p>`}`;
+  }
+
   function openGradeAttempt(attemptId) {
     const r = currentAttemptsList.find(x => x.id === attemptId); if (!r || !currentResultsAssignment) return;
     currentGradingAttempt = r;
     pel('gmStudentName').innerText = r.profiles?.full_name || 'N/A';
     const ses = sessionOfAttempt(r);
     pel('gmWarn').innerHTML = ses ? violBadge(ses.violations || 0) : '';
-    let qNo = 0;
-    const textBlock = q => `<div class="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-xl p-3 qeditor text-sm ${q.two_col ? 'qeditor-2col' : ''}">${q.content || ''}</div>`;
-    const qCard = q => {
-      qNo++;
-      const given = r.answers ? r.answers[q.id] : null;
-      let bodyHtml = '';
-      if (q.type === 'mcq' || q.type === 'tf' || q.type === 'multi') {
-        const givenArr = Array.isArray(given) ? given : (given ? [given] : []);
-        bodyHtml = (q.options || []).map(o => `<div class="text-sm px-2.5 py-1.5 rounded-lg ${o.correct ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400' : (givenArr.includes(o.id) ? 'bg-red-50 dark:bg-red-950/40 text-red-600' : '')}">${givenArr.includes(o.id) ? '<i class="bi bi-arrow-right-circle-fill text-[#cf1717]"></i> ' : ''}${esc(o.text)}${o.correct ? ' <i class="bi bi-check-lg"></i>' : ''}</div>`).join('');
-      } else if (q.type === 'fill') {
-        if (q.blanks && q.blanks.length) {
-          const givenObj = (given && typeof given === 'object') ? given : {};
-          bodyHtml = q.blanks.map(bl => `<div class="text-sm">Chỗ trống ${bl.gap}: <b>${esc(givenObj[bl.gap] || '(bỏ trống)')}</b> <span class="text-gray-400">(chấp nhận: ${esc((bl.accepted_answers||[]).join(', '))})</span></div>`).join('');
-        } else {
-          bodyHtml = `<div class="text-sm">Trả lời: <b>${esc(given || '(bỏ trống)')}</b> <span class="text-gray-400">(chấp nhận: ${esc((q.accepted_answers||[]).join(', '))})</span></div>`;
-        }
-      } else if (q.type === 'essay') {
-        const currentVal = (r.manual_scores && r.manual_scores[q.id] !== undefined) ? r.manual_scores[q.id] : '';
-        const currentComment = (r.manual_comments && r.manual_comments[q.id]) || '';
-        bodyHtml = `
-          <div class="p-3 rounded-xl border dark:border-zinc-700 text-sm whitespace-pre-wrap bg-gray-50 dark:bg-zinc-800/60">${esc(given || '(bỏ trống)')}</div>
-          <div class="flex items-center gap-2 mt-2">
-            <label class="text-xs font-bold text-gray-600 dark:text-gray-300">Điểm giáo viên chấm (tối đa ${q.points}):</label>
-            <input type="number" min="0" max="${q.points}" step="0.25" value="${currentVal}" data-essay-score="${q.id}" oninput="updateGmTotal()" class="w-20 p-1.5 rounded border dark:bg-zinc-800 dark:border-zinc-700 text-sm">
-          </div>
-          <div class="mt-2">
-            <label class="text-xs font-bold text-gray-600 dark:text-gray-300 block mb-1"><i class="bi bi-pencil"></i> Nhận xét của giáo viên (học sinh sẽ thấy sau khi chấm)</label>
-            <textarea rows="2" data-essay-comment="${q.id}" placeholder="VD: Bài viết tốt nhưng cần chú ý thì hiện tại..." class="w-full p-2 rounded border dark:bg-zinc-800 dark:border-zinc-700 text-sm">${esc(currentComment)}</textarea>
-          </div>`;
-      }
-      return `
-        <div class="border dark:border-zinc-700 rounded-2xl p-3 sm:p-4 space-y-2 bg-white dark:bg-zinc-900">
-          <p class="text-xs font-extrabold text-[#cf1717]">Câu ${qNo} · ${q.points} điểm</p>
-          <div class="qeditor text-sm" style="min-height:0">${q.content || ''}</div>
-          <div class="space-y-1">${bodyHtml}</div>
-        </div>`;
-    };
-    pel('gmList').innerHTML = (currentResultsAssignment.questions || []).map(q => {
-      if (q.type === 'reading') {
-        const a = qNo + 1;
-        const subs = (q.sub_blocks || []).map(sb => sb.type === 'text' ? textBlock(sb) : qCard(sb)).join('');
-        const b = qNo;
-        const rng = b < a ? 'Câu hỏi' : (a === b ? `Câu ${a}` : `Câu ${a}–${b}`);
-        return `<div class="gm-split">
-          <div class="gm-pane"><div class="gm-head"><i class="bi bi-book"></i> Bài đọc (Reading)</div><div class="border dark:border-zinc-700 rounded-2xl p-4 bg-white dark:bg-zinc-900 qeditor text-sm">${q.content || ''}</div></div>
-          <div class="gm-pane"><div class="gm-head"><i class="bi bi-list-check"></i> ${rng}</div>${subs}</div>
-        </div>`;
-      }
-      return q.type === 'text' ? textBlock(q) : qCard(q);
-    }).join('');
+    pel('gmList').innerHTML = gmReviewHTML(currentResultsAssignment.questions || [], r);
+    pel('gmList').scrollTop = 0;
     updateGmTotal();
     pel('gradeModal').classList.remove('hidden'); pel('gradeModal').classList.add('flex');
   }

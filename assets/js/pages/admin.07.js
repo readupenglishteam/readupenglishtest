@@ -21,6 +21,7 @@ function initPassageEditor() {
     `<label class="${btn} cursor-pointer bg-blue-50 text-blue-700"><i class="bi bi-file-earmark-text-fill"></i> Nhập file .docx<input type="file" accept=".docx" class="hidden" onchange="importPassageDocx(this)"></label>`;
 
   const e = pasEd();
+  pasTa().addEventListener('input', refreshPassageHtmlPreview);
   // nhớ vị trí con trỏ trong editor
   document.addEventListener('selectionchange', () => {
     const s = getSelection();
@@ -53,7 +54,7 @@ function pasCmd(c, v) { pasRestore(); document.execCommand(c, false, v || null);
 function insertPassageHtml(html) {
   if (passageMode === 'html') {
     const t = pasTa(), a = t.selectionStart ?? t.value.length, b = t.selectionEnd ?? a;
-    t.value = t.value.slice(0, a) + '\n' + html + '\n' + t.value.slice(b); return;
+    t.value = t.value.slice(0, a) + '\n' + html + '\n' + t.value.slice(b); refreshPassageHtmlPreview(); return;
   }
   pasRestore(); document.execCommand('insertHTML', false, html);
 }
@@ -107,17 +108,24 @@ async function importPassageDocx(inp) {
 }
 
 /* ---------- LẤY / GÁN / CHUYỂN CHẾ ĐỘ ---------- */
+function refreshPassageHtmlPreview() {
+  const pane=document.getElementById('passageHtmlPreview'),content=document.getElementById('passageHtmlPreviewContent');
+  if(!pane||!content)return;
+  pane.hidden=passageMode!=='html';
+  if(!pane.hidden)content.innerHTML=RUEditor.sanitize(RUEditor.sourceText(pasTa().value));
+}
 function getPassageHtml() {
-  const h = (passageMode === 'html' ? pasTa().value : pasEd().innerHTML).trim();
+  const h = RUEditor.sanitize(passageMode === 'html' ? RUEditor.sourceText(pasTa().value) : pasEd().innerHTML).trim();
   const d = document.createElement('div'); d.innerHTML = h;
   return (!d.textContent.trim() && !d.querySelector('img,iframe,table')) ? '' : h;
 }
-function setPassageHtml(h) { _psel = null; pasEd().innerHTML = h || ''; pasTa().value = h || ''; }
+function setPassageHtml(h) { _psel = null; const safe=RUEditor.sanitize(RUEditor.sourceText(h||''));pasEd().innerHTML=safe;pasTa().value=RUPreview.unscope(safe); refreshPassageHtmlPreview(); }
 function setPassageMode(m) {
   if (m !== passageMode) {
-    if (m === 'html') pasTa().value = pasEd().innerHTML; else pasEd().innerHTML = pasTa().value;
+    if (m === 'html') pasTa().value = RUPreview.unscope(pasEd().innerHTML); else pasEd().innerHTML = RUEditor.sanitize(RUEditor.sourceText(pasTa().value));
     passageMode = m; _psel = null;
   }
+  refreshPassageHtmlPreview();
   pasTa().classList.toggle('hidden', m !== 'html');
   pasEd().classList.toggle('hidden', m === 'html');
   document.getElementById('passageToolbar').classList.toggle('hidden', m === 'html');

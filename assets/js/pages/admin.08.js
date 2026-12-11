@@ -128,10 +128,9 @@ function qbUpdBlank(bid, n, v) { const b = qbFind(bid); if (!b) return; b.blanks
 function qbInsertGap(bid) {
   const b = qbFind(bid); if (!b) return;
   const div = qbEl('qb-' + bid); if (!div) return;
-  div.focus();
-  const nums = qbGaps(b.content);
-  document.execCommand('insertText', false, `{{${nums.length ? Math.max(...nums) + 1 : 1}}}`);
-  b.content = div.innerHTML; qbRender();
+  const nums = qbGaps(b.content), token=`{{${nums.length ? Math.max(...nums)+1 : 1}}}`;
+  if(!RUEditor.insertGap(div,token)){div.focus();document.execCommand('insertText',false,token);}
+  b.content=RUEditor.sanitize(div.innerHTML);qbRender();
 }
 function qbFillUI(b) {
   const gaps = qbGaps(b.content); b.blanks = b.blanks || {};
@@ -190,7 +189,7 @@ function qbRender() {
       ${b.type !== 'text' ? `
         <div>
           <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1"><i class="bi bi-lightbulb-fill"></i> Đáp án & giải thích (hiện ra sau khi học sinh nộp bài)</label>
-          <div class="qeditor p-3 border rounded-lg dark:bg-zinc-800 dark:border-zinc-700" contenteditable="true" oninput="qbUpdate('${b.id}','explanation',this.innerHTML)">${b.explanation || ''}</div>
+          ${RUEditor.button(b.id,'qb-','explanation')}<div id="qb-${b.id}-explanation" class="qeditor p-3 border rounded-lg dark:bg-zinc-800 dark:border-zinc-700" contenteditable="true" oninput="qbUpdate('${b.id}','explanation',this.innerHTML)">${b.explanation || ''}</div>
         </div>` : ''}
     </div>`).join('') || '<p class="text-xs text-gray-400 italic text-center py-6">Chưa có câu hỏi nào — bấm nút bên dưới để thêm.</p>';
   qbEl('qbBlocks').querySelectorAll('textarea[oninput*="qbUpdBlank"]').forEach(qbGrow);

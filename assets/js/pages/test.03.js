@@ -301,17 +301,17 @@ async function showResult(id){
     const N=sub?'':'nrm ';
     if(q.type==='text') return `<div class="${N}${card} p-4 qc">${q.content||''}</div>`;
     if(q.type==='reading'){ const a=n+1, qs=(q.sub_blocks||[]).map(x=>rq(x,true)).join(''); return rsplitHtml(q.content,qs,a,n); }
-    n++; const g=given[q.id]; let b='';
-    if(['mcq','tf','multi'].includes(q.type)){const ga=Array.isArray(g)?g:(g?[g]:[]);b=(q.options||[]).map(o=>`<div class="opt ${o.correct?'ok':(ga.includes(o.id)?'bad':'')}" style="cursor:default"><span class="qc">${ga.includes(o.id)?'<i class="bi bi-arrow-right-circle-fill text-[#cf1717]"></i> ':''}${o.text}</span></div>`).join('');}
-    else if(q.type==='fill'){const go=(g&&typeof g==='object')?g:{};b=(q.blanks||[]).map(bl=>`<div class="text-sm">Blank ${bl.gap}: <b>${esc(go[bl.gap]||'(left blank)')}</b> <span class="text-emerald-600">(answer: ${esc((bl.accepted_answers||[]).join(' / '))})</span></div>`).join('');}
+    n++; const g=given[q.id]; let b='', reviewContent=q.content||'';
+    if(['mcq','tf','multi'].includes(q.type)) b=RUStudentReview.options(q,g,true,false,o=>typeof tfText==='function'?tfText(q,o.text):o.text);
+    else if(q.type==='fill'){const result=RUStudentReview.fill(q,g,true,false);reviewContent=result.content;b=result.body;}
     else b=`<div class="text-sm whitespace-pre-wrap p-3 rounded-xl bg-gray-50 dark:bg-zinc-800">${esc(g||'(left blank)')}</div>${data.comments?.[q.id]?`<div class="text-xs mt-2 text-indigo-600"><i class="bi bi-chat-left-text"></i> ${esc(data.comments[q.id])}</div>`:''}`;
-    return `<div class="${N}${card} p-5"><div class="text-xs font-extrabold text-[#cf1717] mb-1">Question ${n}</div><div class="qc mb-2">${q.type==='fill'?(q.content||'').replace(GAPRE,'[$1]'):(q.content||'')}</div><div class="space-y-2">${b}</div>${q.explanation?`<div class="text-xs mt-2 text-gray-500"><i class="bi bi-lightbulb-fill text-amber-500"></i> ${q.explanation}</div>`:''}</div>`;
+    return `<div class="${N}${card} p-5"><div class="text-xs font-extrabold text-[#cf1717] mb-1">Question ${n}</div><div class="qc mb-2">${reviewContent}</div><div class="space-y-2">${b}</div>${q.explanation?`<div class="text-xs mt-2 text-gray-500"><i class="bi bi-lightbulb-fill text-amber-500"></i> ${q.explanation}</div>`:''}</div>`;
   };
   $('app').innerHTML=`${logo}<div class="max-w-6xl mx-auto"><button onclick="pickClass(cls)" class="text-xs font-bold text-[#cf1717] mb-3 hover:underline"><i class="bi bi-arrow-left"></i> Danh sách bài thi</button>
     <div class="nrm ${card} p-6 text-center mb-4"><div class="text-sm text-gray-500">Your grade</div><div class="text-5xl font-black text-[#cf1717]">${data.score}<span class="text-xl text-gray-400"> / ${data.total}</span></div>
     ${(data.attempts||0)>1?`<div class="text-xs text-gray-500 mt-1">Highest of ${data.attempts} attempts</div>`:''}
     <div class="text-xs text-gray-500 mt-2">Warnings: ${data.violations||0} • Essay grade (if any) is marked by the teacher</div></div>
-    <div class="space-y-4">${data.review&&data.questions?normQs(data.questions).map(q=>rq(q,false)).join(''):'<p class="nrm text-center text-gray-400 italic">The teacher has not allowed reviewing the detailed answers.</p>'}</div></div>`;
+    <div class="space-y-4">${data.review&&data.questions?RUStudentReview.legend(false)+normQs(data.questions).map(q=>rq(q,false)).join(''):'<p class="nrm text-center text-gray-400 italic">The teacher has not allowed reviewing the detailed answers.</p>'}</div></div>`;
   initTestReadingSplits($('app'));
   clearInterval(ticker); scrollTo(0,0); $('exam').classList.remove('reading-mode');
 }

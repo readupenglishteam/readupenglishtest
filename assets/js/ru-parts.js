@@ -44,18 +44,23 @@
     return h + '</div>';
   };
 
-  P.wire = function (root) {
+  P.wire = function (root, options) {
+    var stableCounter = !!(options && options.stableCounter);
     (root || document).querySelectorAll('.rp-audio').forEach(function (box) {
       if (box._w) return; box._w = 1;
       var pid = box.dataset.pid, max = +box.dataset.max, a = box.querySelector('audio'), btn = box.querySelector('.rp-play');
       var key = P.keyBase + '_' + pid, st = { used: 0, started: false };
       try { st.used = +localStorage.getItem(key) || 0; } catch (e) {}
+      if (stableCounter) st.used = Math.max(0, Math.floor(st.used));
       var fmt = function (t) { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
       var ui = function () {
         var left = Math.max(0, max - st.used), noMore = !st.started && left <= 0;
         btn.innerHTML = '<i class="bi bi-' + (a.paused ? 'play' : 'pause') + '-fill"></i>';
         btn.disabled = noMore; btn.classList.toggle('off', noMore);
-        box.querySelector('.rp-left').textContent = noMore ? 'No plays left' : (st.started ? 'Playing · ' : '') + 'Plays left: ' + left + '/' + max;
+        box.querySelector('.rp-left').textContent = stableCounter
+          ? (st.started ? (a.paused ? 'Paused · ' : 'Playing · ') : '') + 'Plays left: ' + left + '/' + max
+          : noMore ? 'No plays left' : (st.started ? 'Playing · ' : '') + 'Plays left: ' + left + '/' + max;
+        if (stableCounter) btn.setAttribute('aria-label', noMore ? 'No plays left' : a.paused ? 'Play' : 'Pause');
       };
       a._lt = 0;
       a.addEventListener('timeupdate', function () {
@@ -65,13 +70,14 @@
       });
       a.addEventListener('ended', function () { st.started = false; ui(); });
       a.addEventListener('play', ui); a.addEventListener('pause', ui);
-      a.addEventListener('error', function () { box.querySelector('.rp-left').textContent = 'Cannot load audio'; });
+      a.addEventListener('error', function () { if (stableCounter) { ui(); box.querySelector('.rp-left').textContent += ' · Cannot load audio'; } else box.querySelector('.rp-left').textContent = 'Cannot load audio'; });
       btn.addEventListener('click', function () {
         if (!a.paused) { a.pause(); return; }
-        if (st.started && !a.ended && a.currentTime > 0) { a.play().catch(function () {}); return; }
+        if (st.started && !a.ended && (stableCounter || a.currentTime > 0)) { a.play().catch(function () {}); return; }
         if (st.used >= max) { if (P.onMsg) P.onMsg('You have used all plays of this recording.'); return; }
         st.used++; st.started = true; try { localStorage.setItem(key, st.used); } catch (e) {}
         a._lt = 0; a.currentTime = 0;
+        if (stableCounter) ui();
         a.play().catch(function () { st.used--; st.started = false; try { localStorage.setItem(key, st.used); } catch (e) {} if (P.onMsg) P.onMsg('Cannot play audio — please try again.'); ui(); });
       });
       ui();
