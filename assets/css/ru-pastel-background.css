@@ -1,0 +1,88 @@
+/* ReadUp English — pastel red backgrounds only.
+   Original components, content, layout, and functional colors are preserved. */
+:root {
+  --ru-pastel-page: #f9d9df;
+  --ru-pastel-header: #fff0f2;
+  --ru-pastel-surface: #fff7f8;
+  --ru-pastel-soft: #fce8eb;
+  --ru-pastel-footer: #342028;
+  --ru-pastel-glow-1: rgba(224, 85, 105, .19);
+  --ru-pastel-glow-2: rgba(242, 137, 154, .23);
+  --ru-pastel-glow-3: rgba(218, 108, 126, .16);
+}
+:root.dark {
+  --ru-pastel-page: #2b1820;
+  --ru-pastel-header: #382129;
+  --ru-pastel-surface: #38232b;
+  --ru-pastel-soft: #412831;
+  --ru-pastel-footer: #211219;
+  --ru-pastel-glow-1: rgba(192, 58, 85, .18);
+  --ru-pastel-glow-2: rgba(173, 67, 96, .20);
+  --ru-pastel-glow-3: rgba(145, 53, 76, .18);
+}
+
+/* Cover the page canvas and the existing full-screen decorative backdrop.
+   The original blur, animation, geometry and stacking order are unchanged. */
+html body,
+html.dark body,
+html body.ru-login, html body.ru-dash,
+html.dark body.ru-login, html.dark body.ru-dash,
+html body > .fixed.inset-0.-z-10,
+html body .ri-bg {
+  background-color: var(--ru-pastel-page) !important;
+}
+html body > .fixed.inset-0.-z-10 > .animate-blob:nth-child(1),
+html body .ri-blob.b1 { background-color: var(--ru-pastel-glow-1) !important; }
+html body > .fixed.inset-0.-z-10 > .animate-blob:nth-child(2),
+html body .ri-blob.b2 { background-color: var(--ru-pastel-glow-2) !important; }
+html body > .fixed.inset-0.-z-10 > .animate-blob:nth-child(3),
+html body .ri-blob.b3 { background-color: var(--ru-pastel-glow-3) !important; }
+
+/* Main header and footer backgrounds. Do not recolor controls or text. */
+html body > header,
+html.dark body > header,
+html body.ru-refined > header,
+html.dark body.ru-refined > header {
+  background-color: var(--ru-pastel-header) !important;
+}
+html body .ri-footer,
+html body .ru-foot,
+html body footer.bg-zinc-900 {
+  background-color: var(--ru-pastel-footer) !important;
+}
+
+/* Existing homepage and login/dashboard surface tokens (backgrounds only). */
+:root, :root.dark {
+  --bg: var(--ru-pastel-page);
+  --hd: var(--ru-pastel-header);
+  --card: var(--ru-pastel-surface);
+  --soft: var(--ru-pastel-soft);
+}
+html body.ru-login, html body.ru-dash,
+html.dark body.ru-login, html.dark body.ru-dash {
+  --ru-card: var(--ru-pastel-surface);
+  --ru-soft: var(--ru-pastel-soft);
+}
+/* Retain white/neutral reading surfaces and all answer/status colors. */
+
+/* Full-page loading screen: same geometry and branding. */
+html body #ru-page-loader.ru-page-loader {
+  background-color: var(--ru-pastel-page) !important;
+}
+html.dark body #ru-page-loader.ru-page-loader { color: #ff9cae; }
+
+/* Standalone QR/check-in screens have light cards; preserve them and the
+   QR white quiet zone. Only text exposed to the new dark canvas needs contrast. */
+html.dark body.ru-pastel-checkin > header,
+html.dark body.ru-pastel-qr > header {
+  background-color: #fff0f2 !important;
+}
+html.dark body.ru-pastel-checkin main > h1 { color: #fff1f4; }
+html.dark body.ru-pastel-checkin :is(#camMsg, #statusLine, [data-t="altHint"]) {
+  color: #e8c9d0;
+}
+html.dark body.ru-pastel-qr :is(.rqv-hint,.rqv-timer,.rqv-recent-h,.rqv-recent small,.rqv-none) {
+  color: #e8c9d0;
+}
+html.dark body.ru-pastel-qr .rqv-stat b { color: #6ee7b7; }
+html.dark body.ru-pastel-qr .rqv-err { color: #ff9cae; }

@@ -1,1 +1,18 @@
-.rue-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:5px 0 3px;font-family:Montserrat,system-ui,sans-serif}.rue-tabs button{background:#f3f4f6;border:1px solid #d9dee8;padding:5px 10px;border-radius:8px;color:#444f61;font-size:11px;font-weight:700;cursor:pointer}.rue-tabs button.rue-selected{background:#cf1717;color:white;border-color:#cf1717}.rue-tabs>span{font-size:10px;color:#8b95a3}.rue-source{display:none;width:100%;min-height:140px;max-height:480px;resize:vertical;border:1px solid #cad3df;border-radius:9px;padding:13px;background:#101827;color:#e6f0fa;font-size:12px;line-height:1.6;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2}.dark .rue-tabs button:not(.rue-selected){background:#282d39;color:#ddd;border-color:#4b5563}
+.rue-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:7px 0 5px;font-family:Montserrat,system-ui,sans-serif}
+.rue-tabs button{display:inline-flex;align-items:center;gap:5px;background:#f4f6f9;border:1px solid #dce2e8;padding:7px 11px;border-radius:9px;color:#414b5c;font-size:12px;font-weight:750;cursor:pointer}
+.rue-tabs button.rue-selected{background:#cf1717;color:white;border-color:#cf1717}
+.rue-tabs>span{font-size:10px;color:#7f8997;line-height:1.5;flex:1 1 280px}
+.rue-tabs code{font-size:10px}
+.rue-workbench{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:4px 0 12px}
+.rue-workbench[hidden]{display:none!important}
+.rue-code,.rue-preview-pane{min-width:0;border:1px solid #d7dee8;border-radius:11px;overflow:hidden;background:#fff}
+.rue-pane-label{display:flex;align-items:center;gap:7px;background:#f2f5f9;color:#485569;padding:8px 10px;font-size:11px;font-weight:750;border-bottom:1px solid #dce2eb}
+.rue-pane-label span{color:#8b95a4;font-size:10px;font-weight:450}
+.rue-source{box-sizing:border-box;display:block!important;width:100%;height:235px;min-height:140px;resize:vertical;border:0;padding:13px;background:#101827;color:#e6f0fa;font-size:12px;line-height:1.7;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2;outline:0}
+.rue-preview-content{box-sizing:border-box;height:235px;overflow:auto;padding:14px;font-size:13px;line-height:1.65;color:#243040;background:#fff;overflow-wrap:anywhere}
+.rue-preview-content:empty::after{content:'Nội dung HTML hiển thị ở đây';color:#8a94a3;font-style:italic}
+.dark .rue-tabs button:not(.rue-selected){background:#272d3a;color:#e0e3ea;border-color:#4b5563}
+.dark .rue-code,.dark .rue-preview-pane{background:#282e3a;border-color:#515b6a}
+.dark .rue-pane-label{background:#303846;color:#eee;border-color:#515b6a}
+.dark .rue-preview-content{background:#272d38;color:#eceff5}
+@media(max-width:950px){.rue-workbench{grid-template-columns:1fr}.rue-source,.rue-preview-content{height:170px}}

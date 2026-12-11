@@ -43,7 +43,18 @@
 .ru-login #authForm input::placeholder{color:#9a9fae;font-weight:500}
 .ru-login #authForm input:focus{outline:none;border-color:var(--ru-red)!important;box-shadow:0 0 0 4px rgba(207,23,23,.12)!important}
 .ru-login #password{padding-right:46px!important}
-.ru-login #phone{padding-left:90px!important}
+.ru-login #authForm #phoneGroup input#phone{padding-left:var(--ru-phone-inset, 112px)!important;padding-right:14px!important}
+.ru-login #phoneGroup .iti__selected-flag{white-space:nowrap}
+/* Explicit status colours, independent of Tailwind's runtime class generation. */
+.ru-login #authMsg.text-green-600{color:#15803d!important}
+.ru-login #authMsg.text-red-500{color:#b91c1c!important}
+.dark .ru-login #authMsg.text-green-600{color:#86efac!important}
+.dark .ru-login #authMsg.text-red-500{color:#fca5a5!important}
+.ru-login #authMsg{overflow-wrap:anywhere;line-height:1.5}
+.ru-login #ruSay.ok{color:#15803d!important}
+.ru-login #ruSay.err{color:#b91c1c!important}
+.dark .ru-login #ruSay.ok{color:#86efac!important}
+.dark .ru-login #ruSay.err{color:#fca5a5!important}
 .ru-login .iti__selected-flag{border-radius:12px 0 0 12px}
 #submitBtn{height:50px;border-radius:12px!important;font-size:15px;letter-spacing:.01em;box-shadow:0 12px 24px -12px rgba(207,23,23,.7)!important}
 .ru-login button[onclick^="loginWith"]{height:46px;padding:0 14px!important;border-radius:12px!important;font-size:13px!important;box-shadow:none!important}
