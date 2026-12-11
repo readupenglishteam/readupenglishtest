@@ -871,10 +871,11 @@
       inputHtml = `<textarea id="ans-${q.id}" rows="5" placeholder="Viết câu trả lời của bạn..." class="w-full p-2.5 rounded-xl border dark:bg-zinc-800 dark:border-zinc-700 text-sm"></textarea>`;
     }
     return `
-      <div class="bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm" data-q="${q.id}">
+      <div class="bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm${q.type === 'essay' ? ' ru-written-group' : ''}" data-q="${q.id}">
         <p class="text-xs font-bold text-[#cf1717]">Câu ${qNo} · ${q.points} điểm</p>
         <div class="qcontent text-sm text-gray-900 dark:text-white">${q.content || ''}</div>
         <div class="space-y-2${['mcq','tf','multi'].includes(q.type) ? ' ru-choice-group' : ''}">${inputHtml}${['mcq','tf','multi'].includes(q.type) ? RUClearChoice.button() : ''}</div>
+        ${q.type === 'essay' ? RUClearChoice.writtenButton() : ''}
       </div>`;
   }
 
@@ -895,9 +896,10 @@
       contentHtml = `${q.content || ''}<div class="mt-3"><textarea id="ans-${q.id}" rows="2" oninput="autoGrowFillInput(this)" placeholder="Nhập câu trả lời..." class="w-full p-2.5 rounded-xl border dark:bg-zinc-800 dark:border-zinc-700 text-sm resize-none overflow-hidden"></textarea></div>`;
     }
     return `
-      <div class="bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm" data-q="${q.id}">
+      <div class="bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm ru-written-group" data-q="${q.id}">
         <p class="text-xs font-bold text-[#cf1717]">Câu ${qNo} · ${q.points} điểm</p>
         <div class="qcontent text-sm text-gray-900 dark:text-white leading-loose">${contentHtml}</div>
+        ${RUClearChoice.writtenButton()}
       </div>`;
   }
 

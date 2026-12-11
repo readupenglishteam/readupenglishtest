@@ -152,13 +152,13 @@
       }
       const head = inner => qHead(q._num, inner);
       if (q.type === 'essay') {
-        return `<div class="${box}">${head(q.content || '')}
-          <textarea name="q_idx_${idx}" rows="4" placeholder="Write your essay answer here..." class="w-full p-2.5 text-xs sm:text-sm rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 focus:outline-none focus:ring-2 focus:ring-[#cf1717]"></textarea></div>`;
+        return `<div class="${box} ru-written-group">${head(q.content || '')}
+          <textarea name="q_idx_${idx}" rows="4" placeholder="Write your essay answer here..." class="w-full p-2.5 text-xs sm:text-sm rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 focus:outline-none focus:ring-2 focus:ring-[#cf1717]"></textarea>${RUClearChoice.writtenButton()}</div>`;
       }
       if (q.type === 'fill') {
         const html = String(q.content || '').replace(/\{\{\s*(\d+)\s*\}\}/g, (m, n) =>
           `<input type="text" name="q_idx_${idx}_blank_${n}" data-qidx="${idx}" data-blank="${n}" placeholder="(${n})" autocomplete="off" class="fill-auto inline-block mx-1 px-2 py-0.5 text-xs sm:text-sm rounded border border-gray-300 dark:border-zinc-600 border-b-2 border-b-[#cf1717] bg-white dark:bg-zinc-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#cf1717]">`);
-        return `<div class="${box}">${head(html)}</div>`;
+        return `<div class="${box} ru-written-group">${head(html)}${RUClearChoice.writtenButton()}</div>`;
       }
       const type = q.type === 'multi' ? 'checkbox' : 'radio';
       const hint = q.type === 'multi' ? '<p class="text-[11px] text-gray-400 italic">(Select all correct answers)</p>' : '';
@@ -634,9 +634,10 @@
 
         if (isEssay) {
           return `
-            <div class="p-3 sm:p-4 rounded-xl border border-gray-100 dark:border-zinc-800 bg-gray-50/50 dark:bg-zinc-800/40 space-y-2 sm:space-y-3">
+            <div class="p-3 sm:p-4 rounded-xl border border-gray-100 dark:border-zinc-800 bg-gray-50/50 dark:bg-zinc-800/40 space-y-2 sm:space-y-3 ru-written-group">
               ${qHead(qNum, q.question)}
               <textarea name="q_idx_${idx}" rows="4" placeholder="Write your essay answer here..." class="w-full p-2.5 text-xs sm:text-sm rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 focus:outline-none focus:ring-2 focus:ring-[#cf1717]"></textarea>
+              ${RUClearChoice.writtenButton()}
             </div>`;
         }
 
@@ -661,7 +662,7 @@
 
         if (blankNumbers.length > 0) {
           return `
-            <div class="p-3 sm:p-4 rounded-xl border border-gray-100 dark:border-zinc-800 bg-gray-50/50 dark:bg-zinc-800/40 space-y-3">
+            <div class="p-3 sm:p-4 rounded-xl border border-gray-100 dark:border-zinc-800 bg-gray-50/50 dark:bg-zinc-800/40 space-y-3 ru-written-group">
               ${qHead(qNum, q.question)}
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 pt-1">
                 ${blankNumbers.map(num => `
@@ -676,13 +677,15 @@
                   </div>
                 `).join('')}
               </div>
+              ${RUClearChoice.writtenButton()}
             </div>`;
         }
 
         return `
-          <div class="p-3 sm:p-4 rounded-xl border border-gray-100 dark:border-zinc-800 bg-gray-50/50 dark:bg-zinc-800/40 space-y-2 sm:space-y-3">
+          <div class="p-3 sm:p-4 rounded-xl border border-gray-100 dark:border-zinc-800 bg-gray-50/50 dark:bg-zinc-800/40 space-y-2 sm:space-y-3 ru-written-group">
             ${qHead(qNum, q.question)}
             <input type="text" name="q_idx_${idx}" placeholder="Type your answer..." class="w-full p-2 sm:p-2.5 text-xs sm:text-sm rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 focus:outline-none focus:ring-2 focus:ring-[#cf1717]">
+            ${RUClearChoice.writtenButton()}
           </div>`;
       }).join('');
     }

@@ -196,12 +196,13 @@
           return `<textarea id="ans-${q.id}-${g}" rows="1" placeholder="…" oninput="growFill(this)" class="fillbox mx-1 px-2 py-1 rounded-lg border-2 border-[#cf1717]/40 dark:bg-zinc-800 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#cf1717]"></textarea>`;
         });
       } else c = `${q.content || ''}<div class="mt-3"><textarea id="ans-${q.id}" rows="2" class="w-full p-2.5 rounded-xl border dark:bg-zinc-800 dark:border-zinc-700 text-sm" placeholder="Nhập câu trả lời..."></textarea></div>`;
-      return card(q, n, `<div class="qcontent text-sm leading-loose">${c}</div>`);
+      return card(q, n, `<div class="ru-written-group"><div class="qcontent text-sm leading-loose">${c}</div>${RUClearChoice.writtenButton()}</div>`);
     }
     if (q.type === 'mcq' || q.type === 'tf' || q.type === 'multi') {
       const t = q.type === 'multi' ? 'checkbox' : 'radio';
       body = (q.options || []).map(o => `<label class="flex items-center gap-2 p-2.5 border dark:border-zinc-700 rounded-xl cursor-pointer hover:border-[#cf1717] transition"><input type="${t}" name="ans-${q.id}" value="${esc(o.id)}"> <span class="text-sm">${esc(o.text)}</span></label>`).join('');
     } else if (q.type === 'essay') body = `<textarea id="ans-${q.id}" rows="5" placeholder="Viết câu trả lời của bạn..." class="w-full p-2.5 rounded-xl border dark:bg-zinc-800 dark:border-zinc-700 text-sm"></textarea>`;
+    if(q.type === 'essay') return card(q,n,`<div class="ru-written-group space-y-2"><div class="qcontent text-sm">${q.content || ''}</div>${body}${RUClearChoice.writtenButton()}</div>`);
     return card(q, n, `<div class="qcontent text-sm">${q.content || ''}</div><div class="space-y-2${['mcq','tf','multi'].includes(q.type) ? ' ru-choice-group' : ''}">${body}${['mcq','tf','multi'].includes(q.type) ? RUClearChoice.button() : ''}</div>`);
   }
   const card = (q, n, inner, extra) => `<div class="bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm" data-q="${q.id}"><div class="flex items-center justify-between"><p class="text-xs font-bold text-[#cf1717]">Câu ${n} · ${q.points} điểm</p>${extra || ''}</div>${inner}</div>`;

@@ -1,5 +1,5 @@
 /* A compact text action, shown only after a choice has been made. */
-.ru-choice-group > .ru-clear-choice {
+:is(.ru-choice-group, .ru-written-group) > .ru-clear-choice {
   display: none;
   appearance: none;
   background: transparent;
@@ -17,6 +17,9 @@
   text-decoration: none;
 }
 .ru-choice-group:has(> label > input:checked:not(:disabled)):not(:has(> label > input:disabled)) > .ru-clear-choice { display: inline-block; }
-.dark .ru-choice-group > .ru-clear-choice { color: #fca5a5; }
-.ru-choice-group > .ru-clear-choice:hover { text-decoration: underline; }
-.ru-choice-group > .ru-clear-choice:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.dark :is(.ru-choice-group, .ru-written-group) > .ru-clear-choice { color: #fca5a5; }
+:is(.ru-choice-group, .ru-written-group) > .ru-clear-choice:hover { text-decoration: underline; }
+:is(.ru-choice-group, .ru-written-group) > .ru-clear-choice:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+.ru-written-group > .ru-clear-written:not([hidden]) { display: inline-block; }
+.ru-written-group > .ru-clear-written[hidden] { display: none !important; }
