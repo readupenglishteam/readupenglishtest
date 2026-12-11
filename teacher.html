@@ -20,10 +20,66 @@
 
 
   
-  <link rel="stylesheet" href="assets/compiled/teacher.css?v=20261124">
+  <link rel="stylesheet" href="assets/compiled/teacher.css?v=20261211-html-v3">
   <link rel="stylesheet" href="assets/css/ru-refined.css">
 <link rel="stylesheet" href="assets/css/ru-language.css">
 <link rel="stylesheet" href="assets/css/ru-finder.css">
+  <link rel="stylesheet" href="assets/css/ru-pastel-background.css">
+<link rel="stylesheet" href="assets/css/ru-html-interactive.css?v=4.1">
+<script src="assets/js/ru-html-interactive.js?v=4.1"></script>
+<style>
+
+/* Grade Submission only — review layout, no grading logic. */
+#gradeModal{--gm-ink:#202b3a;--gm-muted:#526173;--gm-border:#e0dce0;--gm-surface:#fff;--gm-soft:#f7f7fa;--gm-green:#176449;--gm-green-bg:#e8f7ef;--gm-red:#b42332;--gm-red-bg:#fff0f0;--gm-amber:#895b13;--gm-amber-bg:#fff6df;--gm-blue:#225c99;--gm-blue-bg:#eef5ff;color:var(--gm-ink)}
+.dark #gradeModal{--gm-ink:#f1e8ec;--gm-muted:#bdb1bd;--gm-border:#57424c;--gm-surface:#30252c;--gm-soft:#392c36;--gm-green:#99e5bc;--gm-green-bg:#183d32;--gm-red:#ffb1ba;--gm-red-bg:#512b34;--gm-amber:#ffda8b;--gm-amber-bg:#47351f;--gm-blue:#b3d6ff;--gm-blue-bg:#23394e}
+#gradeModal .gm-scroll{scrollbar-gutter:stable;overscroll-behavior:contain}
+#gradeModal .gm-card,#gradeModal .gm-instruction{background:var(--gm-surface);border:1px solid var(--gm-border);border-radius:15px;padding:16px;min-width:0}
+#gradeModal .gm-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:13px;padding-bottom:11px;border-bottom:1px solid var(--gm-border)}
+#gradeModal .gm-qtitle{font-size:.9rem;font-weight:800;color:var(--gm-ink)}
+#gradeModal .gm-qtitle span,#gradeModal .gm-summary{font-size:.75rem;font-weight:600;color:var(--gm-muted)}
+#gradeModal .gm-summary{margin-top:5px}
+#gradeModal .gm-content{min-height:0;overflow-wrap:anywhere;max-width:100%;color:var(--gm-ink)}
+#gradeModal .gm-body{margin-top:14px;min-width:0}
+#gradeModal .gm-tag{display:inline-flex;gap:5px;align-items:center;border-radius:7px;padding:4px 8px;font-size:.72rem;font-weight:750;line-height:1.4;white-space:normal}
+#gradeModal .gm-ok,#gradeModal .gm-graded{color:var(--gm-green);background:var(--gm-green-bg)}
+#gradeModal .gm-wrong{color:var(--gm-red);background:var(--gm-red-bg)}
+#gradeModal .gm-partial,#gradeModal .gm-pending{color:var(--gm-amber);background:var(--gm-amber-bg)}
+#gradeModal .gm-empty,#gradeModal .gm-unknown{color:var(--gm-muted);background:var(--gm-soft)}
+#gradeModal .gm-legend{background:var(--gm-surface);border:1px solid var(--gm-border);border-radius:12px;padding:12px 15px;display:grid;gap:7px;font-size:.84rem;font-weight:700}
+#gradeModal .gm-legend>div{display:flex;gap:6px;flex-wrap:wrap}
+#gradeModal .gm-legend small,#gradeModal .gm-muted{font-weight:500;color:var(--gm-muted);font-size:.78rem}
+#gradeModal .gm-pairs,#gradeModal .gm-options{display:grid;gap:9px}
+#gradeModal .gm-answer-pair{border:1px solid var(--gm-border);border-radius:11px;overflow:hidden}
+#gradeModal .gm-pair-head{padding:9px 12px;display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--gm-soft);font-size:.8rem}
+#gradeModal .gm-pair-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#gradeModal .gm-student-cell,#gradeModal .gm-key-cell{padding:12px;min-width:0}
+#gradeModal .gm-student-cell{background:var(--gm-blue-bg)}
+#gradeModal .gm-key-cell{background:var(--gm-green-bg);border-left:1px solid var(--gm-border)}
+#gradeModal .gm-section-label{display:flex;align-items:center;gap:6px;color:var(--gm-muted);font-size:.72rem;font-weight:800;margin-bottom:6px;line-height:1.4}
+#gradeModal .gm-student-cell .gm-section-label{color:var(--gm-blue)}
+#gradeModal .gm-key-cell .gm-section-label{color:var(--gm-green)}
+#gradeModal .gm-value{font-size:.88rem;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap}
+#gradeModal .gm-answer-list{list-style:none;padding:0;margin:0;white-space:normal;display:grid;gap:5px}
+#gradeModal .gm-answer-list li+li{border-top:1px solid var(--gm-border);padding-top:5px}
+#gradeModal .gm-options-label{margin-top:14px}
+#gradeModal .gm-option{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--gm-border);border-radius:9px;padding:10px 11px;font-size:.85rem;line-height:1.5;background:var(--gm-surface)}
+#gradeModal .gm-option.gm-opt-ok{border-color:var(--gm-green);background:var(--gm-green-bg)}
+#gradeModal .gm-option.gm-opt-wrong{border-color:var(--gm-red);background:var(--gm-red-bg)}
+#gradeModal .gm-option.gm-opt-partial{border-color:var(--gm-amber);background:var(--gm-amber-bg)}
+#gradeModal .gm-option-letter{width:25px;height:25px;display:grid;place-items:center;flex-shrink:0;border:1px solid var(--gm-border);border-radius:6px;font-size:.75rem;font-weight:800;background:var(--gm-surface)}
+#gradeModal .gm-option-text{flex:1;min-width:0;overflow-wrap:anywhere}
+#gradeModal .gm-option-meta{display:flex;gap:8px;flex-wrap:wrap;font-size:.72rem;font-weight:700}
+#gradeModal .gm-option-meta:not(:empty){margin-top:5px}
+#gradeModal .gm-selected{color:var(--gm-blue)}#gradeModal .gm-key-mark{color:var(--gm-green)}
+#gradeModal .gm-option-verdict{color:var(--gm-muted);font-size:.72rem;font-weight:700;max-width:38%;text-align:right}
+#gradeModal .gm-opt-ok .gm-option-verdict{color:var(--gm-green)}#gradeModal .gm-opt-wrong .gm-option-verdict{color:var(--gm-red)}#gradeModal .gm-opt-partial .gm-option-verdict{color:var(--gm-amber)}
+#gradeModal .gm-inline{display:inline-block;border:1px solid currentColor;border-radius:6px;padding:2px 7px;max-width:100%;overflow-wrap:anywhere;font-size:.84rem;font-weight:600;vertical-align:baseline}
+#gradeModal .gm-essay{border:1px solid var(--gm-border);border-radius:10px;padding:12px;background:var(--gm-blue-bg)}
+#gradeModal .gm-essay-answer{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9rem;line-height:1.7}
+#gradeModal .gm-explain{margin-top:12px;border-top:1px solid var(--gm-border);padding-top:10px;font-size:.8rem;color:var(--gm-muted)}
+#gradeModal .gm-explain summary{cursor:pointer;font-weight:700;margin-bottom:6px}
+@media(max-width:600px){#gradeModal .gm-card,#gradeModal .gm-instruction{padding:11px}#gradeModal .gm-pair-grid{grid-template-columns:minmax(0,1fr)}#gradeModal .gm-key-cell{border-left:0;border-top:1px solid var(--gm-border)}#gradeModal .gm-option{flex-wrap:wrap;gap:7px}#gradeModal .gm-option-text{flex-basis:calc(100% - 34px)}#gradeModal .gm-option-verdict{max-width:none;margin-left:32px;text-align:left}#gradeModal .gm-inline{font-size:.78rem}}
+</style>
 </head>
 <body class="bg-gray-50 dark:bg-zinc-950 dark:text-gray-100 min-h-screen transition-colors duration-300 flex flex-col justify-between">
 <!-- Màn hình chờ: kiểm tra phiên trước khi hiển thị giao diện -->
@@ -588,6 +644,7 @@
         <button type="button" onclick="addBlock('multi')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-check2-all"></i> Trắc nghiệm nhiều đáp án</button>
         <button type="button" onclick="addBlock('tf')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-check-lg"></i><i class="bi bi-x-lg"></i> Đúng / Sai</button>
         <button type="button" onclick="addBlock('fill')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-pencil-square"></i> Điền khuyết</button>
+<button type="button" onclick="addBlock('html_interactive')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-menu-down"></i> Dropdown</button>
         <button type="button" onclick="addBlock('essay')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-file-earmark-text"></i> Tự luận</button>
         <button type="button" onclick="addBlock('text')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-pin-angle-fill"></i> Đoạn văn bản / hướng dẫn (không chấm điểm)</button>
         <button type="button" onclick="addPart()" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border-2 border-indigo-400 rounded-lg font-bold text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 transition" title="Chia bài thành các Part (Reading / Listening / Khác). Các khối nằm sau Part thuộc Part đó."><i class="bi bi-layers-fill"></i> Thêm Part (Reading / Listening)</button>
@@ -658,7 +715,7 @@
 
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script src="assets/compiled/teacher.part2.js?v=20261125"></script>
+<script src="assets/compiled/teacher.part2.js?v=20261211-v4.2-grade"></script>
 <script src="assets/js/ru-tip.js"></script>
 <script src="assets/js/ru-qr-view.js?v=20261124"></script>
 <script src="assets/js/ru-qr-attendance.js?v=20261124"></script>

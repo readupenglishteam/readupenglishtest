@@ -27,10 +27,13 @@
 
 
   
-  <link rel="stylesheet" href="assets/compiled/admin.css">
+  <link rel="stylesheet" href="assets/compiled/admin.css?v=20261211-html-v3">
   <link rel="stylesheet" href="assets/css/ru-refined.css">
 <link rel="stylesheet" href="assets/css/ru-language.css">
 <link rel="stylesheet" href="assets/css/ru-finder.css">
+  <link rel="stylesheet" href="assets/css/ru-pastel-background.css">
+<link rel="stylesheet" href="assets/css/ru-html-interactive.css?v=4.1">
+<script src="assets/js/ru-html-interactive.js?v=4.1"></script>
 </head>
 <body class="bg-gray-50 dark:bg-zinc-950 dark:text-gray-100 min-h-screen transition-colors duration-300">
 <!-- Màn hình chờ: kiểm tra phiên trước khi hiển thị giao diện -->
@@ -100,6 +103,7 @@
 </header>
 
   <main class="max-w-7xl mx-auto px-4 py-6 space-y-8">
+    <a href="database.html" class="flex items-center justify-between gap-4 p-4 rounded-2xl border border-red-200 dark:border-red-900 bg-white dark:bg-zinc-900 shadow-sm hover:border-red-500 transition"><span><span class="block font-extrabold text-[#cf1717]"><i class="bi bi-database-gear"></i> Database Manager</span><span class="block text-xs text-gray-500 dark:text-gray-300 mt-1">Quản lý bảng, dữ liệu và xuất file · Chỉ dành cho quản trị viên được cấp quyền</span></span><i class="bi bi-arrow-right text-[#cf1717]"></i></a>
     
     <!-- QUẢN LÝ BÀI THI READING -->
     <section class="space-y-4">
@@ -469,6 +473,7 @@
           <div id="passageToolbar" class="flex flex-wrap items-center gap-1 p-2 bg-gray-100 dark:bg-zinc-800 rounded-t-lg border border-b-0 dark:border-zinc-700"></div>
           <div id="passageEditor" contenteditable="true" class="post-content min-h-[260px] max-h-[420px] overflow-y-auto p-4 border rounded-b-lg bg-white dark:bg-zinc-800 dark:border-zinc-700 focus:outline-none focus:ring-2 focus:ring-[#cf1717]"></div>
           <textarea id="examPassage" rows="12" placeholder="Đoạn văn Reading (HTML)..." class="hidden w-full p-3 rounded-b-lg border dark:bg-zinc-800 dark:border-zinc-700 font-mono text-xs"></textarea>
+          <div id="passageHtmlPreview" hidden class="rue-preview-pane" style="margin-top:8px"><div class="rue-pane-label"><i class="bi bi-eye"></i> Giao diện xem trước <span>(tự cập nhật)</span></div><div id="passageHtmlPreviewContent" class="rue-preview-content qcontent"></div></div>
           <p id="passageEditorStatus" class="mt-1 text-xs font-semibold text-gray-500"><i class="bi bi-lightbulb-fill"></i> Dán thẳng từ Word (Ctrl+V) hoặc bấm "Nhập file .docx" — hệ thống tự chuyển thành HTML.</p>
         </div>
         </div>
@@ -517,6 +522,7 @@
                 <button type="button" onclick="qbAdd('multi')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-check2-square"></i><i class="bi bi-check2-square"></i> Trắc nghiệm nhiều đáp án</button>
                 <button type="button" onclick="qbAdd('tf')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-check-circle-fill"></i><i class="bi bi-x-circle-fill"></i> Đúng / Sai</button>
                 <button type="button" onclick="qbAdd('fill')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-pencil-fill"></i> Điền khuyết</button>
+<button type="button" onclick="qbAdd('html_interactive')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-menu-down"></i> Dropdown</button>
                 <button type="button" onclick="qbAdd('essay')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-file-earmark-text-fill"></i> Tự luận</button>
                 <button type="button" onclick="qbAdd('text')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-pin-angle-fill"></i> Đoạn văn bản / hướng dẫn (không chấm điểm)</button>
                 <label class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition cursor-pointer">
@@ -649,7 +655,7 @@
 
 
 
-<script src="assets/compiled/admin.part3.js"></script>
+<script src="assets/compiled/admin.part3.js?v=20261211-v4-simple"></script>
 <script src="assets/js/pages/admin.sections.js"></script>
   <script src="assets/js/ru-navigation.js"></script>
 <script src="assets/js/ru-language.js"></script>

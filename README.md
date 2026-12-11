@@ -167,3 +167,12 @@ Hệ thống tự thu nhỏ ảnh lớn, tối đa khoảng **1 MB cho mỗi chu
 - Đã điểm danh từ trước: màn hình xanh dương “Bạn đã điểm danh rồi ✓ — hệ thống đã ghi nhận, không cần quét lại”.
 
 **Mã hết hiệu lực:** mã đúng trong cửa sổ hiện tại và cửa sổ liền trước (≈10–20 giây với chu kỳ 10 giây). Quét mã cũ hơn → server trả `code_expired`, trang học sinh báo “Mã QR này đã hết hiệu lực… hãy quét lại mã đang hiển thị”, không tính vào giới hạn sai mã (10 lần/10 phút). Cần chạy lại `2_qr_attendance.sql` (chỉ cập nhật hàm, an toàn).
+
+### V4.1 — Dropdown đơn giản
+- Admin/Teacher: chọn **Dropdown** (cả trong Reading), nhập câu bằng trình soạn thảo trực quan hoặc HTML như Fill in the Blanks. Đặt con trỏ rồi bấm + Chèn ô chọn; HTML có span rỗng border-bottom tự nhận diện, hoặc nhập {{1}}, {{2}}.
+- Nhập danh sách lựa chọn chung một lần (mỗi dòng một lựa chọn), chọn đáp án đúng cho từng ô. Nếu cần lựa chọn khác nhau, bật Lựa chọn riêng từng ô. Bài V4 cũ vẫn giữ các lựa chọn riêng đã lưu. Không dùng dấu chấm phẩy trong lựa chọn (phân tách đáp án fill).
+- Cấu trúc lưu type fill, html_interactive, dropdown_options, blanks và metadata trong content như V4. Không cần SQL mới; vẫn cần kiểm tra RPC thật sau khi triển khai.
+- Chỉ assets/compiled/ là bundle đang chạy; bản source cũ không được tải.
+
+## V5 – Database Manager
+Trang admin riêng `database.html`. Cần cài `sql/ru_database_manager.sql` và cấp UUID admin đã xác minh; xem `DATABASE-MANAGER.md`. Không có service-role key trong frontend.

@@ -38,8 +38,18 @@
     .rise{animation:rise .5s ease-out .45s both}@keyframes rise{from{transform:translate3d(0,10px,0);opacity:0}to{transform:none;opacity:1}}
     #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
   </style>
+  <script>
+    // Use the same saved appearance preference as the rest of ReadUp.
+    (function () {
+      var theme;
+      try { theme = localStorage.theme; } catch (e) {}
+      var dark = theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.classList.toggle('dark', dark);
+    })();
+  </script>
+  <link rel="stylesheet" href="assets/css/ru-pastel-background.css">
 </head>
-<body class="min-h-screen text-gray-900">
+<body class="min-h-screen text-gray-900 ru-pastel-checkin">
   <header class="px-4 h-14 flex items-center justify-between bg-white/80 backdrop-blur border-b border-gray-200">
     <a href="assignment.html" class="font-bold text-sm text-gray-700"><i class="bi bi-arrow-left"></i> <span data-t="back">Back</span></a>
     <div class="font-black text-[#cf1717]">ReadUp <span class="text-[10px] bg-[#cf1717] text-white px-2 py-0.5 rounded-full align-middle">English</span></div>
