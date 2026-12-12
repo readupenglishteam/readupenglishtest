@@ -1,0 +1,248 @@
+/* Campus — shared learning environment. Keep the red ReadUp mark and assessment states. */
+:root{
+ --desk:#edf2f7;--sheet:#fff;--pen:#172a45;--line-cu:#d9e1ec;--soft-ink:#516581;--blue:#254dc0;
+ --board:#153868;--sun:#ffda75;--rule:rgba(255,255,255,.055);--lift:0 6px 18px rgba(20,43,78,.045);
+ --grid:linear-gradient(var(--rule) 1px,transparent 1px),linear-gradient(90deg,var(--rule) 1px,transparent 1px);
+}
+html.dark{--desk:#101824;--sheet:#1b2637;--pen:#f2f6ff;--line-cu:#34445b;--soft-ink:#bdcbe1;--board:#142e54;--blue:#a7c0ff}
+html:root body[data-campus]{background:var(--desk)!important;--type:var(--pen);--paper:var(--sheet);--ru-pastel-page:var(--desk);--ru-pastel-footer:#122746;--ru-font:ReadUp,Arial,sans-serif;--ru-card:var(--sheet);--tool:var(--desk)}
+html:root body[data-campus]>.fixed.inset-0.-z-10{background:var(--desk)!important}
+body[data-campus] :where(main,header,footer) :is(h1,h2,h3,h4),body[data-campus] :is(.cu-frame,.cu-jumps,.cu-login-art,.cu-quiz,.cu-reader-tools) *:not(i){font-family:ReadUp,Arial,sans-serif}
+html:root body[data-campus]>header:first-of-type{background:var(--sheet)!important;border-color:var(--line-cu)!important;box-shadow:0 2px 9px #14284905}
+body[data-campus] :is(a,button,input,select,textarea):focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+body[data-campus] :is(.study-banner,.ri-hero,.cu-login-art,.ri-cta){background-color:var(--board)!important;background-image:var(--grid)!important;background-size:34px 34px!important;color:white}
+body.studio .ri-hero :is(.ri-lead,.kicker,.doodle){color:#e0edff}
+body.studio .ri-hero h1 span:last-child{color:var(--sun)}
+body.studio .ri-hero h1{font-size:clamp(44px,5.12vw,71px);letter-spacing:-.046em}
+body.studio .ri-hero .ri-btn--ghost{color:white}
+body.studio .ri-hero .ri-btn--primary,html body.ru-dash .study-banner :is(#btnLearnNow,.cu-resume){background:var(--sun)!important;color:#152b4a!important;font-weight:700;box-shadow:0 3px 0 #be8b31!important;border-radius:12px!important}
+body.studio .ri-hero .ri-btn--primary:hover,html body.ru-dash .study-banner :is(#btnLearnNow,.cu-resume):hover{background:#ffe49b!important}
+.studio .portrait:before{background:#8ccfd3;border-radius:48% 48% 0 0;transform:rotate(8deg)}
+.studio .portrait .doodle{z-index:1;pointer-events:none}
+.studio .portrait a{z-index:2}
+.cu-note{position:absolute;top:4%;left:10%;font:italic 700 8cqw Georgia;color:#ffe09a;transform:rotate(-13deg)}
+body.studio .shortcuts a{background:var(--sheet);box-shadow:var(--lift);border-color:var(--line-cu)}
+body.studio .shortcuts a:hover{border-color:var(--blue)}
+body.studio .ri-step{background:var(--sheet);border-bottom:4px solid #a9c5ff}
+body.studio .ri-step:nth-child(2){border-color:#ffcd73}
+body.studio .ri-step:nth-child(3){border-color:#7ad5be}
+.studio .ri-card,.studio .ri-feat,.studio .ri-shot{background:var(--sheet);border-color:var(--line-cu)}
+body.studio #tra-tu .ri-split{align-items:center;gap:5%}
+body.studio #tra-tu .ri-demo{padding:26px;position:relative;border-top:5px solid #335bb2}
+.cu-quiz{margin-top:18px;border-top:1px dashed var(--line-cu);padding-top:17px;font-size:14px}
+.cu-quiz b{color:var(--blue)}
+.cu-quiz p{margin:5px 0 10px}
+.cu-quiz>div,.cu-reader-tools,.cu-filters,.cu-updates{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.cu-quiz button,.cu-reader-tools button,.cu-filters button,.cu-filters label,.cu-update{background:var(--sheet);color:var(--pen);border:1px solid var(--line-cu);padding:10px 14px;border-radius:12px;font-weight:600;font-size:13px}
+.cu-quiz button:hover,.cu-reader-tools button:hover,.cu-filters button:hover,.cu-update:hover{border-color:var(--blue)}
+.cu-quiz button[aria-pressed=true],.cu-filters button[aria-pressed=true]{background:#254dc0;color:white;border-color:#254dc0}
+.cu-quiz output:not(:empty){display:block;margin-top:12px;color:var(--ruby);font-weight:600}
+.cu-quiz[data-correct=true] output:not(:empty){color:#0c805b}
+.dark .cu-quiz[data-correct=true] output:not(:empty){color:#79e6c4}
+html:root body.ru-login[data-campus] main{background:var(--desk)!important;gap:40px;align-items:center;padding:70px 22px}
+.cu-login-art{width:min(42vw,480px);height:560px;position:relative;overflow:hidden;border-radius:30px;padding:36px;isolation:isolate}
+.cu-login-art b,.cu-eyebrow{font-size:12px;letter-spacing:.11em;font-weight:700;color:var(--sun)}
+.cu-login-art h1{font-size:34px;line-height:1.22;letter-spacing:-.04em;margin:12px 0;font-weight:800}
+.cu-login-art p{font-size:15px;line-height:1.6;color:#dfebfc}
+.cu-login-art img{position:absolute;height:61%;bottom:0;right:8%}
+.cu-login-art:before,.study-banner:before{content:'';position:absolute;background:#85ced1;border-radius:50%;z-index:-1;width:84%;aspect-ratio:1;right:-2%;bottom:-23%;top:auto}
+html:root body.ru-login[data-campus] main .ru-card{background:var(--sheet)!important;border:1px solid var(--line-cu)!important}
+.cu-frame{display:grid;grid-template-columns:214px minmax(0,1fr);max-width:1430px;margin:0 auto;gap:28px;padding:26px 32px 46px;align-items:start;width:100%;color:var(--pen)}
+.cu-frame>main{min-width:0;width:100%;max-width:100%;padding:0!important;margin:0}
+.cu-rail{position:sticky;top:84px;max-height:calc(100dvh - 99px);overflow:auto;background:var(--sheet);border:1px solid var(--line-cu);border-radius:22px;box-shadow:var(--lift);padding:10px;scrollbar-width:thin}
+.cu-rail strong{display:block;text-transform:uppercase;font:700 10px ReadUp,sans-serif;letter-spacing:.12em;color:var(--soft-ink);padding:16px 13px 8px}
+.cu-rail a,.cu-jumps a,.cu-view-heading a,.cu-reader-tools a{color:var(--soft-ink);padding:11px 13px;font-size:13px;font-weight:600;text-decoration:none;border-radius:12px;white-space:nowrap;line-height:1.45}
+.cu-rail a,.cu-view-heading a,.cu-reader-tools a{display:flex;align-items:center;gap:11px}
+.cu-rail i,.cu-bell i{font-size:18px;line-height:1}
+.cu-rail a:hover,.cu-jumps a:hover,.cu-view-heading a:hover,.cu-reader-tools a:hover{color:var(--blue);background:var(--desk)}
+.cu-rail a[aria-current]{background:#193e73;color:white}
+.cu-rail a[aria-current] i{color:var(--sun)}
+html body[data-campus]>header .max-w-7xl>div:last-child>a.cu-bell{position:relative;display:grid;place-items:center;padding:0;width:40px;background:var(--desk);color:var(--pen)}
+.cu-bell b:not([hidden]){position:absolute;min-width:17px;line-height:17px;padding:0 4px;text-align:center;top:-4px;right:-4px;border-radius:99px;background:#cc203b;color:white;font:700 11px/17px ReadUp,Arial}
+html body[data-campus] .cu-away,body.ru-dash #assignmentSideTab,body.ru-dash .study-banner [hidden],.cu-jumps a[hidden],.cu-view-heading[hidden]{display:none!important}
+.cu-frame .ru-hdr{display:none}
+.ru-dash .cu-frame main>:is(.reveal,.cu-visible){visibility:visible!important;transform:none!important;opacity:1!important;animation:none!important}
+.ru-dash .cu-frame main>:not(.fixed){margin-top:24px!important}
+.ru-dash .cu-frame main>:is(.cu-view-heading,#today){margin-top:0!important}
+.cu-view-heading{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--soft-ink)}
+.cu-view-heading a,.cu-reader-tools a{padding:7px 0;color:var(--blue)}
+body.ru-dash .study-banner{padding:36px 4%;display:flex;align-items:center;min-height:254px;border-radius:24px}
+.study-banner>div{width:65%;z-index:1}
+.study-banner .cu-eyebrow{display:flex;align-items:center;gap:9px}
+.study-banner .cu-eyebrow i{font-size:18px}
+body.ru-dash .study-banner h1{margin:10px 0 8px;color:white;font-size:clamp(28px,3.1vw,43px);line-height:1.2}
+.study-banner p{margin:0 0 23px;font-size:15px;line-height:1.5;color:#deebfc;overflow-wrap:anywhere}
+body.ru-dash .study-banner img{right:4%;height:auto;width:min(32%,258px);max-height:99%;object-fit:contain;object-position:bottom;z-index:0}
+body.ru-dash .study-banner:before{width:min(37%,320px);top:auto;bottom:-42%;right:2%;background:#89ced1}
+.cu-star{position:absolute;font-size:43px;right:31%;color:var(--sun);top:10%;transform:rotate(12deg)}
+html body.ru-dash .study-banner :is(#btnLearnNow,.cu-resume){display:inline-flex;align-items:center;gap:14px;padding:12px 18px!important;font-size:14px}
+body.ru-dash .study-links{gap:14px}
+html body.ru-dash .study-links a{border-radius:17px;background:var(--sheet);padding:18px 14px;border:1px solid var(--line-cu);font-size:14px;justify-content:start;gap:10px;box-shadow:var(--lift)}
+html body.ru-dash .study-links a:hover{border-color:var(--blue)}
+.study-links i:first-child{display:grid;place-items:center;width:42px;height:42px;flex:none;font-size:20px;border-radius:13px;color:#ab3044;background:#ffe1e7}
+.study-links a:nth-child(2) i:first-child{color:#335aba;background:#dfebff}
+.study-links a:nth-child(3) i:first-child{color:#087461;background:#d3f5ea}
+.study-links a:nth-child(4) i:first-child{color:#9e551a;background:#ffebc7}
+.study-links i:last-child{margin-left:auto;font-size:13px;color:var(--soft-ink)}
+.ru-dash #wordDesk{margin-inline:0;max-width:none;padding:0}
+.ru-dash #wordDesk>div:first-child{background:var(--sheet);border:1px solid var(--line-cu);border-radius:17px;box-shadow:var(--lift)}
+body.ru-dash .cu-frame #postSliderWrap,body.ru-dash .cu-frame #section-lml,body.ru-dash .cu-frame #section-tin-tuc,body.ru-dash .cu-frame #section-bai-thi,.cu-jumps,
+body[data-campus=admin] main>section,body[data-campus=teacher] main>section,body[data-campus=assignment] #assignGridWrap{
+ background:var(--sheet);border:1px solid var(--line-cu);border-radius:21px;box-shadow:var(--lift);padding:22px
+}
+body.ru-dash .cu-frame main>section>div[class*="border-l-4"]{border-bottom:0!important;padding-bottom:0!important}
+body.ru-dash .cu-frame main h2{font-size:19px;letter-spacing:-.025em}
+body.ru-dash .cu-frame main h2 i{margin-right:6px}
+body.ru-dash .cu-frame main #section-nhom{background-color:var(--board)!important}
+#examsContainer,#lmlRecent,#newsContainer,#assignGrid{gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,264px),1fr))}
+#newsContainer>div,#examsContainer>div,#lmlRecent>a{border-radius:16px}
+#examsContainer h3{font-size:16px;line-height:1.43}
+.cu-filters label{display:flex;align-items:center;gap:10px;flex:1;min-width:min(100%,230px);background:var(--desk);font-weight:400;min-height:43px}
+.cu-filters input{background:transparent;min-width:0;flex:1;border:none;padding:0;outline:none!important;color:var(--pen);font:inherit}
+.cu-filters label:focus-within{outline:2px solid var(--blue)}
+.cu-filters output{font-size:12px;color:var(--soft-ink)}
+.cu-filters output:empty,.cu-updates:empty{display:none}
+.campus-empty{grid-column:1/-1;color:var(--soft-ink);padding:28px 0;font-size:14px}
+.cu-update{display:flex;gap:10px;align-items:center;color:var(--blue);overflow-wrap:anywhere}
+#newsContainer .cu-unread{box-shadow:inset 0 4px #dc8426}
+#newsContainer .cu-unread h3:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#c91d39;margin-right:7px}
+#newsContainer h3{-webkit-line-clamp:3}
+#newsModal>div{padding-top:54px}
+#newsModal img{object-fit:contain;background:var(--desk)}
+#newsModal #modalNewsContent{overflow-wrap:anywhere}
+#newsModal #modalNewsContent>div:last-child{font:400 16px/1.8 ReadUp,Arial,sans-serif}
+#newsModal button[onclick="closeNewsModal()"]{color:var(--pen);background:var(--desk)}
+body:has(#newsModal:not(.hidden)){overflow:hidden}
+.cu-jumps{padding:8px;display:flex;gap:4px;overflow:auto;scrollbar-width:thin;max-width:100%}
+.cu-jumps a{display:block;background:var(--desk);color:var(--pen)}
+.cu-jumps a:hover{background:var(--board);color:white}
+body[data-campus] :is(section[id],#classPickGrid){scroll-margin-top:98px}
+.cu-reader-tools{margin:15px 0}
+.cu-reader-tools a{margin-right:auto}
+#dContent{line-height:1.85;overflow-wrap:anywhere}
+body[data-campus=post] #detailView article,body[data-campus=post] #listView{border:1px solid var(--line-cu);border-radius:20px;background:var(--sheet);padding:22px}
+body[data-campus=post] #listView>div:first-child{margin-bottom:20px;border:0;padding:0}
+.cu-frame #section-on-tap #dailyCard{background:var(--board);color:#fff}
+body[data-campus] #passageContent{line-height:1.85}
+body[data-campus] :is(#readingSection,#questionsSection,#atNav,#exNav,#questionArea>.atq,#exQs>div.border){border-color:var(--line-cu);box-shadow:var(--lift)}
+body[data-campus] :is(#readingSection,#questionsSection){border-top:4px solid #4b84c5}
+body[data-campus] #questionsSection{border-top-color:#eeae48}
+body[data-campus] :is(#exTimer,#atTimer,#timerDisplay){font-variant-numeric:tabular-nums}
+body[data-campus] #exam{background:var(--desk)}
+body[data-campus] #attemptView,body[data-campus] #resultView{color:var(--pen)}
+body[data-campus] :is(#classPickView,#listView,#resultView,#attemptView) h2,body[data-campus] main>section h2{letter-spacing:-.02em}
+body[data-campus=teacher] #notifBanner{display:none}
+body[data-campus] :is(#adminPostList,#adminNewsList,#adminExamList,#assignmentList,#classGrid,#matGrid){gap:15px}
+body[data-campus=assignment]:has(#attemptView:not(.hidden)) .cu-frame,body[data-campus=lml]:has(#attemptView:not(.hidden)) .cu-frame{display:block;max-width:1180px}
+body:is([data-campus=assignment],[data-campus=lml]):has(#attemptView:not(.hidden)) .cu-rail{display:none}
+@media(min-width:1001px) and (max-width:1200px){
+ .cu-frame{grid-template-columns:188px minmax(0,1fr);padding-inline:18px;gap:18px}
+ .study-links i:last-child{display:none}
+ html body.ru-dash .study-links a{font-size:12px;padding-inline:9px}
+}
+@media(max-width:1000px){
+ .cu-frame{display:block;padding:0 18px 32px}
+ .cu-rail{display:flex;position:relative;top:auto;gap:5px;margin:16px 0;padding:6px;border-radius:16px;align-items:center;scrollbar-width:thin}
+ .cu-rail a{padding:10px;gap:7px}
+ .cu-rail strong{display:none}
+ .study-links i:last-child{display:none}
+ body.ru-dash .study-banner:before{bottom:-18%}
+ body.studio .ri-hero h1,html:lang(en) body.studio .ri-hero h1{font-size:4.95vw}
+ .cu-login-art{display:none}
+}
+@media(max-width:760px){
+ body.studio .ri-hero h1,html:lang(en) body.studio .ri-hero h1{font-size:min(10.2vw,58px)}
+ body.studio #tra-tu .ri-split{gap:20px}
+ body.studio #tra-tu .ri-demo{padding:16px}
+ .cu-frame{padding-inline:12px}
+ .cu-rail a{font-size:12px}
+ body.ru-dash .study-banner{min-height:200px;padding:22px 17px}
+ body.ru-dash .study-banner h1{font-size:25px}
+ body.ru-dash .study-banner p{font-size:13px;margin-bottom:16px}
+ body.ru-dash .study-banner img{width:41%;right:-4%}
+ body.ru-dash .study-banner:before{width:48%;right:-9%;bottom:-10%}
+ body.ru-dash .study-banner .cu-star{right:16%;font-size:30px}
+ body.ru-dash .study-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ html body.ru-dash .study-links a{font-size:12px;padding:12px 8px;gap:7px}
+ .study-links i:first-child{width:32px;height:32px;font-size:17px}
+ .cu-frame main #wordDesk input{min-width:0;font-size:14px}
+ html body.ru-dash .study-banner :is(#btnLearnNow,.cu-resume){font-size:13px;padding:11px 13px!important;gap:7px}
+ html body.ru-dash .study-banner #btnLearnNow span{font-size:13px}
+ .ru-dash .cu-frame main>:not(.fixed){margin-top:15px!important}
+ body.ru-dash .cu-frame main :is(#postSliderWrap,#section-bai-thi,#section-tin-tuc,#section-lml),body[data-campus=admin] main>section,body[data-campus=teacher] main>section,body[data-campus=post] #listView,body[data-campus=assignment] #assignGridWrap{padding:13px}
+ .cu-filters label{flex-basis:100%}
+ .cu-filters button{font-size:12px;padding:9px}
+ html body[data-campus]>header .max-w-7xl>div:last-child>a.cu-bell{width:34px}
+ .cu-eyebrow{font-size:10px}
+ .cu-login-art{display:none}
+}
+@media(max-width:440px){
+ body[data-campus] header:has(.cu-bell) .max-w-7xl>div:last-child{gap:4px}
+ body[data-campus] header:has(.cu-bell) .max-w-7xl>div:first-child>a:nth-child(2){display:none}
+ .cu-quiz button{font-size:12px;padding:9px}
+}
+@media print{.cu-rail,.cu-jumps,.cu-bell,.cu-reader-tools{display:none!important}.cu-frame{display:block;padding:0}}
+.cu-staff-heading,body[data-campus=gamevocab] main>section:first-child,
+body[data-campus=lml] #listView>div.grid>:is(aside,section)>div:first-child,
+body[data-campus=checkin] #infoCard{
+ background-color:var(--board)!important;color:#fff;background-image:var(--grid)!important;background-size:28px 28px!important
+}
+.cu-staff-heading{display:flex;align-items:center;gap:15px;padding:23px 26px;border-radius:20px}
+.cu-staff-heading i{font-size:28px;color:var(--sun)}
+.cu-staff-heading h1{font:800 clamp(21px,2vw,30px)/1.3 ReadUp,Arial,sans-serif;letter-spacing:-.04em}
+body[data-campus=checkin] #infoMeta{color:#dbeaff}
+body[data-campus=qr-display] #view>div,body[data-campus=editLML] main>section,body[data-campus=preview] main>article{border-color:var(--line-cu);border-radius:20px}
+body[data-campus=database]{--surface:var(--sheet);--soft:var(--desk);--line:var(--line-cu);--ink:var(--pen);--accent:var(--blue)}
+body[data-campus=gamevocab] #ru-lang-switch{flex-shrink:0}
+.cu-room-hint:not([hidden]){display:flex;align-items:center;gap:12px;background:#d6f6e7;color:#125044;padding:14px 20px;border-radius:14px;font-weight:700}
+.cu-classes{display:grid;gap:16px}
+.cu-collection{margin-bottom:16px}
+.cu-collection select{font-size:13px;color:var(--pen);background:var(--sheet);border:1px solid var(--line-cu);padding:11px;border-radius:12px;max-width:100%}
+#assignGrid:not(:empty)+.cu-no-match{display:none}
+#assignGrid:empty+.cu-no-match{font-size:14px;color:var(--soft-ink)}
+#examsContainer>div>.border-t{flex-wrap:wrap}
+#examsContainer>div>.border-t>button{margin-left:auto}
+.cu-rail a:focus-visible,.cu-jumps a:focus-visible{outline-offset:-3px}
+body[data-campus] [tabindex="-1"]:focus{outline:none}
+.cu-frame .cu-rail{overscroll-behavior:contain}
+body[data-campus=post] .cu-frame article #dContent :is(p,li){line-height:1.85}
+body[data-campus=post] .cu-frame article #dContent{font-family:Georgia,'Times New Roman',serif;font-size:18px}
+body[data-campus=post] .cu-frame article #dContent img{margin-inline:auto;border-radius:14px}
+body[data-campus=post] .cu-frame article #dTitle{line-height:1.25;letter-spacing:-.035em}
+body[data-campus=teacher] main>section,body[data-campus=admin] main>section{overflow-wrap:anywhere}
+body:is([data-campus=teacher],[data-campus=admin]) main>section>div.flex{flex-wrap:wrap;gap:8px}
+body:is([data-campus=teacher],[data-campus=admin]) main>section :is(input,select,textarea){max-width:100%}
+@media(max-width:1000px){
+ body[data-campus=exam]>header .max-w-7xl{height:auto;min-height:64px;flex-wrap:wrap;padding:6px 0;gap:4px}
+ body[data-campus=exam]>header .max-w-7xl>div:last-child{flex-wrap:wrap;gap:5px!important}
+ body[data-campus=exam]>header .max-w-7xl>div:first-child{max-width:100%}
+ body[data-campus=exam]>header .max-w-7xl>div:last-child>button>span{display:none}
+ body[data-campus=exam]>header .max-w-7xl>div:last-child button{padding-inline:7px}
+ body[data-campus=exam]>header .max-w-7xl>div:last-child>div:has(#timerDisplay){padding-inline:6px}
+ body[data-campus=exam]>header{padding-inline:9px}
+ .cu-staff-heading{padding:18px}
+}
+@media(max-width:640px){
+ body[data-campus=exam]>header .max-w-7xl>div:first-child{width:100%;justify-content:space-between}
+ body[data-campus=exam]>header #examHeaderTitle{max-width:calc(100% - 60px)}
+ body[data-campus=exam]>header .max-w-7xl>div:last-child{width:100%;justify-content:space-between}
+ body[data-campus=exam]>header #ru-lang-switch{position:absolute;right:10px;top:4px}
+ body[data-campus=exam]>header .max-w-7xl>div:first-child{padding-right:46px}
+ body[data-campus=exam]>header .max-w-7xl>div:last-child .bi-stopwatch{display:none}
+ .cu-staff-heading h1{font-size:20px}
+ body[data-campus=admin] main>section>div.flex>div,body[data-campus=teacher] main>section>div.flex>div{min-width:0;max-width:100%;flex-wrap:wrap}
+}
+@media(min-width:360px) and (max-width:440px){
+ body[data-campus=dashboard] header:has(.cu-bell) .max-w-7xl>div:first-child>a:nth-child(2){display:flex}
+}
+@media(max-width:420px){body[data-campus=gamevocab] header .max-w-5xl{padding-inline:8px}}
+body[data-campus=admin] #scoreChart{max-width:100%}
+#newsContainer>[data-news]{cursor:pointer}
+.dark #examCount,.dark .study-banner .cu-eyebrow{color:#ffdb91}
+.dark .cu-frame :is(#section-tin-tuc,#section-bai-thi,#section-lml) h2{color:var(--pen)}
+body[data-campus] .cu-frame .cu-rail a{font-family:ReadUp,Arial,sans-serif}
+html body[data-campus=dashboard] #wordDesk .cu-search{background:var(--sheet)}
+@media(max-width:420px){
+ body[data-campus=dashboard] .study-banner img{width:39%;right:-3%}
+ body.ru-dash #wordDesk input{font-size:13px}
+}

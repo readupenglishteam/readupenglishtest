@@ -1,0 +1,98 @@
+@font-face{font-family:Montserrat;src:url(../fonts/be-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Montserrat;src:url(../fonts/be-500.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:Montserrat;src:url(../fonts/be-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Montserrat;src:url(../fonts/be-700.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Montserrat;src:url(../fonts/be-800.woff2) format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:Montserrat;src:url(../fonts/be-900.woff2) format("woff2");font-weight:900;font-display:swap}
+/* Campus 4 • skill library */
+html body.ru-dash .study-links{grid-template-columns:repeat(3,minmax(0,1fr))}
+.study-links a:nth-child(5) i:first-child{background:#ece1ff;color:#7548a8}
+.study-links a:nth-child(6) i:first-child{background:#d5f2ff;color:#116489}
+.vip-link{display:flex;justify-content:center;gap:8px;color:var(--pen);padding:12px 0 0;font-size:14px;font-weight:700}
+body .ri-shots{display:flex;gap:20px;scroll-behavior:auto;scrollbar-width:none;scroll-snap-type:none;overflow-x:auto;margin:14px 0;padding:0 0 12px}
+body .ri-shots .ri-shot{flex:0 0 min(85%,460px);scroll-snap-align:none;min-width:0}
+.shots-control,#testTabs button,.skill-select select,.test-actions>*,.test-log a{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line-cu);border-radius:12px;padding:9px 14px;background:var(--sheet);color:var(--pen);font-size:14px;font-weight:700;cursor:pointer;min-height:42px}
+.shots-control{margin-top:18px}
+.skill-select{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--pen);font-size:14px;font-weight:700;margin:12px 0}
+#testTabs{display:flex;gap:6px;flex-wrap:wrap}
+#testTabs button[aria-pressed=true],.test-log a,.test-actions a{background:#193d69;color:white;border-color:transparent}
+.dark #testTabs button[aria-pressed=true],.dark .test-log a,.dark .test-actions a{background:#badeff;color:#132d50}
+#testTabs button:hover,.test-actions>*:hover,.test-log a:hover,.shots-control:hover{box-shadow:0 0 0 2px #5c94d1}
+#section-bai-thi h2{font-size:clamp(18px,2.1vw,24px);line-height:1.4}
+#examCount{flex:none}
+#examsContainer .test-card{display:flex;flex-direction:column;gap:12px;min-width:0;overflow-wrap:anywhere;color:var(--pen);border-radius:20px;border:1px solid;padding:clamp(15px,1.4vw,22px);box-shadow:0 4px 12px #10254408}
+html body :is(#examsContainer,#newsContainer,#lmlRecent,#assignGrid,#assignmentList,#adminExamList,#adminNewsList,#adminPostList,#classPickGrid,#classGrid,#matGrid,#matList,#actList,#classActList,#postList,#latestList,#postSlider)>:is(article,a,div.border),html body #postSlider .post-card-anim,html body #latestList .latest-anim,html body .cu-update{
+ --h:213;--base:hsl(var(--h) 90% 94%);--dot:hsl(var(--h) 83% 66%/.19);--mesh:hsl(var(--h) 54% 48%/.08);
+ background:radial-gradient(circle at 99% 9%,var(--dot) 0 59px,transparent 60px),radial-gradient(circle at 84% -5%,var(--dot) 0 37px,transparent 38px),linear-gradient(var(--mesh) 1px,transparent 1px) 0 0/26px 26px,linear-gradient(90deg,var(--mesh) 1px,transparent 1px) 0 0/26px 26px,var(--base)!important;
+ border-color:hsl(var(--h) 60% 58%/.33)!important;
+}
+html.dark body :is(#examsContainer,#newsContainer,#lmlRecent,#assignGrid,#assignmentList,#adminExamList,#adminNewsList,#adminPostList,#classPickGrid,#classGrid,#matGrid,#matList,#actList,#classActList,#postList,#latestList,#postSlider)>:is(article,a,div.border),html.dark body #postSlider .post-card-anim,html.dark body #latestList .latest-anim,html.dark body .cu-update{
+ --base:hsl(var(--h) 35% 19%);--dot:hsl(var(--h) 72% 70%/.14);--mesh:hsl(var(--h) 70% 84%/.065);
+}
+:is(#examsContainer,#lmlRecent,#assignGrid,#assignmentList,#adminExamList,#adminPostList,#classPickGrid,#classGrid,#matGrid,#matList,#actList,#classActList,#postList,#latestList,#postSlider,#postSlider>div,#latestList>div)>:nth-child(8n+2){--h:161!important}
+:is(#examsContainer,#lmlRecent,#assignGrid,#assignmentList,#adminExamList,#adminPostList,#classPickGrid,#classGrid,#matGrid,#matList,#actList,#classActList,#postList,#latestList,#postSlider,#postSlider>div,#latestList>div)>:nth-child(8n+3){--h:32!important}
+:is(#examsContainer,#lmlRecent,#assignGrid,#assignmentList,#adminExamList,#adminPostList,#classPickGrid,#classGrid,#matGrid,#matList,#actList,#classActList,#postList,#latestList,#postSlider,#postSlider>div,#latestList>div)>:nth-child(8n+4){--h:266!important}
+:is(#examsContainer,#lmlRecent,#assignGrid,#assignmentList,#adminExamList,#adminPostList,#classPickGrid,#classGrid,#matGrid,#matList,#actList,#classActList,#postList,#latestList,#postSlider,#postSlider>div,#latestList>div)>:nth-child(8n+5){--h:344!important}
+:is(#examsContainer,#lmlRecent,#assignGrid,#assignmentList,#adminExamList,#adminPostList,#classPickGrid,#classGrid,#matGrid,#matList,#actList,#classActList,#postList,#latestList,#postSlider,#postSlider>div,#latestList>div)>:nth-child(8n+6){--h:186!important}
+:is(#examsContainer,#lmlRecent,#assignGrid,#assignmentList,#adminExamList,#adminPostList,#classPickGrid,#classGrid,#matGrid,#matList,#actList,#classActList,#postList,#latestList,#postSlider,#postSlider>div,#latestList>div)>:nth-child(8n+7){--h:50!important}
+:is(#examsContainer,#lmlRecent,#assignGrid,#assignmentList,#adminExamList,#adminPostList,#classPickGrid,#classGrid,#matGrid,#matList,#actList,#classActList,#postList,#latestList,#postSlider,#postSlider>div,#latestList>div)>:nth-child(8n+8){--h:105!important}
+#examsContainer .test-card h3,.test-log h3{font-weight:800;font-size:18px;line-height:1.48}
+.test-meta,.test-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.test-meta,.test-card p,.best{font-size:14px;line-height:1.55}
+.test-meta strong{background:var(--sheet);padding:4px 10px;border-radius:10px}
+.test-meta button{font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.test-card p{flex:1}
+.test-card p:empty{margin:0}
+.test-actions{border-top:1px solid #7c91aa4d;padding-top:13px;margin-top:auto}
+.test-actions>*{padding:9px 11px;flex:1 0 auto}
+.test-actions a{background:#cc2036}
+.team-history{color:var(--pen);background:var(--sheet);padding:12px;border-radius:16px}
+.test-log,.welcome-img{display:none;margin:auto;padding:0;border:0;position:fixed;max-height:88dvh;overscroll-behavior:contain}
+.test-log[open],.welcome-img[open]{display:block}
+.welcome-img{background:transparent!important;box-shadow:none!important;overflow:visible;width:fit-content;max-width:90vw}
+.welcome-img img{max-width:min(90vw,660px);max-height:82dvh;object-fit:contain;cursor:pointer}
+.test-log::backdrop,.welcome-img::backdrop{background:#07162bbb;backdrop-filter:blur(4px)}
+.dismiss{position:absolute;top:10px;right:10px;border-radius:50%;background:white;color:#142948;box-shadow:0 2px 14px #1232;font-size:28px;width:42px;height:42px;line-height:1}
+.welcome-img .dismiss{top:-16px;right:-10px}
+.test-log{width:min(94vw,630px);background:var(--sheet);color:var(--pen);border-radius:22px;overflow:auto}
+.test-log>div{padding:clamp(16px,3vw,28px);font-size:15px}
+.test-log h2{padding-right:32px;font-size:21px;line-height:1.4;font-weight:800;overflow-wrap:anywhere}
+.test-log article{margin-top:18px;padding:14px;background:#839dc81c;border-radius:16px}
+.test-log dl{display:grid;grid-template-columns:42% 1fr;margin:10px 0;font-size:14px}
+.test-log :is(dt,dd){padding:7px 4px;border-bottom:1px solid #819ab635}
+.test-log dt{font-weight:700}
+@media(max-width:800px){
+ html body.ru-dash .study-links{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html body.ru-dash .study-links a{font-size:13px;line-height:1.45}
+ #examsContainer .test-card h3{font-size:19px}
+ .test-actions>*{min-height:46px;font-size:15px}
+ .test-meta,.test-card p{font-size:15px}
+ body[data-campus=exam]{height:100dvh}
+ body #questionsForm :is(.qhead,.qhead.font-bold,.qcontent,.qbody,label,p,li,td,th,textarea,input[type=text],input.fill-auto,select),body #questionsForm .qcontent :is(div,p,span,strong,b,font),body #passageContent,body #passageContent :is(p,span,li,div){
+  font-size:17px!important;line-height:1.72!important;overflow-wrap:anywhere;letter-spacing:normal!important
+ }
+ body #questionsForm .qcontent p+p,body #passageContent p+p{margin-top:.8em!important}
+ body #questionsForm .qhead .qnum{font-size:15px!important;line-height:1.6!important;margin-bottom:6px}
+ body #questionsForm input.fill-auto{box-sizing:border-box!important;min-height:42px;min-width:7rem;max-width:98%!important;vertical-align:middle;margin:5px 2px;border-radius:8px;padding:5px 10px}
+ body #questionsForm .exflag{min-height:33px;font-size:13px}
+ body #questionsForm>div{padding:14px!important}
+ body #questionsSection{scroll-padding-bottom:26px}
+ #exNavBar{padding-bottom:env(safe-area-inset-bottom)}
+}
+@media(max-width:640px){
+ body #exNavBar .ex-nav-inner{padding:6px 8px!important;grid-template-columns:auto minmax(0,1fr)}
+ #exNavBar .ex-nav-tail{margin-right:52px;grid-template-columns:38px repeat(3,minmax(0,1fr))}
+ #exNavBar .ex-nav-tail>button{font-size:12px;min-height:40px;line-height:1.2;white-space:normal}
+ #exNavBar .ex-nav-stat{font-size:12px}
+ #exNavStrip .qnb{height:38px;flex-basis:38px;font-size:14px}
+ body[data-campus=exam] #ru-dictionary-fab{width:42px!important;height:42px!important;right:7px!important;bottom:calc(6px + env(safe-area-inset-bottom))!important}
+}
+@media(max-width:370px){#exNavBar .ex-nav-tail .ex-act i{display:none}}
+
+body.ru-login #vipShortcut.vip-link{border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;text-decoration:underline;text-underline-offset:4px;font-weight:600;padding:12px 0 2px!important}
+body.ru-login #authMsg:empty{display:none}
+#testTabs button{font-size:15px}
+#examsContainer .test-card .best{font-size:14px}
+#examsContainer .test-card h3{letter-spacing:-.02em}
+@media(min-width:801px){.test-card .test-meta+ h3{min-height:2.96em}}
+@media(max-width:640px){body.ru-dash #section-bai-thi .cu-filters label{flex:1 1 140px;min-width:130px}body.ru-dash #section-bai-thi .cu-filters input{min-width:0;width:100%}body.ru-dash #section-bai-thi .cu-filters output:empty{display:none}}
