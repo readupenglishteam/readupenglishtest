@@ -344,7 +344,7 @@ a,button,input,textarea,select{touch-action:manipulation}
 
 
 /* ===== Giao diện điện thoại (≤640px): header gọn, thanh làm bài gọn, không tràn ngang ===== */
-html,body{max-width:100%;overflow-x:hidden}
+html,body{max-width:100%;overflow-x:clip} /* clip (không dùng hidden) để position:sticky của bảng câu hỏi hoạt động */
 @media(max-width:640px){
   main{padding-left:.75rem!important;padding-right:.75rem!important;padding-top:.75rem!important}
   header{padding-left:.75rem!important;padding-right:.75rem!important}

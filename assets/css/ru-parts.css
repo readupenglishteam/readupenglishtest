@@ -21,3 +21,11 @@
 .rp-chip.on small{color:#fecaca}
 .dark .rp-chip{background:#18181b;border-color:#3f3f46;color:#e5e7eb}
 .dark .rp-chip.on{background:#cf1717;border-color:#cf1717;color:#fff}
+
+/* Thanh nghe ở màn hình kết quả: cho phép tua */
+.rp-review .rp-play{background:#cf1717;cursor:pointer}
+.rp-review .rp-bar{position:relative;overflow:visible;cursor:pointer;height:.5rem;touch-action:none}
+.rp-review .rp-bar::before{content:"";position:absolute;left:0;right:0;top:-.6rem;bottom:-.6rem}
+.rp-review .rp-bar span{position:relative;border-radius:999px}
+.rp-review .rp-bar span::after{content:"";position:absolute;right:-.45rem;top:50%;width:.9rem;height:.9rem;margin-top:-.45rem;border-radius:50%;background:#cf1717;box-shadow:0 1px 5px rgba(207,23,23,.45)}
+.rp-review .rp-bar:focus-visible{outline:2px solid #cf1717;outline-offset:4px}

@@ -32,7 +32,10 @@
   }
 
   document.addEventListener('play', function (e) {
-    var t = e.target; if (t && t.matches && t.matches('audio,video')) playing.add(t);
+    var t = e.target; if (!t || !t.matches || !t.matches('audio,video')) return;
+    // Màn kết quả (#resultView: assignment, #app: test): bật bài này thì tắt bài khác đang phát
+    if (t.closest('#resultView,#app')) document.querySelectorAll('audio,video').forEach(function (m) { if (m !== t && !m.paused) pause(m); });
+    playing.add(t);
   }, true);
   ['pause', 'ended'].forEach(function (ev) {
     document.addEventListener(ev, function (e) { playing.delete(e.target); }, true);

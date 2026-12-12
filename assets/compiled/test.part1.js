@@ -548,6 +548,7 @@ async function showResult(id){
   const given=data.answers||{}; let n=0;
   const rq=(q,sub)=>{
     const N=sub?'':'nrm ';
+    if(q.part===true&&window.RUParts) return `<div class="${sub?'':'nrm'}">${RUParts.reviewHTML(q)}</div>`;
     if(q.type==='text') return `<div class="${N}${card} p-4 qc">${q.content||''}</div>`;
     if(q.type==='reading'){ const a=n+1, qs=(q.sub_blocks||[]).map(x=>rq(x,true)).join(''); return rsplitHtml(q.content,qs,a,n); }
     n++; const g=given[q.id]; let b='', reviewContent=q.content||'';
@@ -562,6 +563,7 @@ async function showResult(id){
     <div class="text-xs text-gray-500 mt-2">Warnings: ${data.violations||0} • Essay grade (if any) is marked by the teacher</div></div>
     <div class="space-y-4">${data.review&&data.questions?RUStudentReview.legend(false)+normQs(data.questions).map(q=>rq(q,false)).join(''):'<p class="nrm text-center text-gray-400 italic">The teacher has not allowed reviewing the detailed answers.</p>'}</div></div>`;
   initTestReadingSplits($('app'));
+  if(window.RUParts) RUParts.wireReview($('app'));
   clearInterval(ticker); scrollTo(0,0); $('exam').classList.remove('reading-mode');
 }
 
