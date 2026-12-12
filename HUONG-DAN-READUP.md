@@ -1,8 +1,25 @@
-# ReadUp Campus 4.1
+# ReadUp Campus 4.2
 
-## Cài đặt
+## Cập nhật
 
-Dùng một trong hai gói. Bản full là toàn bộ mã nguồn. Nếu đang dùng đúng Campus 4.0, có thể sao lưu rồi giải nén bản patch vào thư mục chứa index.html và đồng ý ghi đè các tệp cùng tên. Giữ nguyên thiết lập triển khai và biến môi trường. Sau khi đăng lại web, bấm Ctrl + F5. Không cần chạy SQL cho bản cập nhật này.
+Sao lưu website. Nếu đang chạy đúng bản 4.1, giải nén gói patch vào thư mục có index.html và ghi đè các tệp trùng tên. Nếu cần bộ mã nguồn đầy đủ, dùng gói full. Giữ nguyên các biến môi trường và cấu hình triển khai. Chạy qua HTTPS, không mở bằng cách bấm đúp tệp HTML. Máy chủ cần phục vụ .mjs với kiểu text/javascript cho PDF.js. Tải lại bằng Ctrl + F5.
+
+## Tài liệu trong Thư viện
+
+1. Vào Quản trị → Quản lý học liệu. Chọn một chủ đề hoặc tạo chủ đề trước rồi quay lại danh sách bài.
+2. Bấm Thêm tài liệu, nhập tên, mô tả và chọn Google Docs, liên kết PDF hoặc tệp PDF. Đánh dấu Xuất bản cho học viên khi sẵn sàng rồi lưu. Để trống ô xuất bản nếu muốn giữ bản nháp.
+3. Dùng Xem để thử tài liệu. Đăng nhập bằng tài khoản học viên để kiểm tra quyền truy cập qua Thư viện → Tài liệu. Bài tập cũ vẫn nằm trong Thư viện. Tài liệu không được tính điểm.
+4. Google Docs cần cấp quyền xem cho người học. Dùng liên kết HTTPS trực tiếp đến PDF có cho phép CORS từ website. Khi nguồn chặn đọc hoặc nhúng, bấm ↗ để mở bản gốc. Chế độ hai trang, cuộn, ảnh thu nhỏ, phóng to và toàn màn hình thuộc trình đọc PDF. Google Docs dùng bản xem trước của Google.
+
+### Chỉ khi cần tải tệp PDF từ máy
+
+Kiểm tra chính sách Storage hiện có rồi chạy SETUP-PDF.sql một lần trong SQL Editor của dự án Supabase. Tệp này tạo kho riêng readup-library và chính sách cho quản trị viên cùng người học đã đăng nhập. Nếu kho đã tồn tại, kiểm tra kho riêng tư, giới hạn dung lượng và loại tệp. Các chính sách cấp quyền rộng sẵn có vẫn có thể ảnh hưởng quyền truy cập. Kiểm tra thử bản nháp và bản xuất bản bằng hai tài khoản trước khi đưa vào sử dụng.
+
+Tối đa 40 MB mỗi tệp, tùy giới hạn dự án. Liên kết ký có hiệu lực 2 giờ, sau đó tải lại trang để đọc tiếp. Khi thay hoặc xóa tài liệu, tệp cũ vẫn còn trong Storage. Chỉ dọn tệp sau khi xác nhận không có tài liệu nào dùng nó. Các liên kết ngoài dùng bảng lml_materials hiện có, không cần chạy SQL Storage. Mục tài liệu dùng token bắt đầu bằng ru-doc- và lưu thông tin nguồn trong questions. Không sửa thủ công token.
+
+## Hướng dẫn và giao diện
+
+Lần đầu vào mục Hôm nay sau khi đóng ảnh chào, hướng dẫn sẽ giới thiệu 7 bước từ Góc học tập đến Hỗ trợ. Có thể bỏ qua và bấm Xem hướng dẫn dưới nhóm phím tắt để xem lại. Trạng thái được lưu riêng theo tài khoản trên trình duyệt. Nội dung Điều khoản và Quyền riêng tư trong assets/js/desk.js là bản mẫu. Hãy duyệt nội dung và địa chỉ liên hệ trước khi công bố.
 
 ## Mèo hỗ trợ trên Dashboard
 
@@ -10,7 +27,7 @@ Dùng một trong hai gói. Bản full là toàn bộ mã nguồn. Nếu đang d
 
 Hỗ trợ dùng bảng support_tickets hiện có. Mỗi yêu cầu hiển thị câu trả lời mới nhất của Admin. Số đỏ đếm yêu cầu có phản hồi chưa mở. Khi câu trả lời thay đổi, yêu cầu sẽ được đánh dấu mới. Lần đầu sử dụng trên một trình duyệt, phản hồi trước đây cũng được tính là chưa đọc. Dấu đã đọc lưu theo tài khoản trên trình duyệt đó. Việc xóa dữ liệu trình duyệt hoặc dùng máy khác có thể khiến huy hiệu xuất hiện lại.
 
-Nếu đã có Supabase Realtime cho support_tickets, trang lắng nghe thay đổi. Trang cũng kiểm tra lại khi mở hộp thư, khi trở về thẻ và mỗi phút khi thẻ đang hiển thị. Không phải chạy SQL cho bản cập nhật này. Hãy kiểm tra với hai tài khoản trên môi trường thử để xác nhận quyền xem yêu cầu của từng người.
+Nếu đã có Supabase Realtime cho support_tickets, trang lắng nghe thay đổi. Trang cũng kiểm tra lại khi mở hộp thư, khi trở về thẻ và mỗi phút khi thẻ đang hiển thị. Chức năng hỗ trợ không cần thêm SQL. Hãy kiểm tra với hai tài khoản trên môi trường thử để xác nhận quyền xem yêu cầu của từng người.
 
 Đánh giá gửi ba điểm từ 1 đến 5 và góp ý tùy chọn vào bảng feedbacks. Biểu mẫu không thêm tên, email hay ID học viên. Người dùng vẫn có thể tự viết thông tin nhận diện trong nội dung. Đây là ẩn danh ở biểu mẫu, không phải cam kết về nhật ký truy cập của máy chủ.
 
@@ -32,7 +49,7 @@ Thay image/thong-bao-man-hinh.png bằng ảnh PNG cùng tên, giữ kênh trong
 
 ## Giao diện và hiệu năng
 
-VI và EN thay đổi nhãn giao diện. Nội dung bài học, câu hỏi, tin tức, văn bản trên ảnh và tên riêng giữ theo bản gốc. Các thẻ dùng bảng màu luân phiên theo vị trí. Dải ảnh trang chủ có nút tạm dừng và tôn trọng cài đặt giảm chuyển động. Cỡ chữ màn hình làm bài trên điện thoại được điều chỉnh trong assets/css/learn.css.
+VI và EN thay đổi nhãn giao diện. Nội dung bài học, câu hỏi, tin tức, văn bản trên ảnh và tên riêng giữ theo bản gốc. Các thẻ dùng bảng màu luân phiên theo vị trí. Dải ảnh trang chủ chạy liên tục khi hiển thị, cho phép vuốt hoặc kéo theo cả hai hướng rồi tự chạy tiếp. Cỡ chữ màn hình làm bài trên điện thoại được điều chỉnh trong assets/css/learn.css.
 
 CSS tiện ích được dựng sẵn trong assets/css/utility.css. Nếu bổ sung lớp Tailwind mới trong mã nguồn, hãy dựng lại CSS với Tailwind 3.4.17. Mạng vẫn cần cho Supabase, đăng nhập, âm thanh trực tuyến và các dịch vụ bên ngoài.
 
@@ -67,7 +84,7 @@ Thay tệp trong image/ bằng tệp có cùng tên, đúng định dạng. Đă
 
 | Tệp | Dùng ở đâu | Gợi ý |
 |---|---|---|
-| mascot-support.png | Mèo hỗ trợ và đánh giá | PNG vuông trong suốt chia 2 × 2. Trên trái vẫy tay, trên phải ôm thư, dưới trái ôm sao, dưới phải ôm tim. Giữ đúng thứ tự. |
+| mascot-support.png | Mèo trang chủ, đăng nhập, Dashboard, hướng dẫn, hỗ trợ và đánh giá | PNG vuông trong suốt chia 2 × 2. Trên trái vẫy tay, trên phải ôm thư, dưới trái ôm sao, dưới phải ôm tim. Giữ đúng thứ tự. |
 | thong-bao-man-hinh.png | Thông báo sau đăng nhập | PNG trong suốt |
 | logo.png | Đầu trang, chân trang, màn hình chờ | Biểu tượng trắng trong suốt 256 × 256, nền đỏ do giao diện tạo |
 | favicon.png | Tab trình duyệt, bản in bài thi, trang dữ liệu | 96 × 96, có nền |

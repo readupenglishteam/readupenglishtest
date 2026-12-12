@@ -24,9 +24,10 @@
   <link rel="stylesheet" href="assets/css/ru-pastel-background.css">
 <link rel="stylesheet" href="assets/css/studio.css">
 <link rel="stylesheet" href="assets/css/campus.css">
-<link rel="stylesheet" href="assets/css/learn.css">
-<script defer src="assets/js/tests.js"></script>
-<script defer src="assets/js/campus.js?v=4"></script>
+<link rel="stylesheet" href="assets/css/learn.css?v=42">
+<script defer src="assets/js/tests.js?v=42"></script>
+<script defer src="assets/js/campus.js?v=42"></script>
+<script defer src="assets/js/desk.js"></script>
 </head>
 <body data-campus="editLML" class="bg-gray-50 dark:bg-zinc-950 dark:text-gray-100 min-h-screen transition-colors duration-300 flex flex-col justify-between">
 <!-- Màn hình chờ: kiểm tra phiên trước khi hiển thị giao diện -->
@@ -74,7 +75,7 @@
 <main id="app" class="hidden max-w-7xl mx-auto px-4 py-6 w-full flex-1 space-y-6">
   <div class="flex flex-wrap gap-2">
     <button id="tabTopics" class="tab-btn" onclick="switchTab('topics')"><i class="bi bi-grid-fill"></i> Chủ đề</button>
-    <button id="tabMats" class="tab-btn" onclick="switchTab('mats')"><i class="bi bi-journal-text"></i> Bài tập</button>
+    <button id="tabMats" class="tab-btn" onclick="switchTab('mats')"><i class="bi bi-journal-text"></i> Bài tập &amp; tài liệu</button>
     <button id="tabScores" class="tab-btn" onclick="switchTab('scores')"><i class="bi bi-bar-chart-fill"></i> Quản lý điểm</button>
   </div>
 
@@ -90,9 +91,10 @@
 
   <!-- ===== BÀI TẬP ===== -->
   <section id="paneMats" class="hidden bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl shadow-sm p-4 sm:p-6 space-y-4">
-    <div class="border-l-4 border-[#cf1717] pl-3"><h2 class="text-base sm:text-lg font-extrabold">Bài tập</h2></div>
+    <div class="border-l-4 border-[#cf1717] pl-3"><h2 class="text-base sm:text-lg font-extrabold">Bài tập &amp; tài liệu</h2></div>
     <div class="flex flex-wrap gap-2 items-center">
       <select id="matTopicSel" onchange="onMatTopicChange()" class="inp max-w-xs"></select>
+      <button id="newDoc" class="desk-btn" onclick="openDoc()" disabled></button>
       <button id="newMatBtn" onclick="openBuilder()" class="bg-[#cf1717] hover:bg-red-700 text-white font-bold px-5 py-2.5 rounded-lg text-sm shadow transition disabled:opacity-40 disabled:cursor-not-allowed" disabled><i class="bi bi-plus-lg"></i> Tạo bài tập mới</button>
     </div>
     <div id="matList"><p class="text-xs text-gray-400 italic">Hãy chọn một chủ đề trước.</p></div>
@@ -199,9 +201,9 @@
 </div>
 
 
-<script src="assets/compiled/editLML.part1.js"></script>
+<script src="assets/compiled/editLML.part1.js?v=42"></script>
   <script src="assets/js/ru-navigation.js"></script>
 <script src="assets/js/ru-language.js?v=campus4"></script>
 <script src="assets/js/ru-finder.js"></script>
-</body>
+<script src="assets/js/doc-editor.js"></script></body>
 </html>
