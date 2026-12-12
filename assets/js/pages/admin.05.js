@@ -361,17 +361,17 @@ async function loadAdminTickets() {
       <div class="space-y-2">
         <div class="flex items-center justify-between gap-2">
           <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${t.status === 'resolved' ? 'bg-green-100 text-green-700 dark:bg-green-950/60 dark:text-green-400' : 'bg-red-100 text-[#cf1717] dark:bg-red-950/60'}">
-            ${t.ticket_code}
+            ${escapeHtml(t.ticket_code)}
           </span>
           <span class="text-[10px] text-gray-400">${new Date(t.created_at).toLocaleDateString('vi-VN')}</span>
         </div>
-        <h3 class="font-bold text-xs text-gray-900 dark:text-white line-clamp-1">${t.title}</h3>
-        <p class="text-[11px] text-gray-500 dark:text-gray-400"><i class="bi bi-person-fill"></i> ${t.full_name} (${t.email})</p>
-        <p class="p-2 bg-gray-50 dark:bg-zinc-900 rounded-xl text-xs text-gray-700 dark:text-gray-300 border dark:border-zinc-800">${t.content}</p>
+        <h3 class="font-bold text-xs text-gray-900 dark:text-white line-clamp-1">${escapeHtml(t.title)}</h3>
+        <p class="text-[11px] text-gray-500 dark:text-gray-400"><i class="bi bi-person-fill"></i> ${escapeHtml(t.full_name)} (${escapeHtml(t.email)})</p>
+        <p class="p-2 bg-gray-50 dark:bg-zinc-900 rounded-xl text-xs text-gray-700 dark:text-gray-300 border dark:border-zinc-800">${escapeHtml(t.content)}</p>
       </div>
 
       <div class="pt-2 border-t dark:border-zinc-700/60 space-y-2">
-        <textarea id="reply_${t.id}" rows="2" placeholder="Nhập câu trả lời..." class="w-full p-2 border rounded-xl dark:bg-zinc-900 dark:border-zinc-700 text-xs outline-none focus:ring-1 focus:ring-[#cf1717]">${t.admin_reply || ''}</textarea>
+        <textarea id="reply_${t.id}" rows="2" placeholder="Nhập câu trả lời..." class="w-full p-2 border rounded-xl dark:bg-zinc-900 dark:border-zinc-700 text-xs outline-none focus:ring-1 focus:ring-[#cf1717]">${escapeHtml(t.admin_reply || '')}</textarea>
         <button onclick="sendAdminReply('${t.id}')" class="w-full py-1.5 bg-[#cf1717] hover:bg-red-700 text-white font-bold text-xs rounded-xl transition">
           ${t.admin_reply ? 'Cập Nhật Trả Lời' : 'Gửi Phản Hồi'}
         </button>
@@ -429,7 +429,7 @@ async function loadAdminFeedbacks() {
 
       ${f.comment ? `
         <div class="p-2.5 bg-gray-50 dark:bg-zinc-900 rounded-xl text-gray-700 dark:text-gray-300 border dark:border-zinc-800 italic text-[11px]">
-          "${f.comment}"
+          "${escapeHtml(f.comment)}"
         </div>
       ` : ''}
     </div>

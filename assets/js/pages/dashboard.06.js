@@ -17,6 +17,7 @@
       return;
     }
     currentUser = session.user;
+    window.ReadUpBuddy?.start(currentUser);
 
     // 3. TẢI SONG SONG TẤT CẢ DỮ LIỆU CÙNG 1 LÚC
     try {

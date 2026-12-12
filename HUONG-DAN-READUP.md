@@ -1,8 +1,18 @@
-# ReadUp Campus 4.0
+# ReadUp Campus 4.1
 
 ## Cài đặt
 
-Dùng một trong hai gói. Bản full là toàn bộ mã nguồn. Nếu đang dùng đúng Campus 3.0, có thể sao lưu rồi giải nén bản patch vào thư mục chứa index.html và đồng ý ghi đè các tệp cùng tên. Giữ nguyên thiết lập triển khai và biến môi trường. Sau khi đăng lại web, bấm Ctrl + F5. Không cần chạy SQL cho bản cập nhật này.
+Dùng một trong hai gói. Bản full là toàn bộ mã nguồn. Nếu đang dùng đúng Campus 4.0, có thể sao lưu rồi giải nén bản patch vào thư mục chứa index.html và đồng ý ghi đè các tệp cùng tên. Giữ nguyên thiết lập triển khai và biến môi trường. Sau khi đăng lại web, bấm Ctrl + F5. Không cần chạy SQL cho bản cập nhật này.
+
+## Mèo hỗ trợ trên Dashboard
+
+Ở mục Hôm nay, chọn mèo phía trên nút từ điển. Hỗ trợ và Đánh giá ẩn danh hoạt động độc lập. Các nút ở chân Dashboard cũng mở được từng chức năng. Bản nháp được giữ trong trang cho đến khi gửi thành công hoặc tải lại trang.
+
+Hỗ trợ dùng bảng support_tickets hiện có. Mỗi yêu cầu hiển thị câu trả lời mới nhất của Admin. Số đỏ đếm yêu cầu có phản hồi chưa mở. Khi câu trả lời thay đổi, yêu cầu sẽ được đánh dấu mới. Lần đầu sử dụng trên một trình duyệt, phản hồi trước đây cũng được tính là chưa đọc. Dấu đã đọc lưu theo tài khoản trên trình duyệt đó. Việc xóa dữ liệu trình duyệt hoặc dùng máy khác có thể khiến huy hiệu xuất hiện lại.
+
+Nếu đã có Supabase Realtime cho support_tickets, trang lắng nghe thay đổi. Trang cũng kiểm tra lại khi mở hộp thư, khi trở về thẻ và mỗi phút khi thẻ đang hiển thị. Không phải chạy SQL cho bản cập nhật này. Hãy kiểm tra với hai tài khoản trên môi trường thử để xác nhận quyền xem yêu cầu của từng người.
+
+Đánh giá gửi ba điểm từ 1 đến 5 và góp ý tùy chọn vào bảng feedbacks. Biểu mẫu không thêm tên, email hay ID học viên. Người dùng vẫn có thể tự viết thông tin nhận diện trong nội dung. Đây là ẩn danh ở biểu mẫu, không phải cam kết về nhật ký truy cập của máy chủ.
 
 ## Quản lý đề
 
@@ -57,6 +67,7 @@ Thay tệp trong image/ bằng tệp có cùng tên, đúng định dạng. Đă
 
 | Tệp | Dùng ở đâu | Gợi ý |
 |---|---|---|
+| mascot-support.png | Mèo hỗ trợ và đánh giá | PNG vuông trong suốt chia 2 × 2. Trên trái vẫy tay, trên phải ôm thư, dưới trái ôm sao, dưới phải ôm tim. Giữ đúng thứ tự. |
 | thong-bao-man-hinh.png | Thông báo sau đăng nhập | PNG trong suốt |
 | logo.png | Đầu trang, chân trang, màn hình chờ | Biểu tượng trắng trong suốt 256 × 256, nền đỏ do giao diện tạo |
 | favicon.png | Tab trình duyệt, bản in bài thi, trang dữ liệu | 96 × 96, có nền |
