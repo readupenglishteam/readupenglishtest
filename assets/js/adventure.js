@@ -31,8 +31,43 @@ const starter=[
  question('Who protects the goal?','goalkeeper','referee|goalkeeper|coach','The goalkeeper makes saves.')]}
 ];
 let cache=null,uid,admin=false,sets=[],personal=[],lessons=[],loadError=false,session,epoch=0,worldLoader,filter='all';
-function nav(){
- $('#nav').innerHTML=btn('home',icon('grid')+' '+t('Bài học','Lessons'),'plain')+btn('words',icon('collection')+' '+t('Bộ từ','Word sets'),'plain')+(admin?btn('manage',icon('pencil-square')+' '+t('Soạn bài','Author'),'plain'):'')+'<button id="lang">'+(en?'VI':'EN')+'</button><button id="theme" aria-label="'+t('Sáng tối','Theme')+'">'+icon('moon-stars')+'</button>'+(document.fullscreenEnabled?'<button id="fs" aria-label="'+t('Toàn màn hình','Full screen')+'">'+icon('arrows-fullscreen')+'</button>':'');
+const loader=$('#ru-page-loader');
+let startDelay,hideDelay;
+const loadingText=t('Đang tải ReadUp','Loading ReadUp');
+loader.setAttribute('aria-label',loadingText);
+loader.querySelector('.ru-page-loader__sr').textContent=loadingText;
+function loading(on){
+ clearTimeout(startDelay);clearTimeout(hideDelay);
+ app.setAttribute('aria-busy',String(on));
+ if(on){
+  const show=()=>{loader.hidden=false;loader.classList.remove('ru-page-loader--done')};
+  if(!app.children.length)show();else startDelay=setTimeout(show,170)
+ }else{
+  loader.classList.add('ru-page-loader--done');hideDelay=setTimeout(()=>loader.hidden=true,180)
+ }
+}
+function nav(profile,account){
+ const desk=t('Góc học tập','My desk'),me=t('Trang cá nhân','My profile');
+ $('#nav').innerHTML='<a class="plain" id="myDesk" href="dashboard.html#today">'+icon('arrow-left')+desk+'</a>'+btn('home',icon('grid')+' '+t('Bài học','Lessons'),'plain')+btn('words',icon('collection')+' '+t('Bộ từ','Word sets'),'plain')+(admin?btn('manage',icon('pencil-square')+' '+t('Soạn bài','Author'),'plain'):'');
+ $('#tools').innerHTML='<button id="lang" title="'+(en?'Tiếng Việt':'English')+'">'+(en?'VI':'EN')+'</button><button id="theme" aria-label="'+t('Sáng tối','Theme')+'">'+icon('moon-stars')+'</button>'+(document.fullscreenEnabled?'<button id="fs" aria-label="'+t('Toàn màn hình','Full screen')+'">'+icon('arrows-fullscreen')+'</button>':'')+'<button id="account" aria-label="'+t('Tài khoản','Account')+'" aria-expanded="false" aria-controls="accountMenu">'+icon('person-circle')+'</button><div id="accountMenu" hidden><b></b><a href="profile.html">'+icon('person')+me+'</a><a href="dashboard.html#today">'+icon('grid')+desk+'</a><button id="logout">'+icon('box-arrow-right')+t('Đăng xuất','Sign out')+'</button></div>';
+ const avatar=$('#account'),menu=$('#accountMenu');
+ const name=profile?.full_name||account.user_metadata?.full_name||account.email?.split('@')[0]||me;
+ avatar.title=menu.querySelector('b').textContent=name;
+ const src=profile?.avatar_url||account.user_metadata?.avatar_url;
+ if(typeof src==='string'&&/^https:\/\//i.test(src)){
+  const img=new Image();img.alt='';img.referrerPolicy='no-referrer';img.decoding='async';
+  img.onload=()=>avatar.replaceChildren(img);img.src=src
+ }
+ function open(on){menu.hidden=!on;avatar.setAttribute('aria-expanded',String(on))}
+ avatar.onclick=()=>open(menu.hidden);
+ document.addEventListener('click',e=>{if(!menu.contains(e.target)&&!avatar.contains(e.target))open(false)});
+ document.addEventListener('keydown',e=>{if(!menu.hidden&&e.key==='Escape'){open(false);avatar.focus()}});
+ $('#logout').onclick=async e=>{
+  if(!leaveOK())return;
+  const b=e.currentTarget;b.disabled=true;
+  try{const {error}=await db.auth.signOut();if(error)throw error;location.replace('login.html')}
+  catch{b.disabled=false;b.textContent=t('Thử đăng xuất lại','Retry sign out')}
+ };
  $('#theme').onclick=()=>localStorage.theme=document.documentElement.classList.toggle('dark')?'dark':'light';
  $('#lang').onclick=()=>{if(!leaveOK())return;localStorage.setItem('readup-language',en?'vi':'en');location.reload()};
  if($('#fs'))$('#fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
@@ -111,7 +146,7 @@ function choose(row){
 }
 function load3D(){
  const load=src=>new Promise((ok,fail)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=fail;document.head.append(s)});
- return worldLoader??=load('assets/vendor/adventure/three.min.js').then(()=>load('assets/js/worlds.js')).catch(()=>null)
+ return worldLoader??=load('assets/vendor/adventure/three.min.js').then(()=>load('assets/js/worlds.js?v=45')).catch(()=>null)
 }
 function viewRound(){
  const s=session,{row,k,qs,i,score}=s,q=qs[i];
@@ -121,7 +156,9 @@ function viewRound(){
  const typed='<input name="ans" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="'+t('Nhập đáp án','Your answer')+'" maxlength="300">';
  const prompt=esc(q.text);
  const inline=q.type==='dropdown'&&/_{2,}/.test(prompt);
- app.innerHTML='<div class="roundtop">'+back('choose/'+row.id,t('Đổi sân','Worlds'))+'<strong>'+esc(row.title)+'</strong><button id="hint">'+icon('book')+' '+t('Xem bài','Lesson')+'</button></div><div id="notes" class="paper prose" hidden></div><div class="round c'+k+'"><section class="scene"><div class="hud"><b>'+worldNames[k]+'</b><strong>'+icon('star-fill')+' '+score+' / '+qs.length+'</strong></div><div class="stage">'+art(k)+'</div><div class="goaltext">'+goal[k]+'</div></section><form class="quiz"><div class="meter"><span style="width:'+100*i/qs.length+'%"></span></div><small>'+t('Câu ','Question ')+(i+1)+' / '+qs.length+' · '+t(({multi:'Chọn nhiều đáp án',type:'Điền từ',dropdown:'Chọn trong ô',choice:'Chọn một đáp án',tf:'Đúng hoặc sai'})[q.type],({multi:'Select all that apply',type:'Type your answer',dropdown:'Choose an option',choice:'Choose one',tf:'True or false'})[q.type])+'</small><h2>'+(inline?prompt.replace(/_{2,}/,()=>dropdown):prompt)+'</h2><div class="opts">'+(q.type==='type'?typed:q.type==='dropdown'?inline?'':dropdown:options)+'</div><div class="feedback" aria-live="polite"></div><button class="primary check">'+t('Kiểm tra','Check answer')+' →</button></form></div>';
+ if(!$('.stage'))app.innerHTML='<div class="roundtop">'+back('choose/'+row.id,t('Đổi sân','Worlds'))+'<strong>'+esc(row.title)+'</strong><button id="hint">'+icon('book')+' '+t('Xem bài','Lesson')+'</button></div><div id="notes" class="paper prose" hidden></div><div class="round c'+k+'"><section class="scene"><div class="hud"><b>'+worldNames[k]+'</b><strong>'+icon('star-fill')+' '+score+' / '+qs.length+'</strong></div><div class="stage">'+art(k)+'</div><div class="goaltext">'+goal[k]+'</div></section></div>';
+ else {$('.quiz')?.remove();$('#notes').hidden=true;$('#notes').replaceChildren()}
+ $('.round').insertAdjacentHTML('beforeend','<form class="quiz"><div class="meter"><span style="width:'+100*i/qs.length+'%"></span></div><small>'+t('Câu ','Question ')+(i+1)+' / '+qs.length+' · '+t(({multi:'Chọn nhiều đáp án',type:'Điền từ',dropdown:'Chọn trong ô',choice:'Chọn một đáp án',tf:'Đúng hoặc sai'})[q.type],({multi:'Select all that apply',type:'Type your answer',dropdown:'Choose an option',choice:'Choose one',tf:'True or false'})[q.type])+'</small><h2>'+(inline?prompt.replace(/_{2,}/,()=>dropdown):prompt)+'</h2><div class="opts">'+(q.type==='type'?typed:q.type==='dropdown'?inline?'':dropdown:options)+'</div><div class="feedback" aria-live="polite"></div><button class="primary check">'+t('Kiểm tra','Check answer')+' →</button></form>');
  const stage=$('.stage');
  function progress(value){
   const ratio=value/qs.length, captions=[
@@ -135,7 +172,8 @@ function viewRound(){
   $('.goaltext').textContent=captions[k];
  }
  progress(score);
- load3D().then(()=>{if(stage.isConnected)window.Stage?.mount(stage,k,score/qs.length)});
+ if(stage.classList.contains('live'))window.Stage?.advance(score/qs.length);
+ else load3D().then(()=>{if(stage.isConnected&&session===s&&s.i===i)window.Stage?.mount(stage,k,s.score/qs.length)});
  $('#hint').onclick=()=>{const a=$('#notes');a.hidden=!a.hidden;a.innerHTML=a.hidden?'':clean(row.lesson)};
  const form=$('.quiz'),feedback=$('.feedback');
  let checked=false;
@@ -170,26 +208,29 @@ async function route(){
  window.Stage?.stop();session=null;scrollTo(0,0);
  const [page,arg,mode]=location.hash.slice(1).split('/');
  document.body.classList.toggle('playing',page==='play');
- app.innerHTML='<progress></progress>';
+ loading(true);
+ const tab=['manage','edit'].includes(page)?'manage':page==='words'||isSet({id:arg||''})?'words':'home';
+ document.querySelectorAll('#nav a').forEach(el=>{if(el.hash==='#'+tab)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')});
+ if(page==='choose'&&!navigator.connection?.saveData)load3D();
  try{
   if(admin&&['manage','edit'].includes(page))return await window.author(page,arg,lessons,loadError);
-  if(page==='words'){personal=[];return await wordsPage(id)}
+  if(page==='words')return await wordsPage(id)
   if(!['learn','choose','play'].includes(page))return home();
   const row=page!=='learn'&&cache?.id===arg?cache:await get(arg);if(id!==epoch)return;cache=row;
   if(page==='learn'||!row.questions.length)return study(row);
   if(page==='choose'||!/^\d$/.test(mode)||+mode>5)return choose(row);
   session={row,k:+mode,qs:row.questions,i:0,score:0,misses:[]};viewRound()
- }catch(e){if(id===epoch)app.innerHTML='<p class="callout">'+t('Không mở được bài. Kiểm tra quyền truy cập và kết nối.','Unable to open the lesson. Check your access and connection.')+'</p>'+btn('home',t('Quay lại','Back'))}
+ }catch(e){if(id===epoch)app.innerHTML='<p class="callout">'+t('Không mở được bài. Kiểm tra quyền truy cập và kết nối.','Unable to open the lesson. Check your access and connection.')+'</p>'+btn('home',t('Quay lại','Back'))}finally{if(id===epoch)loading(false)}
 }
 async function boot(){
  try{
   const {data:{session:account}}=await db.auth.getSession();if(!account?.user){location.replace('login.html');return}
   uid=account.user.id;
-  const profile=await db.from('profiles').select('role').eq('id',uid).maybeSingle();admin=profile.data?.role==='admin';
-  nav();await refresh();addEventListener('hashchange',route);
+  const [profile]=await Promise.all([db.from('profiles').select('role,full_name,avatar_url').eq('id',uid).maybeSingle(),refresh()]);admin=profile.data?.role==='admin';
+  nav(profile.data,account.user);addEventListener('hashchange',route);
   document.addEventListener('click',e=>{if(e.target.closest('a')&&!leaveOK())e.preventDefault()});
   route()
- }catch{app.innerHTML='<p>'+t('Chưa kết nối được. Hãy tải lại trang.','Connection failed. Please reload.')+'</p>'}
+ }catch{loading(false);app.innerHTML='<p>'+t('Chưa kết nối được. Hãy tải lại trang.','Connection failed. Please reload.')+'</p>'}
 }
 addEventListener('DOMContentLoaded',boot);
 return {$,app,db,t,esc,icon,clean,normalize,btn,back,label,refresh,get,cloze,sets:()=>sets};

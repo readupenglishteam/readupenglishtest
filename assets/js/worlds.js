@@ -1,7 +1,7 @@
 // Orthographic dioramas. A frame is drawn only when a move or a resize needs it.
 window.Stage=(()=>{
 const T=THREE,cream=0xfff4cf,red=0xff4257,white=0xffffff,blue=0x347dff,navy=0x192957,yellow=0xffbf27,green=0x36c58a,brown=0x904b34;
-let renderer,scene,camera,root,move,observer,raf;
+let renderer,scene,camera,root,move,reset,observer,raf;
 const group=(x,y,z,parent=root)=>{const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g};
 function shape(geo,c,x,y,z,p=root){
  const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:c,roughness:.78,flatShading:true}));m.position.set(x,y,z);p.add(m);return m
@@ -36,6 +36,7 @@ function field(){
  for(let x of [-4.6,4.6]){cyl(x,1.4,-4,.085,3.7,navy);box(x,3.18,-4,1.2,.77,.14,navy);for(let i=0;i<6;i++)box(x-.35+i%3*.35,3.02+Math.floor(i/3)*.33,-3.9,.26,.22,.06,cream)}
  const b=group(0,.6,2.32);orb(0,0,0,.53,white,b);
  for(const v of [[0,0,.48],[.43,0,-.25],[-.43,0,-.25],[0,.48,.12],[.36,.28,.22],[-.36,.28,.22],[.33,-.28,.22],[-.33,-.28,.22],[0,-.47,0]])orb(...v,.152,0x20253d,b);
+ reset=()=>move(0,true);
  move=(u,ok)=>{b.position.set((ok?.76:3.6)*u,.62+Math.sin(Math.PI*u)*1.05+u*.28,2.32-4.78*u);b.rotation.x=-u*8}
 }
 function ring(prog){
@@ -51,7 +52,8 @@ function ring(prog){
   for(let x of [-.49,.12])box((x+.16)-s*.25,1.98,.695,.13,.24,.04,cream,p);
   star(0,.87,.5,.26,yellow,p);orb(-s*.84,1.26,.51,.48,c,p);return p
  });
- for(let j=0;j<5;j++)box(j*.92-1.84,3.1,-2.5,.81,.24,.25,j<Math.ceil((1-prog)*5)?red:navy);
+ const bars=Array.from({length:5},(_,j)=>box(j*.92-1.84,3.1,-2.5,.81,.24,.25,j<Math.ceil((1-prog)*5)?red:navy));
+ reset=value=>{bars.forEach((m,j)=>m.material.color.setHex(j<Math.ceil((1-value)*5)?red:navy));racers.forEach(g=>{g.rotation.z=0;g.position.y=.18})};
  move=(u,ok)=>{const a=racers[ok?1:0];a.rotation.z=(ok?-1:1)*.55*Math.sin(Math.PI*u);a.position.y=.18+Math.sin(Math.PI*u)*.76}
 }
 function garden(prog){
@@ -66,19 +68,22 @@ function garden(prog){
   for(let i=0;i<6;i++)orb(Math.cos(i*1.047)*.37,Math.sin(i*1.047)*.37,0,.24,[0xff5387,0xff9545,0xad79fc,cream][j%4],f);
   orb(0,0,.15,.26,yellow,f);f.scale.setScalar(j<Math.round(prog*12)?1:.26)
  }
+ reset=value=>{prog=value;flowers.forEach((f,i)=>{f.rotation.z=0;f.scale.setScalar(i<Math.round(prog*12)?1:.26)})};
  move=(u,ok,step)=>flowers.forEach((f,i)=>{if(ok&&i>=Math.round(12*prog)&&i<Math.round(12*(prog+step)))f.scale.setScalar(.26+.74*u+Math.sin(u*Math.PI)*.47);else if(!ok)f.rotation.z=Math.sin(u*12)*.35})
 }
 function island(prog){
+ const flags=[];
  cyl(0,-.56,0,4.65,.36,0x2482dc);cyl(0,-.31,0,4.65,.2,0x35d8ec);
  for(let i=0;i<3;i++){
   const x=(i-1)*2.86,z=1.4-i*1.34;
   cyl(x,-.06,z,1.47,.4,0xffd579,root,1.61);cyl(x,.15,z,1.19,.18,green);
   const p=group(x+.39,.21,z-.14);p.rotation.z=-.16;cyl(0,1,0,.14,2,brown,p,.22);
   for(let j=0;j<7;j++){const a=j*Math.PI*2/7,m=orb(Math.cos(a)*.5,2,Math.sin(a)*.5,.71,j%2?0x13a678:0x7ed755,p);m.scale.set(1,.23,.38);m.rotation.y=-a}
-  orb(0,1.83,.2,.19,brown,p);if(i<=prog*2)flag(x-.6,.18,z+.24,red)
+  orb(0,1.83,.2,.19,brown,p);const side=group(x-.6,.18,z+.24);flag(0,0,0,red,side);side.visible=i<=prog*2;flags.push(side)
  }
  for(let i=0;i<7;i++)box(-2+i*.64,-.18,2.89-i*.35,.35,.08,.09,white);
  const ship=group(-3.2,0,2.94);cyl(0,0,0,.7,.53,brown,ship,.43,7);cyl(0,.81,0,.047,1.65,navy,ship);box(.35,1,0,.64,.84,.09,white,ship);box(-.25,1.27,0,.46,.49,.09,red,ship);
+ reset=value=>{prog=value;flags.forEach((g,i)=>g.visible=i<=value*2);move(0,false,0)};
  move=(u,ok,step)=>{ship.position.set(-3.2+6.4*(prog+(ok?u*step:0)),.08*Math.sin(u*7),2.94-1.1*prog);ship.rotation.z=Math.sin(u*6)*.18};move(0,false)
 }
 function castle(prog){
@@ -91,6 +96,7 @@ function castle(prog){
   g.scale.y=.6+.4*prog
  }
  for(let i=0;i<4;i++)box(0,.08,2.24+i*.46,1.45,.12,.33,cream);
+ reset=value=>{prog=value;move(0,true,0)};
  move=(u,ok,step)=>towers.forEach(g=>g.scale.y=.6+.4*(prog+(ok?step*u:0))+(ok?.12:-.08)*Math.sin(Math.PI*u))
 }
 function space(prog){
@@ -102,28 +108,34 @@ function space(prog){
  for(let x of [-1,1]){box(x*.81,.27,0,.54,1.1,.48,red,r).rotation.z=x*.31}
  orb(0,1.33,.69,.5,blue,r);const glass=hoop(0,1.33,.84,.47,navy,r);glass.rotation.x=0;
  const fire=cyl(0,-1.1,0,.49,1.34,yellow,r,.02);
+ reset=value=>{prog=value;move(0,true,0)};
  move=(u,ok,step)=>{r.position.y=prog+(ok?Math.sin(u*Math.PI)*.58+step*u:-.15*Math.sin(u*Math.PI));fire.scale.y=.74+u*.7};move(0,true,0)
 }
 function stop(){
- cancelAnimationFrame(raf);observer?.disconnect();scene?.traverse(m=>{m.geometry?.dispose();m.material?.dispose()});scene=null;move=null
+ cancelAnimationFrame(raf);observer?.disconnect();scene?.traverse(m=>{m.geometry?.dispose();m.material?.dispose()});scene=null;move=null;reset=null;root=null;camera=null
 }
 function mount(el,k,prog=0){
  stop();if(!el)return;
  try{
  renderer??=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.outputColorSpace=T.SRGBColorSpace;
+ renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<768?1.35:1.55));renderer.outputColorSpace=T.SRGBColorSpace;
  scene=new T.Scene();root=new T.Group();scene.add(root);scene.add(new T.HemisphereLight(0xfffbfa,0xb9c8ff,1.96));
  const light=new T.DirectionalLight(0xfff1d5,2.27);light.position.set(-5,10,6);scene.add(light);
  camera=new T.OrthographicCamera(-6,6,4,-4,.1,100);camera.position.set(k===0?2.6:5,7.6,17);camera.lookAt(0,k===4?1.8:1.07,0);
  [field,ring,garden,island,castle,space][k](prog);
- const paint=()=>{const w=el.clientWidth,h=el.clientHeight;if(!w||!h||!scene)return;const y=Math.max(k===4?4.65:3.66,(k===0?6.35:5.1)*h/w);camera.top=y;camera.bottom=-y;camera.right=y*w/h;camera.left=-camera.right;camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.render(scene,camera)};
+ let pw=0,ph=0;
+ const paint=()=>{const w=el.clientWidth,h=el.clientHeight;if(!w||!h||!scene||!el.isConnected||(w===pw&&h===ph))return;pw=w;ph=h;const y=Math.max(k===4?4.65:3.66,(k===0?6.35:5.1)*h/w);camera.top=y;camera.bottom=-y;camera.right=y*w/h;camera.left=-camera.right;camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.render(scene,camera)};
  el.append(renderer.domElement);paint();el.classList.add('live');observer=new ResizeObserver(paint);observer.observe(el)
  }catch{el.classList.remove('live');stop()}
 }
+function advance(value){
+ if(!scene||!reset)return;
+ cancelAnimationFrame(raf);reset(value);renderer.render(scene,camera)
+}
 function answer(ok,step){
- if(!move||!scene)return;const start=performance.now();
- function frame(t){const u=matchMedia('(prefers-reduced-motion:reduce)').matches?1:Math.min(1,(t-start)/790);move(u,ok,step);renderer.render(scene,camera);if(u<1)raf=requestAnimationFrame(frame)}
+ if(!move||!scene)return;cancelAnimationFrame(raf);let start;
+ function frame(t){start??=t;const u=matchMedia('(prefers-reduced-motion:reduce)').matches?1:Math.min(1,(t-start)/790);move(u,ok,step);renderer.render(scene,camera);if(u<1)raf=requestAnimationFrame(frame)}
  raf=requestAnimationFrame(frame)
 }
-return {mount,answer,stop}
+return {mount,advance,answer,stop}
 })();

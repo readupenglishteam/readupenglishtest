@@ -1,8 +1,15 @@
-# ReadUp Campus 4.4
+# ReadUp Campus 4.5
 
 ## Cập nhật
 
-Sao lưu website. Nếu đang chạy bản 4.3, giải nén gói patch vào thư mục có index.html và ghi đè các tệp trùng tên. Nếu cần bộ mã nguồn đầy đủ, dùng gói full. Giữ nguyên các biến môi trường và cấu hình triển khai. Chạy qua HTTPS, không mở bằng cách bấm đúp tệp HTML. Máy chủ cần phục vụ .mjs với kiểu text/javascript cho PDF.js. Tải lại bằng Ctrl + F5.
+Sao lưu website. Nếu đang chạy bản 4.4, giải nén gói patch vào thư mục có index.html và ghi đè các tệp trùng tên. Nếu cần bộ mã nguồn đầy đủ, dùng gói full. Giữ nguyên các biến môi trường và cấu hình triển khai. Chạy qua HTTPS, không mở bằng cách bấm đúp tệp HTML. Máy chủ cần phục vụ .mjs với kiểu text/javascript cho PDF.js. Tải lại bằng Ctrl + F5.
+
+## Thay đổi ở bản 4.5
+
+- Nâng từ bản 4.4 đã thiết lập Adventure thì không cần chạy thêm SQL. Gói patch giữ nguyên ảnh trong image/. Nếu có sửa riêng HTML hoặc mã Adventure, hãy đối chiếu các tệp đó trước khi ghi đè.
+- Logo, ảnh tài khoản và các nút biểu tượng trên thanh đầu trang dùng khung tròn. Adventure dùng màn hình tải chung với logo ở giữa.
+- Chọn Góc học tập (My desk) để về Dashboard. Khi đang chơi, hãy xác nhận nếu muốn kết thúc lượt hiện tại. Chạm ảnh đại diện để mở trang cá nhân hoặc đăng xuất.
+- Các câu hỏi trong cùng lượt dùng lại cảnh 3D. Trên màn hình nhỏ, độ phân giải dựng cảnh được giới hạn để giảm tải đồ họa.
 
 ## ReadUp Adventure
 
