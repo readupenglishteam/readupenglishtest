@@ -1,8 +1,24 @@
-# ReadUp Campus 4.2
+# ReadUp Campus 4.3
 
 ## Cập nhật
 
-Sao lưu website. Nếu đang chạy đúng bản 4.1, giải nén gói patch vào thư mục có index.html và ghi đè các tệp trùng tên. Nếu cần bộ mã nguồn đầy đủ, dùng gói full. Giữ nguyên các biến môi trường và cấu hình triển khai. Chạy qua HTTPS, không mở bằng cách bấm đúp tệp HTML. Máy chủ cần phục vụ .mjs với kiểu text/javascript cho PDF.js. Tải lại bằng Ctrl + F5.
+Sao lưu website. Nếu đang chạy bản 4.2 (có hoặc chưa có bản vá hướng dẫn 9 bước), giải nén gói patch vào thư mục có index.html và ghi đè các tệp trùng tên. Nếu cần bộ mã nguồn đầy đủ, dùng gói full. Giữ nguyên các biến môi trường và cấu hình triển khai. Chạy qua HTTPS, không mở bằng cách bấm đúp tệp HTML. Máy chủ cần phục vụ .mjs với kiểu text/javascript cho PDF.js. Tải lại bằng Ctrl + F5.
+
+## Bộ từ dùng chung
+
+1. Trước khi triển khai tính năng bộ từ, chạy SETUP-SETS.sql một lần trong SQL Editor của dự án Supabase. Tệp tạo bảng readup_word_sets và chính sách riêng cho bảng này. Cần bảng profiles hiện có với id trùng auth.uid() và role admin do người có quyền quản lý. Kiểm tra chính sách profiles để bảo đảm học sinh không thể tự sửa role. Không cần chạy lại SETUP-PDF.sql nếu đã thiết lập PDF.
+2. Vào Quản trị → Bộ từ → Tạo bộ từ. Chọn Vocabulary, Game Vocab hoặc cả hai. Dán bảng từ Excel hoặc tải tệp TSV / TXT mã hóa UTF-8. Bấm Tải tệp mẫu nếu muốn làm theo mẫu. Mỗi bộ có 5–300 từ không trùng nhau. Mỗi dòng là một từ, dùng phím Tab hoặc dấu | để ngăn cách các cột.
+3. Các cột theo thứ tự là Từ, Nghĩa, IPA, Ví dụ, Từ loại, Cụm từ, Ghi chú. Hai cột đầu bắt buộc. Mỗi ví dụ nên chứa chính từ cần học để dùng cho trò điền từ. Chỉ xuống dòng khi chuyển sang từ mới.
+4. Tích Xuất bản cho học viên rồi bấm Lưu bộ từ. Chọn bộ đã lưu để sửa hoặc bỏ xuất bản. Kiểm tra bằng tài khoản học sinh trước khi thông báo cho lớp. Bản nháp chỉ dành cho quản trị viên.
+5. Ở Vocabulary, bấm một chủ đề, xem trước rồi chọn Thêm và học. Các từ còn thiếu sẽ vào kho cá nhân sau khi xác nhận. Khi từ đã tồn tại, nghĩa của chủ đề dùng trong buổi học, nghĩa trong kho cá nhân vẫn giữ nguyên. Lịch ôn dùng cơ chế cũ. Sửa hoặc bỏ xuất bản bộ từ không xóa bản sao học sinh đã thêm.
+6. Ở Game Vocab, chọn bộ từ rồi chọn trò chơi đã mở. Trò chơi sinh câu hỏi từ bộ đó. Chọn Kho cá nhân để quay lại. Chơi bằng bộ chung không thêm từ vào kho và không ghi đè lịch ôn cá nhân. Kỷ lục được lưu riêng cho từng bộ trên trình duyệt. Các trò đang phát triển vẫn giữ trạng thái cũ.
+
+## Trải nghiệm học
+
+- Bấm mèo ở trang chủ để xem Hỏi đáp. Khách có thể xem câu trả lời, gửi email hoặc đăng nhập. Tài khoản đã đăng nhập mở được Hỗ trợ và Đánh giá.
+- Trên điện thoại rộng tối đa 767 px, khi làm đề bấm dấu ba chấm cạnh dãy số câu để mở các thao tác. Khi gõ, bấm nút bàn phím có dấu tích để hiện lại thanh điều hướng. Nút nộp bài vẫn có trên đầu trang.
+- Khi soạn đề trong Admin, vào phần thêm câu hỏi và bấm Dropdown. Nhập câu, chèn ô chọn, nhập mỗi lựa chọn trên một dòng, chọn đáp án đúng cho từng ô rồi lưu. Có thể dùng chung danh sách hoặc tách theo từng ô như bên Teacher.
+- Trên thanh điều hướng Dashboard, chọn Ngữ pháp & Từ vựng để thử sân bóng. Có hai bài mẫu, mỗi bài 5 câu, chọn hoặc gõ đáp án. Bản thử dùng phối cảnh CSS, không ghi điểm học bạ và không yêu cầu SQL. Nội dung mẫu nằm trong assets/js/arena.js, chưa có trình soạn riêng cho sân bóng.
 
 ## Tài liệu trong Thư viện
 
@@ -19,7 +35,7 @@ Tối đa 40 MB mỗi tệp, tùy giới hạn dự án. Liên kết ký có hi�
 
 ## Hướng dẫn và giao diện
 
-Lần đầu vào mục Hôm nay sau khi đóng ảnh chào, hướng dẫn sẽ giới thiệu 7 bước từ Góc học tập đến Hỗ trợ. Có thể bỏ qua và bấm Xem hướng dẫn dưới nhóm phím tắt để xem lại. Trạng thái được lưu riêng theo tài khoản trên trình duyệt. Nội dung Điều khoản và Quyền riêng tư trong assets/js/desk.js là bản mẫu. Hãy duyệt nội dung và địa chỉ liên hệ trước khi công bố.
+Lần đầu vào mục Hôm nay sau khi đóng ảnh chào, hướng dẫn sẽ giới thiệu 9 bước từ Góc học tập đến Hỗ trợ. Có thể bỏ qua và bấm Xem hướng dẫn dưới nhóm phím tắt để xem lại. Trạng thái được lưu riêng theo tài khoản trên trình duyệt. Nội dung Điều khoản và Quyền riêng tư trong assets/js/desk.js là bản mẫu. Hãy duyệt nội dung và địa chỉ liên hệ trước khi công bố.
 
 ## Mèo hỗ trợ trên Dashboard
 

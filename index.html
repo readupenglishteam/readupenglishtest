@@ -21,6 +21,7 @@
 <script defer src="assets/js/tests.js?v=42"></script>
 <script defer src="assets/js/campus.js?v=42"></script>
 <script defer src="assets/js/desk.js"></script>
+<link rel="stylesheet" href="assets/css/sets.css"><link rel="stylesheet" href="assets/css/buddy.css">
 </head>
 <body data-campus="index" class="studio">
 <!-- Màn hình chờ -->
@@ -295,5 +296,10 @@
 <script src="assets/js/ru-language.js?v=campus4"></script>
 <script src="assets/js/ru-finder.js"></script>
 <script src="assets/js/studio.js"></script>
+<button id="buddyBtn" hidden data-ru-i18n-skip aria-haspopup="dialog" aria-controls="buddyPanel" aria-expanded="false">
+  <span class="buddy-cat" aria-hidden="true"></span><span class="buddy-label"></span><b hidden></b>
+</button>
+<dialog id="buddyPanel" aria-labelledby="buddyHeading" data-ru-i18n-skip></dialog>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="assets/js/buddy.js?v=43"></script><script defer src="assets/js/faq.js"></script>
 </body>
 </html>

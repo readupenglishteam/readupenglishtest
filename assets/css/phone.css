@@ -1,0 +1,61 @@
+@media screen and (max-width:767px){
+html body[data-campus=exam]{height:var(--exam-h,100dvh)!important;min-height:0!important;overflow:hidden}
+body[data-campus=exam] :is(header,#exMobileTabs,#exSecBar,#exNavBar){flex-shrink:0}
+body[data-campus=exam] #exBody>main{min-height:0;grid-template-rows:minmax(0,1fr);padding:4px!important}
+body[data-campus=exam] #questionsSection,body[data-campus=exam] #readingSection{padding:8px 9px 24px!important;overscroll-behavior:contain;scroll-padding:16px 0 28px}
+body[data-campus=exam] #questionsSection>div{padding-top:0}
+body[data-campus=exam] #questionsForm>div{padding:12px!important;border-radius:16px}
+body[data-campus=exam] :is(#questionsForm,#passageContent) :is(p,.qcontent,.qcontent span,.qcontent strong,.qcontent b,.qcontent div,.qhead,label),body[data-campus=exam] #questionsForm .qhead.font-bold{font-size:16px!important;line-height:1.65!important;word-break:normal;overflow-wrap:break-word}
+body[data-campus=exam] #questionsForm .qhead .qnum{font-size:14px!important}
+body :is(#questionsForm,#questionArea) label{min-height:44px}
+body :is(#questionsForm,#questionArea,#passageContent) :is(input:not([type=radio],[type=checkbox]),textarea,select){max-width:100%!important;min-height:44px;font-size:16px!important;scroll-margin:65px 0}
+body :is(#questionsForm,#questionArea) :is(input,textarea,select):focus-visible{outline:2px solid #447ed0;outline-offset:2px}
+body :is(#questionsForm,#questionArea) :is(input[type=radio],input[type=checkbox]){min-width:19px;min-height:19px}
+body #questionArea :is(p,li,label,.qcontent){font-size:16px!important;line-height:1.65!important;overflow-wrap:anywhere}
+body :is(#questionArea,#questionsForm,#passageContent) table{display:block!important;overflow-x:auto!important;max-width:100%!important;overscroll-behavior-x:contain}
+body :is(#questionArea,#questionsForm,#passageContent) :is(td,th){min-width:6rem!important;word-break:normal!important}
+body :is(#questionsForm,#questionArea,#passageContent) img{max-width:100%!important;height:auto!important}
+body #exSecBar{padding:5px 8px;scrollbar-width:none}
+body #exSecBar .ex-secbtn{min-height:38px;max-width:60vw}
+body #exMobileTabs button{min-height:40px;font-size:13px}
+body #exNavBar .ex-nav-inner{display:grid!important;grid-template-columns:auto minmax(0,1fr) 40px;grid-template-areas:"lead strip tools" "tail tail tail";gap:4px 7px;padding:5px 54px 4px 8px!important}
+body #exNavBar .ex-nav-lead{grid-area:lead}
+body #exNavBar .ex-nav-stat{max-width:64px;font-size:11px;white-space:normal;line-height:1.35}
+body #exNavBar :is(.ex-arrow,.ex-nav-title){display:none}
+body #exNavStrip{grid-area:strip;scrollbar-width:none;gap:6px;padding:2px}
+body #exNavStrip .qnb{flex:0 0 39px;height:40px;border-radius:11px;font-size:14px}
+body #exNavStrip .qnb-s{flex-basis:6px;border:none}
+body #exNavStrip .ans .qnb-s{background:#16a68b}
+body #exNavStrip .cur .qnb-n{background:#193d70;color:white}
+#phoneTools{grid-area:tools;width:40px;height:40px;border-radius:12px;background:#dbeaff;color:#163967;font-size:21px;font-weight:bold}
+#phoneTools[aria-expanded=true]{background:#193d70;color:white}
+body #exNavBar .ex-nav-tail{grid-area:tail;margin:0 -46px 0 0!important;display:grid!important;grid-template-columns:42px repeat(3,minmax(0,1fr))!important;width:auto}
+body #exNavBar .ex-nav-tail button{min-height:42px;white-space:normal;font-size:12px}
+body #exNavBar .ex-nav-tail #exFlagCur span{display:none}
+body #exNavBar:has(#phoneTools[aria-expanded=false]) .ex-nav-tail{display:none!important}
+body[data-campus=exam] #ru-dictionary-fab{bottom:calc(10px + env(safe-area-inset-bottom))!important;right:6px!important}
+body[data-campus=exam]:has(#phoneTools[aria-expanded=true]) #ru-dictionary-fab{bottom:calc(56px + env(safe-area-inset-bottom))!important}
+body[data-campus=exam].typing :is(#exSecBar,#exNavBar,#exMobileTabs,#ru-dictionary-fab){display:none!important}
+body[data-campus=exam].typing header>div>div:first-child{display:none!important}
+body[data-campus=exam].typing header>div{height:auto!important;padding:4px 0!important}
+}
+@media screen and (min-width:768px){#phoneTools{display:none}}
+@media(max-width:767px){
+body[data-campus=exam].typing header #ru-lang-switch{display:none}
+body[data-campus=exam].typing header>.max-w-7xl{min-height:0!important}
+}
+@media(max-width:767px){
+body #exNavStrip .qnb{align-items:stretch!important;justify-content:center;min-width:39px}
+body #exNavStrip .qnb :is(.qnb-s,.qnb-n){width:100%;justify-content:center;align-items:center}
+body #exNavStrip .qnb-n{display:flex}
+body #exNavStrip .qnb-s{display:block}
+body #exNavStrip .qnb.cur{border-color:#193d70;background:#193d70}
+body #exNavStrip .qnb.cur:not(.ans) .qnb-s{background:#193d70}
+body #exNavStrip .qnb.flg .qnb-f{color:#f97b32}
+body #exNavBar .ex-nav-tail #exFlagCur{min-width:38px}
+}
+@media(max-width:767px){
+body.typing #finishTyping{display:block;min-height:38px;background:#ddf4ea;color:#0c614a;border-radius:12px;font-weight:800}
+body.typing header #exFsBtn,body.typing header button[onclick*="PDFPrint"]{display:none!important}
+#finishTyping[hidden]{display:none!important}
+}

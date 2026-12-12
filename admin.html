@@ -40,6 +40,7 @@
 <script defer src="assets/js/tests.js?v=42"></script>
 <script defer src="assets/js/campus.js?v=42"></script>
 <script defer src="assets/js/desk.js"></script>
+<link rel="stylesheet" href="assets/css/sets.css">
 </head>
 <body data-campus="admin" class="bg-gray-50 dark:bg-zinc-950 dark:text-gray-100 min-h-screen transition-colors duration-300">
 <!-- Màn hình chờ: kiểm tra phiên trước khi hiển thị giao diện -->
@@ -530,7 +531,7 @@
                 <button type="button" onclick="qbAdd('multi')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-check2-square"></i><i class="bi bi-check2-square"></i> Trắc nghiệm nhiều đáp án</button>
                 <button type="button" onclick="qbAdd('tf')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-check-circle-fill"></i><i class="bi bi-x-circle-fill"></i> Đúng / Sai</button>
                 <button type="button" onclick="qbAdd('fill')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-pencil-fill"></i> Điền khuyết</button>
-<button type="button" onclick="qbAdd('html_interactive')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-menu-down"></i> Dropdown</button>
+<button type="button" onclick="qbAdd('html_interactive');document.querySelector('#qbBlocks > :last-child')?.scrollIntoView({block:'center'})" class="set-dropdown px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-menu-down"></i> Dropdown</button>
                 <button type="button" onclick="qbAdd('essay')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-file-earmark-text-fill"></i> Tự luận</button>
                 <button type="button" onclick="qbAdd('text')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-pin-angle-fill"></i> Đoạn văn bản / hướng dẫn (không chấm điểm)</button>
                 <label class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition cursor-pointer">
@@ -669,5 +670,6 @@
 <script src="assets/js/ru-language.js?v=campus4"></script>
 <script src="assets/js/ru-finder.js"></script>
 <script>document.querySelectorAll('.media-guide [data-vi]').forEach(el=>el.textContent=el.dataset[window.RULang?.current()||'vi']);</script>
+<script defer src="assets/js/sets.js"></script>
 </body>
 </html>

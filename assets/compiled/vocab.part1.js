@@ -44,7 +44,7 @@
     // Mỗi ngày mở trang ra → yêu cầu ôn bài (1 lần/ngày, có thể bấm "Để sau")
     if (!dailyDone() && sessionPool().length) openQuiz(true);
   }
-  window.onload = initPage;
+  window.onload = () => { window.wordStoreReady = initPage(); };
 
   async function loadWords() {
     const { data, error } = await sbClient.from('vocab_words').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }).range(0, 4999);
@@ -794,7 +794,7 @@ Danh sách: ${JSON.stringify(list)}`;
   // ============================================================
   // HỌC TỪ MỚI: thẻ ghi nhớ → trắc nghiệm → ghép cặp (xong mới vào lịch ôn)
   // ============================================================
-  let L = null;
+  let L = null, topicPool = null;
   const learnModes = { flash: true, choice: true, match: true, type: false, listen: false };
   const GROUP_SIZE = 5;
   const LEARN_LABEL = { flash: 'Thẻ ghi nhớ', choice: 'Trắc nghiệm', match: 'Ghép cặp', type: 'Gõ từ', listen: 'Nghe & gõ' };
@@ -804,7 +804,7 @@ Danh sách: ${JSON.stringify(list)}`;
   const speakW = id => speak(words.find(x => x.id === id)?.word);
 
   function openLearn() { $('learnOverlay').classList.remove('hidden'); renderLearnStart(); }
-  function closeLearn() { $('learnOverlay').classList.add('hidden'); window.speechSynthesis?.cancel(); L = null; renderAll(); }
+  function closeLearn() { $('learnOverlay').classList.add('hidden'); window.speechSynthesis?.cancel(); L = null; topicPool = null; renderAll(); }
   function learnHead(label, i, n) {
     return `<div class="flex items-center justify-between text-xs font-bold text-gray-400 mb-2"><span>Nhóm ${L.g + 1}/${L.groups.length} · Bước ${L.p + 1}/${L.phases.length}: ${label}</span><span>${Math.min(i + 1, n)}/${n}</span></div>
       <div class="h-2 rounded-full bg-gray-100 dark:bg-zinc-800 overflow-hidden"><div class="h-full bg-[#cf1717] transition-all" style="width:${Math.round(i / n * 100)}%"></div></div>`;
@@ -816,7 +816,7 @@ Danh sách: ${JSON.stringify(list)}`;
   const pad2 = n => String(n).padStart(2, '0');
   const dateKey = w => { const d = new Date(w.created_at || Date.now()); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
   function dateGroups() {
-    const m = new Map(); words.forEach(w => { const k = dateKey(w); m.set(k, (m.get(k) || 0) + 1); });
+    const m = new Map(); (topicPool || words).forEach(w => { const k = dateKey(w); m.set(k, (m.get(k) || 0) + 1); });
     return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0]));   // ngày mới nhất ở đầu
   }
   function dateParts(k) {
@@ -830,7 +830,7 @@ Danh sách: ${JSON.stringify(list)}`;
   // Từ hợp lệ: nằm trong các ngày đã chọn; cần có nghĩa trừ khi chỉ học "Nghe & gõ"
   const lnPool = () => {
     const needMeaning = ['flash', 'choice', 'match', 'type'].some(k => learnModes[k]);
-    return words.filter(w => (lnCfg.all || lnCfg.dates.has(dateKey(w))) && (!needMeaning || w.meaning));
+    return (topicPool || words).filter(w => (lnCfg.all || lnCfg.dates.has(dateKey(w))) && (!needMeaning || w.meaning));
   };
 
   function renderLearnStart() {
@@ -840,7 +840,7 @@ Danh sách: ${JSON.stringify(list)}`;
         <span class="block text-2xl font-black leading-tight mt-0.5">${big}</span>
         <span class="block text-[10px] font-bold text-gray-500">${sub}</span>
         <span class="block mt-1 text-[11px] font-black text-[#cf1717]">${count} từ</span></button>`;
-    const strip = card('all', 'Tất cả', '<i class="bi bi-collection"></i>', 'mọi ngày', words.length)
+    const strip = card('all', 'Tất cả', '<i class="bi bi-collection"></i>', 'mọi ngày', (topicPool || words).length)
       + groups.map(([k, n]) => { const p = dateParts(k); return card(k, p.top, p.day, p.mon, n); }).join('');
     $('learnBody').innerHTML = `
       <p class="text-[11px] font-extrabold uppercase text-gray-400 mb-2">1. Số từ muốn học</p>
@@ -974,7 +974,7 @@ Danh sách: ${JSON.stringify(list)}`;
   // ---- Dạng 2: trắc nghiệm (từ → nghĩa, nghĩa → từ). Sai thì hỏi lại ở cuối ----
   function distractors(w, key) {
     const seen = new Set([norm(w[key])]), out = [];
-    for (const x of shuffle(words.filter(x => x.id !== w.id && x[key]))) {
+    for (const x of shuffle((topicPool || words).filter(x => x.id !== w.id && x[key]))) {
       const k = norm(x[key]); if (seen.has(k)) continue;
       seen.add(k); out.push(x[key]); if (out.length === 3) break;
     }
@@ -1108,6 +1108,7 @@ Danh sách: ${JSON.stringify(list)}`;
   function finishGroup() {
     const ws = L.groups[L.g], fresh = ws.filter(w => !w.last_reviewed), iso = new Date().toISOString(), due = new Date(Date.now() + 864e5 - 4 * 36e5).toISOString();
     fresh.forEach(w => Object.assign(w, { last_reviewed: iso, interval_days: 1, reps: 1, ease: w.ease || 2.5, due_at: due }));
+    if(topicPool) for(const w of fresh){const original=words.find(x=>x.id===w.id);if(original)Object.assign(original,{last_reviewed:iso, interval_days:1,reps:1,ease:w.ease,due_at:due})}
     localStorage.setItem(newKey(), newToday() + fresh.length);
     L.learned += ws.length; L.learnedWords.push(...ws);
     Promise.all(fresh.map(w => sbClient.from('vocab_words').update({ last_reviewed: iso, interval_days: 1, reps: 1, ease: w.ease, due_at: due }).eq('id', w.id).eq('user_id', currentUser.id)))

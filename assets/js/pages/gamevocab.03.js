@@ -110,7 +110,7 @@ function record(w, good, srs = false, soft = false) {
     w[good ? 'correct_count' : 'wrong_count']++;
     patch = { correct_count: w.correct_count, wrong_count: w.wrong_count };
   }
-  if (sbClient && user && !DEMO) sbClient.from('vocab_words').update(patch).eq('id', w.id).eq('user_id', user.id).then(({ error }) => { if (error) console.warn(error); });
+  if (!w.setWord && sbClient && user && !DEMO) sbClient.from('vocab_words').update(patch).eq('id', w.id).eq('user_id', user.id).then(({ error }) => { if (error) console.warn(error); });
 }
 
 // ---- đọc phát âm ----
@@ -144,7 +144,7 @@ const GAMES = [
   { id: 6, icon: 'bi-4-square-fill', color: 'from-lime-500 to-green-600', title: 'Wordle mỗi ngày', en: 'Daily Wordle', desc: 'Mỗi ngày một từ lấy từ kho của bạn, có gợi ý nghĩa.', ready: false },
   { id: 7, icon: 'bi-dice-5-fill', color: 'from-indigo-500 to-violet-600', title: 'Cược tự tin', en: 'Confidence Bet', desc: 'Đặt cược mức chắc chắn (thấp, vừa, cao) trước khi trả lời. Đúng mà cược cao thì nhiều điểm.', ready: false }
 ];
-const bestKey = id => `gv_best_${user?.id}_${id}`;
+const bestKey = id => `gv_best_${user?.id}_${id}` + (words[0]?.setID ? '_'+words[0].setID : '');
 const getBest = id => Number(localStorage.getItem(bestKey(id)) || 0);
 
 function renderMenu() {
@@ -530,4 +530,4 @@ async function init() {
   }
   renderMenu();
 }
-window.onload = init;
+window.onload = () => { window.wordStoreReady = init(); };

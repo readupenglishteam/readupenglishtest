@@ -15,7 +15,7 @@ const badge=()=>'<b class="buddy-count" '+(count()?'':'hidden')+'>'+count()+'</b
 const stamp=x=>new Date(x.created_at).toLocaleDateString(t('vi-VN','en-GB'),{day:'numeric',month:'short',year:'numeric'});
 function paint(){
  const n=count(),text=t('Hỗ trợ & đánh giá','Support & feedback');
- btn.querySelector('.buddy-label').textContent=t('Hỗ trợ','Support');
+ btn.querySelector('.buddy-label').textContent=doc.body.dataset.campus==='index'?t('Hỏi đáp','Help'):t('Hỗ trợ','Support');
  btn.setAttribute('aria-label',text+(n?t(', '+n+' phản hồi chưa đọc',', '+n+' unread replies'):''));
  btn.title=text;
  btn.querySelector('b').hidden=!n;btn.querySelector('b').textContent=n;
@@ -23,7 +23,7 @@ function paint(){
  panel.querySelectorAll('.buddy-count').forEach(b=>{b.hidden=!n;b.textContent=n});
 }
 function position(){
- btn.hidden=!user||!['','#today'].includes(location.hash)||!!doc.querySelector('#ru-dictionary-panel:not([hidden])');
+ btn.hidden=(!user||!['','#today'].includes(location.hash))&&doc.body.dataset.campus!=='index'||!!doc.querySelector('#ru-dictionary-panel:not([hidden])');
 }
 function stored(){
  try{return JSON.parse(localStorage.getItem(storageKey))||{}}catch{return {}}
@@ -200,6 +200,7 @@ panel.onsubmit=async e=>{
 };
 doc.querySelectorAll('.media-guide [data-vi]').forEach(el=>el.textContent=t(el.dataset.vi,el.dataset.en));
 btn.onclick=()=>open();
+if(doc.body.dataset.campus==='index')btn.onclick=()=>window.readupFAQ?.(!!user);
 window.addEventListener('hashchange',()=>{panel.close();position()});
 window.addEventListener('ru-language-change',()=>{paint();if(panel.open)render()});
 window.addEventListener('storage',e=>{if(e.key===storageKey){seen=stored();paint();if(screen==='inbox')list()}});
