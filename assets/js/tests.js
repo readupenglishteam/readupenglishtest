@@ -111,30 +111,40 @@ async function welcome(){
  if(sessionStorage.getItem(flag)===marker&&!location.search.includes('notice=1'))return;
  const img=new Image();img.fetchPriority='high';img.alt=t('Thông báo của ReadUp','ReadUp announcement');
  img.onload=()=>{const d=dialog('welcome-img',img.alt);d.append(img);img.onclick=()=>d.close();d.showModal();sessionStorage.setItem(flag,marker)};
- img.src='image/thong-bao-man-hinh.png';
+ return new Promise(resolve=>{
+  const show=img.onload;
+  img.onerror=resolve;img.onload=()=>{show();$('.welcome-img')?.addEventListener('close',resolve,{once:true})};
+  img.src='image/thong-bao-man-hinh.png';
+ });
 }
 function gallery(el){
- const originals=[...el.children],control=document.createElement('button');
- control.className='shots-control';control.type='button';el.before(control);
- let pause=matchMedia('(prefers-reduced-motion: reduce)').matches,visible=false,hover=false,until=0,prev=0,offset=0,id=0;
- function caption(){control.textContent=pause?t('▶ Phát','▶ Play'):t('Ⅱ Tạm dừng','Ⅱ Pause')}
- const copy=originals.map(x=>x.cloneNode(true));copy.forEach(c=>{c.setAttribute('aria-hidden','true');el.append(c)});
- let width;new ResizeObserver(()=>width=copy[0].offsetLeft-originals[0].offsetLeft).observe(originals[0]);
- function tick(now){
-  const dt=Math.min(50,now-prev);prev=now;
-  if(now>until&&width){
-   offset+=dt*.026;
-   if(offset>=1){el.scrollLeft=(el.scrollLeft+Math.floor(offset))%width;offset%=1}
-  }
-  id=requestAnimationFrame(tick);
+ const originals=[...el.children];
+ const clone=()=>originals.map(x=>{const c=x.cloneNode(true);c.setAttribute('aria-hidden','true');return c});
+ el.prepend(...clone());el.append(...clone());
+ let width=0,pos=0,drag=null,prev=0,frame=0,visible=false;
+ function move(x){
+  if(!width)return;
+  pos=width+((x%width)+width)%width;el.scrollLeft=pos;
  }
- function start(){cancelAnimationFrame(id);if(!pause&&visible&&!hover&&!document.hidden)id=requestAnimationFrame(tick)}
- control.onclick=()=>{pause=!pause;caption();start()};
- el.onpointerenter=e=>{hover=e.pointerType==='mouse';start()};el.onpointerleave=()=>{hover=false;start()};
- for(const type of ['touchstart','touchmove','wheel','keydown'])el.addEventListener(type,()=>until=performance.now()+3500,{passive:true});
- new IntersectionObserver(([e])=>{visible=e.isIntersecting;start()}).observe(el);
- document.addEventListener('visibilitychange',start);window.addEventListener('ru-language-change',caption);caption();
+ function measure(){
+  const w=originals[0].offsetLeft-el.firstElementChild.offsetLeft;
+  const ratio=width?pos/width:1;width=w;move(w*ratio);
+ }
+ new ResizeObserver(measure).observe(el);measure();
+ function tick(now){
+  if(!drag)move(pos+Math.min(50,now-prev)*.024);
+  prev=now;frame=requestAnimationFrame(tick);
+ }
+ function run(){cancelAnimationFrame(frame);if(visible&&!document.hidden)frame=requestAnimationFrame(tick)}
+ el.onpointerdown=e=>{if(!e.isPrimary||e.button!==0)return;el.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX}};
+ el.onpointermove=e=>{if(drag?.id===e.pointerId){move(pos+drag.x-e.clientX);drag.x=e.clientX}};
+ el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null};
+ el.ondragstart=()=>false;
+ el.addEventListener('wheel',e=>{if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();move(pos+e.deltaX)}},{passive:false});
+ el.tabIndex=0;el.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();move(pos+(e.key==='ArrowLeft'?-1:1)*originals[0].offsetWidth)}};
+ new IntersectionObserver(([e])=>{visible=e.isIntersecting;run()}).observe(el);
+ document.addEventListener('visibilitychange',run);
 }
 if($('.ri-shots'))gallery($('.ri-shots'));
-welcome().catch(()=>{});
+window.noticeReady=welcome().catch(()=>{});
 })();

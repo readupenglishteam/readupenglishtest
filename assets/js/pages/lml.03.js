@@ -101,6 +101,7 @@
     const items = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
     pel('matGrid').innerHTML = items.map(m => {
       const tn = (topics.find(t => t.id === m.topic_id) || {}).name || '';
+      if(Desk.isDoc(m))return Desk.card(m,tn);
       const best = bestByMaterial[m.id];
       return `<a href="lml.html?token=${encodeURIComponent(m.token)}" class="group block bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl p-3 text-center shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition">
         <div class="aspect-[3/4] rounded-xl bg-gradient-to-br from-[#cf1717] via-red-500 to-orange-500 flex flex-col items-center justify-center text-white p-3 mb-3 shadow-inner">
@@ -159,6 +160,7 @@
   async function openMaterialByToken(token) {
     let { data: m, error } = await sbClient.from('lml_materials').select('*').eq('token', token).eq('is_published', true).maybeSingle();
     if (error || !m) { notify('Không tìm thấy bài hoặc bài chưa xuất bản.'); renderTopics(); renderList(); loadHistory(); return; }
+    if(Desk.isDoc(m)){location.replace(Desk.reader(m));return}
     currentMaterial = m;
     const tp = topics.find(t => t.id === m.topic_id);
     const back = 'lml.html' + (m.topic_id ? '?topic=' + m.topic_id : '');

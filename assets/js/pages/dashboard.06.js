@@ -18,6 +18,7 @@
     }
     currentUser = session.user;
     window.ReadUpBuddy?.start(currentUser);
+    Desk.tour(currentUser.id);
 
     // 3. TẢI SONG SONG TẤT CẢ DỮ LIỆU CÙNG 1 LÚC
     try {
@@ -302,7 +303,7 @@
           <span class="text-[10px] font-bold px-2 py-0.5 bg-red-100 dark:bg-red-950 text-[#cf1717] rounded-full">${escapeHtml(m.lml_topics?.name || 'LML')}</span>
           <h3 class="mt-2 font-extrabold text-sm text-gray-900 dark:text-white group-hover:text-[#cf1717] line-clamp-2">${escapeHtml(m.title)}</h3>
           <p class="mt-1 text-xs text-gray-500 line-clamp-2">${escapeHtml(m.description || '')}</p>
-          <div class="mt-3 text-[11px] text-gray-400 flex items-center justify-between"><span>${new Date(m.created_at).toLocaleDateString('vi-VN')}</span><span class="font-bold text-[#cf1717]">Làm bài <i class="bi bi-arrow-right"></i></span></div>
+          <div class="mt-3 text-[11px] text-gray-400 flex items-center justify-between"><span>${new Date(m.created_at).toLocaleDateString('vi-VN')}</span><span class="font-bold text-[#cf1717]">${Desk.isDoc(m)?Desk.t('Đọc tài liệu','Read document'):'Làm bài'} <i class="bi bi-arrow-right" ></i></span></div>
         </a>`).join('');
     } catch (e) {
       box.innerHTML = '<p class="text-gray-500 text-xs sm:text-sm col-span-full">Không tải được tài liệu LML.</p>';

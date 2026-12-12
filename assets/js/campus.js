@@ -39,7 +39,7 @@ if(page==='assignment'||page==='lml'){
    input.placeholder=work?t('Tìm bài tập…','Find classwork…'):t('Tìm trong học liệu…','Find materials…');
    input.setAttribute('aria-label',input.placeholder);
    const old=sel.value;
-   const items=work?[['Tất cả','All'],['Chưa làm','To do'],['Đang làm','In progress'],['Đã nộp','Submitted'],['Hết hạn, chưa nộp','Overdue']]:[['Mọi học liệu','All materials'],['Chưa có điểm','Ungraded'],['Đã có điểm','Graded']];
+   const items=work?[['Tất cả','All'],['Chưa làm','To do'],['Đang làm','In progress'],['Đã nộp','Submitted'],['Hết hạn, chưa nộp','Overdue']]:[['Mọi học liệu','All materials'],['Chưa có điểm','Ungraded'],['Đã có điểm','Graded'],['Tài liệu','Documents'],['Bài tập','Exercises']];
    sel.replaceChildren(...items.map(([v,e],i)=>new Option(t(v,e),String(i))));sel.value=old||'0';
  };
  titles();onLang(titles);
@@ -49,7 +49,8 @@ if(page==='assignment'||page==='lml'){
    const result=rows.filter(x=>{
      if(query&&!norm([x.title,x.classes?.class_code,work?parseMeta(x.description).text:x.description].join(' ')).includes(query))return false;
      if(!mode)return true;
-     if(!work)return mode===(bestByMaterial[x.id]===undefined?1:2);
+     if(!work&&mode>=3)return mode===3?Desk.isDoc(x):!Desk.isDoc(x);
+     if(!work)return !Desk.isDoc(x)&&mode===(bestByMaterial[x.id]===undefined?1:2);
      const expired=isAssignmentExpired(x);
      return mode===(x._draft&&!expired?2:x._attempt?3:expired?4:1);
    });
@@ -93,6 +94,7 @@ if(['admin','teacher','editLML','vocab','assignment'].includes(page)&&main){
   if(page==='assignment'){
    const a=make('a','',pair('Chọn lớp','My classes'));a.href='#classPickGrid';nav.prepend(a);
   }
+  if(page==='admin'){const a=make('a','',icon('bookshelf')+pair('Quản lý học liệu','Manage library'));a.href='editLML.html#documents';nav.prepend(a)}
   host.prepend(nav);
  }
 }
@@ -256,8 +258,9 @@ function view(scroll=true){
  intro.hidden=!current;
  if(current){
   const row=routes.find(r=>r[0]===k);
+  const mood=k==='section-tin-tuc'?'mail':k==='section-listening'?'wave':k==='section-vocabulary'?'love':'star';
   intro.innerHTML='<a href="#today">'+icon('arrow-left')+pair('Hôm nay','Today')+'</a>'+(row?' / '+pair(row[2],row[3]):'');
-  current.classList.add('cu-visible');
+  intro.insertAdjacentHTML('beforeend','<i aria-hidden="true" class="desk-cat '+mood+'"></i>');current.classList.add('cu-visible');
  }
  if(k==='section-lich-hoc'&&typeof updateSelectedDateDetails==='function'&&exams().length)updateSelectedDateDetails();
  if(k==='section-luyen-am')requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));

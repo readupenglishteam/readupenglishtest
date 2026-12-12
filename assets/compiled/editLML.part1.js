@@ -60,7 +60,7 @@
     }
     pel('gate').classList.add('hidden'); pel('app').classList.remove('hidden');
     await loadTopics();
-    switchTab(localStorage.getItem('lmlAdminTab') || 'topics');
+    switchTab(location.hash==='#documents'?'mats':localStorage.getItem('lmlAdminTab') || 'topics');
   }
 
   function switchTab(t) {
@@ -135,7 +135,7 @@
   function curTopicId() { return pel('matTopicSel').value; }
   async function onMatTopicChange(silent) {
     const id = curTopicId();
-    pel('newMatBtn').disabled = !id;
+    pel('newMatBtn').disabled = !id;pel('newDoc').disabled=!id;
     if (!id) { materials = []; pel('matList').innerHTML = '<p class="text-xs text-gray-400 italic">Hãy chọn một chủ đề trước.</p>'; return; }
     await loadMaterials();
   }
@@ -148,11 +148,11 @@
     if (!materials.length) { pel('matList').innerHTML = '<p class="text-xs text-gray-400 italic">Chủ đề này chưa có bài. Bấm "Tạo bài tập mới".</p>'; return; }
     pel('matList').innerHTML = `<div class="overflow-x-auto"><table class="w-full"><thead class="bg-gray-50 dark:bg-zinc-800/60"><tr><th class="th">Tiêu đề</th><th class="th">Câu</th><th class="th">Điểm</th><th class="th">Trạng thái</th><th class="th">Ngày tạo</th><th class="th text-right">Thao tác</th></tr></thead><tbody>` +
       materials.map(m => `<tr class="border-t dark:border-zinc-800">
-        <td class="td font-bold">${esc(m.title)}</td><td class="td">${countQ(m.questions || [])}</td><td class="td">${rnd(m.total_points)}</td>
+        <td class="td font-bold">${esc(m.title)}</td><td class="td">${Desk.isDoc(m)?'📖':countQ(m.questions || [])}</td><td class="td">${Desk.isDoc(m)?'—':rnd(m.total_points)}</td>
         <td class="td">${m.is_published ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Đã xuất bản</span>' : '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-gray-200 text-gray-600">Bản nháp</span>'}</td>
         <td class="td text-gray-500">${fmtDT(m.created_at)}</td>
         <td class="td text-right whitespace-nowrap">
-          <a href="lml.html?courses=${encodeURIComponent(m.token)}" target="_blank" class="px-2 text-emerald-600 hover:underline text-xs font-bold"><i class="bi bi-eye"></i> Xem</a>
+          <a ${Desk.link(m,true)} class="px-2 text-emerald-600 hover:underline text-xs font-bold"><i class="bi bi-eye"></i> Xem</a>
           <button onclick="editMaterial('${m.id}')" class="px-2 text-indigo-500 hover:underline text-xs font-bold"><i class="bi bi-pencil"></i> Sửa</button>
           <button onclick="deleteMaterial('${m.id}')" class="px-2 text-red-500 hover:underline text-xs font-bold"><i class="bi bi-trash"></i> Xóa</button>
         </td></tr>`).join('') + '</tbody></table></div>';
@@ -289,7 +289,7 @@
     pel('builderModal').classList.remove('hidden'); pel('builderModal').classList.add('flex');
   }
   function closeBuilder() { pel('builderModal').classList.add('hidden'); pel('builderModal').classList.remove('flex'); }
-  function editMaterial(id) { const m = materials.find(x => x.id === id); if (m) openBuilder(m); }
+  function editMaterial(id) { const m = materials.find(x => String(x.id)===String(id)); if (m) Desk.isDoc(m)?openDoc(m):openBuilder(m); }
   function copyAsToken() {
     const text = pel('asTokenPreview').innerText;
     navigator.clipboard?.writeText(text).then(() => notify('📋 Đã sao chép đường dẫn!')).catch(() => notify('⚠️ Không sao chép được, hãy copy thủ công.'));
@@ -618,9 +618,9 @@
     if (!tid) { pel('scBox').innerHTML = '<p class="text-xs text-gray-400 italic">Hãy chọn một chủ đề.</p>'; return; }
     pel('scBox').innerHTML = '<p class="text-xs text-gray-400 italic"><i class="bi bi-hourglass-split"></i> Đang tải...</p>';
     try {
-      const { data: ms, error } = await sbClient.from('lml_materials').select('id,title,total_points,is_published').eq('topic_id', tid).order('created_at', { ascending: false });
+      const { data: ms, error } = await sbClient.from('lml_materials').select('id,token,title,total_points,is_published').eq('topic_id', tid).order('created_at', { ascending: false });
       if (error) throw error;
-      scMats = ms || [];
+      scMats = (ms || []).filter(x=>!Desk.isDoc(x));
       scAttempts = scMats.length ? await fetchAll(() => sbClient.from('lml_attempts').select('id,material_id,user_id,auto_score,total_points,has_essay,submitted_at').in('material_id', scMats.map(m => m.id)).order('submitted_at', { ascending: false })) : [];
       const uids = [...new Set(scAttempts.map(a => a.user_id))];
       scNames = {};
@@ -674,7 +674,7 @@
     XLSX.writeFile(wb, 'LML_' + slugify(scCurMat.title) + '.xlsx');
   }
 
-  init();
+  document.addEventListener('DOMContentLoaded',init,{once:true});
 
 
 ;
