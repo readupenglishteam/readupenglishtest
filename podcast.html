@@ -24,7 +24,7 @@ nav button,.tools button{font-size:13px;padding:8px}#cards{max-height:530px;scro
 <main hidden>
 <header><a class="logo" href="dashboard.html">← Read<b>Up</b> English</a><button class="primary" id="add">＋ Thêm bài nghe</button></header>
 <h1>Luyện nghe Podcast <i class="bi bi-soundwave" style="color:#cf4158"></i></h1>
-<section><article><div id="screen"></div><footer><div class="row tools"><button id="a">Đặt A</button><button id="b">Đặt B</button><button id="loop">↻ Lặp đoạn</button><button id="resume"></button><button id="import">Nhập phụ đề</button><input hidden style="display:none" id="file" type="file" accept=".srt,.vtt,.txt"></div><small id="hint"></small>
+<section><article><div id="screen"></div><footer><div class="row tools"><button id="a">Đặt A</button><button id="b">Đặt B</button><button id="loop">↻ Lặp đoạn</button><button id="resume"></button><button id="fetch">Tải lời YouTube</button><button id="paste">Dán lời YouTube</button><button id="import">Nhập tệp</button><input hidden style="display:none" id="file" type="file" accept=".srt,.vtt,.txt"></div><small id="hint"></small>
 <strong id="series"></strong><h2 id="title"></h2>
 <div class="row between"><small><span id="sync">Lưu trên máy</span></small><a id="link" target="_blank" rel="noopener">YouTube ↗</a></div>
 </footer></article>
@@ -35,9 +35,10 @@ nav button,.tools button{font-size:13px;padding:8px}#cards{max-height:530px;scro
 <dialog><form><h2>Thêm bài nghe</h2>
 <label>Liên kết YouTube<input required type="url" placeholder="https://youtu.be/…"></label>
 <label>Tên bài<input required maxlength="100"></label>
-<label>Từ vựng · mỗi dòng một từ<textarea required rows="6" placeholder="take in | tiếp thu | I need time to take it in."></textarea></label>
+<label>Từ vựng tùy chọn · mỗi dòng một từ<textarea rows="6" placeholder="take in | tiếp thu | I need time to take it in."></textarea></label>
 <p>Nhập từ | nghĩa tiếng Việt | ví dụ (có thể bỏ ví dụ).</p>
-<label>Lời thoại song ngữ (giây bắt đầu | kết thúc | Anh | Việt)<textarea id="raw" rows="5" placeholder="0 | 2.5 | Good morning! | Chào buổi sáng!"></textarea></label><label hidden id="admin"><input type="checkbox" id="publish"> Đăng cho tất cả học viên</label><div class="row"><button class="primary">Lưu bài</button><button type="button" id="cancel">Hủy</button></div></form></dialog>
+<button type="button" id="lookup">Lấy lời từ link YouTube</button><label>Lời thoại song ngữ (giây bắt đầu | kết thúc | Anh | Việt)<textarea id="raw" rows="5" placeholder="0 | 2.5 | Good morning! | Chào buổi sáng!"></textarea></label><label hidden id="admin"><input type="checkbox" id="publish"> Đăng cho tất cả học viên</label><div class="row"><button class="primary">Lưu bài</button><button type="button" id="cancel">Hủy</button></div></form></dialog>
+<dialog id="pasteBox"><h2>Dán lời YouTube</h2><p>Mở mô tả video trên YouTube → Hiện bản chép lời. Sao chép cả mốc giờ và nội dung. Mốc giờ có thể nằm trên dòng riêng.</p><textarea rows="9" id="pasted" placeholder="0:02 Hello everyone!&#10;0:05 Welcome back."></textarea><button id="apply">Áp dụng</button> <button onclick="this.closest('dialog').close()">Hủy</button></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const $=s=>document.querySelector(s), tabs=[...document.querySelectorAll('nav button')]
@@ -52,7 +53,7 @@ const base=[{id:'j2PdEQpu5js',title:"Why you need a good night’s sleep",words:
 let key,state,lesson,mode=0
 const demo={id:'train-demo1',title:'Three stops too late',cues:[[0.0, 2.905, "Have you ever fallen asleep on a train?", "B\u1ea1n \u0111\u00e3 bao gi\u1edd ng\u1ee7 qu\u00ean tr\u00ean t\u00e0u ch\u01b0a?", [0.162, 0.366, 0.551, 0.815, 1.237, 1.645, 1.813, 1.863]], [2.905, 6.14, "Last Friday I decided to take a nap.", "Th\u1ee9 S\u00e1u tu\u1ea7n tr\u01b0\u1edbc, t\u00f4i quy\u1ebft \u0111\u1ecbnh ch\u1ee3p m\u1eaft m\u1ed9t l\u00e1t.", [3.13, 3.514, 3.95, 4.109, 4.502, 4.631, 4.978, 5.027]], [6.14, 8.745, "I set an alarm for twenty minutes.", "T\u00f4i \u0111\u1eb7t b\u00e1o th\u1ee9c sau hai m\u01b0\u01a1i ph\u00fat.", [6.349, 6.457, 6.701, 6.854, 7.203, 7.352, 7.716]], [8.745, 11.095, "But my phone was on silent.", "Nh\u01b0ng \u0111i\u1ec7n tho\u1ea1i l\u1ea1i \u1edf ch\u1ebf \u0111\u1ed9 im l\u1eb7ng.", [8.961, 9.103, 9.301, 9.617, 9.762, 9.918]], [11.095, 14.125, "When I woke up, the train was empty.", "Khi t\u00f4i t\u1ec9nh d\u1eady, tr\u00ean t\u00e0u ch\u1eb3ng c\u00f2n ai.", [11.319, 11.462, 11.593, 11.892, 12.253, 12.343, 12.735, 12.891]], [14.125, 17.24, "I had missed my stop by three stations.", "T\u00f4i \u0111\u00e3 \u0111i qu\u00e1 ba ga.", [14.334, 14.429, 14.578, 14.887, 15.072, 15.484, 15.623, 15.866]], [17.24, 21.335, "Now I always check the volume before I close my eyes.", "Gi\u1edd t\u00f4i lu\u00f4n ki\u1ec3m tra \u00e2m l\u01b0\u1ee3ng tr\u01b0\u1edbc khi nh\u1eafm m\u1eaft.", [17.465, 17.736, 17.951, 18.338, 18.683, 18.744, 19.194, 19.589, 19.689, 20.114, 20.319]]],words:[
 ['take a nap','chợp mắt','I often take a nap after lunch.'],['alarm','báo thức','Set an alarm for six.'],['on silent','ở chế độ im lặng','My phone is on silent.'],['empty','trống, vắng người','The bus was empty.'],['missed my stop','đã đi quá điểm xuống','I missed my stop again.'],['volume','âm lượng','Please turn up the volume.']]}
-base[0].cues=[[2,6,'Hello, this is 6 Minute English from BBC Learning English.','Xin chào, đây là chương trình 6 Minute English của BBC Learning English.'],[6,9.9,'I’m Georgie, and we’re ready to start, Phil… Phil?!','Mình là Georgie, sẵn sàng bắt đầu rồi, Phil ơi!']]
+base[0].cues=[]
 base.unshift(demo)
 let db,uid,player,audio,ready=false,active=-1,focusIndex=0,stopAt=null,A=null,B=null,repeat=false,cloud=false,dirty=false,writing=false
 const now=()=>audio?audio.currentTime:ready?player.getCurrentTime():0
@@ -83,7 +84,10 @@ function mount(item){
  if(player?.destroy)player.destroy()
  ready=false;player=audio=null;active=-1;focusIndex=0;resetLoop()
  const screen=$('#screen');screen.replaceChildren()
- $('#hint').textContent=item===demo?'Giọng đọc mẫu • Có mốc từng từ':item===base[1]?'Bản mẫu chỉ có 2 câu mở đầu, mốc ước tính. Nhập phụ đề để học tiếp.':'Chọn một câu để nghe lại. Mốc từng từ được ước tính nếu thiếu.'
+ loadSerial++
+ $('#fetch').hidden=$('#paste').hidden=item===demo
+ $('#hint').textContent=item===demo?'Giọng đọc mẫu • Có mốc từng từ':'Từng từ chạy gần đúng nếu chỉ có thời gian theo đoạn.'
+ if(item!==demo&&!item.cues.length)autoLoad(item)
  $('#link').hidden=item===demo
  $('#resume').hidden=!state.progress[item.id];$('#resume').textContent='Tiếp tục '+clock(state.progress[item.id]||0)
  if(item===demo){
@@ -93,7 +97,7 @@ function mount(item){
  node(screen,'div','Đang mở YouTube…').id='yt'
  const init=()=>{
  if(lesson!==item)return
- player=new YT.Player('yt',{videoId:item.id,playerVars:{playsinline:1,origin:location.origin},events:{onReady:()=>{ready=true},onError:()=>{$('#hint').textContent='Không phát được video nhúng. Mở YouTube hoặc thử video khác.'}}})
+ player=new YT.Player('yt',{videoId:item.id,playerVars:{playsinline:1,cc_lang_pref:'en',cc_load_policy:1,origin:location.origin},events:{onReady:()=>{ready=true},onError:()=>{$('#hint').textContent='Không phát được video nhúng. Mở YouTube hoặc thử video khác.'}}})
  }
  if(window.YT?.Player)init()
  else{window.onYouTubeIframeAPIReady=init;if(!$('#ytapi')){const s=document.createElement('script');s.id='ytapi';s.src='https://www.youtube.com/iframe_api';document.head.append(s)}}
@@ -114,10 +118,10 @@ function drawText(parent,c){
 }
 function study(box,m){
  const cues=lesson.cues
- if(!cues.length){node(box,'p','Bài này chưa có lời. Chọn Nhập phụ đề bên dưới video.');return}
+ if(!cues.length){node(box,'p','Khi có phụ đề, lời thoại sẽ hiện ở đây.');return}
  if(m===3){
  const toggle=node(box,'button',state.hide?'Hiện tiếng Việt':'Ẩn tiếng Việt',()=>{state.hide=!state.hide;save();render(m)})
- const list=node(box,'div','');list.id='list'
+ toggle.hidden=!cues.some(c=>c[3]);const list=node(box,'div','');list.id='list'
  cues.forEach((c,i)=>{
  const b=node(list,'button','',()=>{resetLoop();focusIndex=i;playAt(c[0])})
  node(b,'small',clock(c[0]));drawText(node(b,'div',''),c)
@@ -172,9 +176,67 @@ setInterval(()=>{
  highlight(t)
  if(t>0&&Math.abs(t-(state.progress[lesson.id]||0))>1){state.progress[lesson.id]=t;save()}
 },60)
+let loadSerial=0
+async function getCues(id){
+ const {data:{session}}=await db.auth.getSession()
+ if(!session)throw Error()
+ const result=await fetch('/api/transcript?id='+encodeURIComponent(id),{headers:{Authorization:'Bearer '+session.access_token},signal:AbortSignal.timeout(20000)})
+ if(!result.ok)throw Error()
+ const data=await result.json()
+ if(data.id!==id||!data.cues?.length)throw Error()
+ return data.cues
+}
+async function autoLoad(item){
+ const ticket=++loadSerial
+ $('#hint').textContent='Đang tìm phụ đề tiếng Anh trên YouTube…'
+ try{
+ const cues=await getCues(item.id)
+ if(ticket!==loadSerial||lesson!==item)return
+ item.cues=cues;focusIndex=0;resetLoop()
+ if(mode>=3)render(mode)
+ $('#hint').textContent=cues.length+' đoạn tiếng Anh từ YouTube • Chữ chạy ước tính ở đoạn thiếu mốc từng từ.'
+ }catch{
+ if(ticket===loadSerial&&lesson===item)$('#hint').textContent='Không tải được phụ đề. Thử lại hoặc chọn Dán lời YouTube. '+(item.cues.length?'Vẫn giữ lời hiện có.':'Có thể bật CC trên video.')
+ }
+}
+$('#fetch').onclick=()=>autoLoad(lesson)
+$('#paste').onclick=()=>$('#pasteBox').showModal()
+$('#apply').onclick=()=>{
+ try{
+ const rows=parse($('#pasted').value)
+ if(!rows.length)throw Error('Hãy dán lời có mốc thời gian.')
+ loadSerial++;lesson.cues=state.overrides[lesson.id]=rows;save();focusIndex=0;resetLoop();render(3)
+ $('#hint').textContent='Đã lưu '+rows.length+' đoạn. Mốc cuối mỗi đoạn được ước lượng nếu thiếu.'
+ $('#pasteBox').close();$('#pasted').value=''
+ }catch(err){alert(err.message)}
+}
+$('#lookup').onclick=async()=>{
+ const input=$('form input[type=url]'),link=input.value
+ try{
+ const url=new URL(link),id=url.hostname==='youtu.be'?url.pathname.slice(1):url.searchParams.get('v')||url.pathname.split('/').pop()
+ const cues=await getCues(id)
+ if(input.value===link&&dialog.open&&(!$('#raw').value||confirm('Thay lời thoại đang nhập?')))$('#raw').value=cues.map(c=>[...c.slice(0,4),c[4]?.join(' ')||''].join(' | ')).join('\n')
+ }catch{alert('Chưa lấy được lời. Bạn có thể dán lời kèm mốc giờ hoặc để trống để tự thử khi mở bài.')}
+}
+
 function parse(raw){
  if(!raw.trim())return []
  const time=s=>s.trim().replace(',','.').split(':').reduce((t,x)=>60*t+Number(x),0)
+ if(!raw.includes('-->')&&!raw.includes('|')){
+ const parts=[]
+ for(const line of raw.split(/\r?\n/)){
+ const match=line.trim().match(/^(\d+(?::\d{2}){1,2}(?:[.,]\d+)?)(?:\s+|$)(.*)$/)
+ if(match){
+ const t=time(match[1])
+ if(t<(parts.at(-1)?.[0]??0))throw Error('Mốc thời gian phải tăng dần.')
+ if(t!==parts.at(-1)?.[0])parts.push([t,0,'',''])
+ parts.at(-1)[2]+=' '+match[2]
+ }else if(parts.length)parts.at(-1)[2]+=' '+line
+ }
+ if(!parts.length)throw Error('Thiếu mốc thời gian.')
+ parts.forEach((c,i)=>{c[1]=parts[i+1]?.[0]??c[0]+5;c[2]=c[2].trim().replace(/\s+/g,' ')})
+ return parts.filter(c=>c[2])
+ }
  let last=0
  const rows=raw.includes('-->')?raw.trim().replace(/\r/g,'').split(/\n\s*\n/).filter(x=>x.includes('-->')).map(x=>{
  const lines=x.split('\n'),i=lines.findIndex(l=>l.includes('-->'))
@@ -194,7 +256,7 @@ $('#file').onchange=async e=>{
  if(!file)return
  try{
  const cues=parse(await file.text());if(!cues.length)return
- state.overrides[item.id]=cues;item.cues=cues;save()
+ if(item===lesson)loadSerial++;state.overrides[item.id]=cues;item.cues=cues;save()
  if(item===lesson){focusIndex=0;resetLoop();render(3);$('#hint').textContent='Đã nhập '+cues.length+' câu cho tài khoản này.'}
  }catch(err){alert(err.message)}
 }
@@ -265,7 +327,7 @@ function render(m){
  });star.title=saved?'Bỏ lưu':'Lưu từ';star.style.marginLeft='auto'
  node(div,'div',meaning);if(example)node(div,'p',example)
  })
- if(!box.children.length)node(box,'p','Nhấn ☆ trong mục Từ vựng để lưu từ của bài này.')
+ if(!words.length)node(box,'p','Chưa có từ vựng cho bài này.');else if(!box.children.length)node(box,'p','Nhấn ☆ trong mục Từ vựng để lưu từ của bài này.')
 }
 const dialog=$('dialog')
 $('#add').onclick=()=>dialog.showModal();$('#cancel').onclick=()=>dialog.close()
@@ -277,12 +339,12 @@ $('form').onsubmit=async e=>{
  if(!id||!/^[-\w]{11}$/.test(id)||!title)return alert('Kiểm tra tên bài và link video YouTube.')
  if([...base,...state.extra].some(l=>l.id===id))return alert('Video này đã có trong danh sách.')
  const words=lines.split('\n').filter(s=>s.trim()).map(s=>s.split('|').map(x=>x.trim()))
- if(!words.length||words.some(x=>!x[0]||!x[1]||x.length>3))return alert('Mỗi dòng cần có từ | nghĩa | ví dụ.')
+ if(!lines.trim())words.length=0;else if(words.some(x=>!x[0]||!x[1]||x.length>3))return alert('Mỗi dòng cần có từ | nghĩa | ví dụ.')
  let cues
  try{cues=parse($('#raw').value)}catch(err){return alert(err.message)}
  const item={id,title,words,cues}
  if($('#publish').checked){
- if(!cues.length||cues.some(c=>!c[3]))return alert('Cần lời thoại song ngữ để đăng bài.')
+ if(!cues.length)return alert('Hãy tải hoặc nhập lời trước khi đăng.')
  const {error}=await db.from('ru_listen_lessons').insert({video:id,payload:item})
  if(error)return alert('Không đăng được. Kiểm tra quyền và video trùng.')
  base.push(item)
@@ -311,7 +373,7 @@ async function start(){
  $('#admin').hidden=!admin.data?.length
  }catch{}
  state.progress??={};state.overrides??={}
- select(base[0]);$('#status').hidden=true;$('main').hidden=false
+ select(base[1]);$('#status').hidden=true;$('main').hidden=false
 }
 start().catch(()=>$('#status').textContent='Không thể mở bài học. Hãy kiểm tra kết nối và tải lại trang.')
 </script></html>
