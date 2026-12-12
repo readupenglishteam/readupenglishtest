@@ -255,3 +255,6 @@ grammarly-extension,grammarly-popups,grammarly-desktop-integration,grammarly-car
 #exQs .rp-meta{flex-wrap:wrap;align-items:baseline;color:#4b5563}
 #exQs .rp-left{margin-left:auto;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .dark #exQs .rp-meta{color:#d4d4d8}
+
+/* Thẻ câu hỏi rộng bằng khung Reading (lúc làm bài + xem kết quả) */
+.xwrap .nrm,.xwrap .rsplit,.xwrap .rsplit-frame,#app.info-wide .nrm,#app.info-wide .rsplit,#app.info-wide .rsplit-frame{max-width:none}

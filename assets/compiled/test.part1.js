@@ -53,9 +53,29 @@ const logo = `<div class="flex flex-col items-center mb-6"><div class="w-20 h-20
 const card = 'bg-white/80 dark:bg-zinc-900/80 backdrop-blur border border-gray-200 dark:border-zinc-800 rounded-3xl shadow-xl';
 const inp = 'w-full p-3 rounded-xl border dark:bg-zinc-800 dark:border-zinc-700 text-sm focus:outline-none focus:ring-2 focus:ring-[#cf1717]';
 
+/* ---------- NGĂN CHUYỂN BÀI (chỉ ở danh sách bài thi + màn xem kết quả) ---------- */
+let flashTid=null, flashUntil=0;
+const isDone=t=>!t.cancelled&&!!(t.submitted||+t.attempts_used>0);
+function hideDrawer(){ if(window.RUDrawer) RUDrawer.hide(); }
+function syncDrawer(currentId){
+  if(!window.RUDrawer) return;
+  if(X&&!X.done) return hideDrawer();   // đang làm bài: không hiện
+  RUDrawer.set({title:cls?`${cls.class_code} — ${cls.title}`:'', items:tests.map(t=>({id:t.id,title:t.title,done:isDone(t),current:t.id===currentId,onClick:()=>openFromDrawer(t.id)}))});
+}
+async function openFromDrawer(id){
+  const t=tests.find(x=>x.id===id); if(!t) return;
+  const n=nowMs(), open=n>=new Date(t.open_at).getTime(), closed=n>=new Date(t.close_at).getTime();
+  if(isDone(t)&&closed&&t.show_result) return showResult(id);
+  if(!$('testList')) await pickClass(cls);
+  flashTid=id; flashUntil=Date.now()+2000; renderTests();
+  const card=[...document.querySelectorAll('#testList [data-tid]')].find(e=>e.dataset.tid===String(id));
+  if(card) card.scrollIntoView({behavior:'smooth',block:'center'});
+  if(!t.cancelled&&open&&!closed&&!isDone(t)) askPass(id);
+}
+
 /* ---------- MÀN 1: THÔNG TIN ---------- */
 function screenInfo(){
-  clearInterval(ticker);
+  clearInterval(ticker); hideDrawer();
   $('app').classList.add('info-wide');
   $('app').innerHTML = `<div class="lg:grid lg:grid-cols-2 lg:gap-10 lg:items-center">
     <div class="hidden lg:flex justify-center items-center"><img src="https://i.ibb.co/YFwT790Y/Nh-m-h-c-ti-ng-Anh-Read-Up-n-ng-ng.png" alt="Học tiếng Anh cùng Read Up English" loading="lazy" draggable="false" class="w-full max-w-[34rem] max-h-[80vh] object-contain pointer-events-none select-none drop-shadow-2xl"></div>
@@ -83,6 +103,7 @@ async function findClasses(){
 /* ---------- MÀN 2: CHỌN LỚP ---------- */
 const meChip=()=>me?`<span class="inline-flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400 max-w-full"><i class="bi bi-person-badge"></i><span class="truncate">${esc(me.name)} · ${esc(me.email)}</span></span>`:'';
 function screenClasses(list){
+  hideDrawer();
   $('app').classList.remove('info-wide'); clearInterval(ticker); sessionStorage.setItem('rt_classes',JSON.stringify(list)); sessionStorage.removeItem('rt_cls');
   $('app').innerHTML = `${logo}<div class="max-w-xl mx-auto">
     <div class="flex justify-between items-center mb-3"><h1 class="text-lg font-extrabold"><i class="bi bi-person-circle text-[#cf1717]"></i> Xin chào, ${esc(me.name)}</h1><button onclick="logout()" class="text-xs font-bold text-[#cf1717] hover:underline">Đổi thí sinh</button></div>
@@ -110,6 +131,7 @@ function renderTests(){
     <div class="${card} p-5 mb-4"><div class="text-xs font-black text-[#cf1717] uppercase">${esc(cls.class_code)}</div><div class="text-xl font-extrabold">${esc(cls.title)}</div><div class="text-sm text-gray-500">${esc(cls.info||'')}</div></div>
     <div id="testList" class="space-y-3"></div></div>`;
   $('testList').innerHTML = tests.length ? tests.map(testCard).join('') : '<p class="text-center text-gray-400 italic py-8">Lớp này chưa có bài thi nào.</p>';
+  syncDrawer();
 }
 function testCard(t){
   const n=nowMs(), op=new Date(t.open_at).getTime(), cl=new Date(t.close_at).getTime();
@@ -129,7 +151,7 @@ function testCard(t){
   else act=`<button onclick="askPass('${t.id}')" class="btn">${t.started?'Tiếp tục làm bài':'Vào làm bài'}</button>`;
   const attTxt=!hasAtt?'':(max?`Attempts: <b>${used} / ${max}</b>`:`Attempts: <b>${used}</b> · Unlimited — highest grade counts`);
   const note=String(t.note??t.description??'').replace(/\[\[ru:[a-z]+(?:=[^\]]*)?\]\]/g,'').trim();
-  return `<div class="${card} p-5 flex flex-wrap items-center gap-4">
+  return `<div data-tid="${esc(t.id)}" ${t.id===flashTid&&Date.now()<flashUntil?'style="outline:3px solid #cf1717"':''} class="${card} p-5 flex flex-wrap items-center gap-4">
     <div class="w-12 h-12 rounded-xl bg-pink-500 flex items-center justify-center text-white text-2xl flex-shrink-0"><i class="bi bi-ui-checks"></i></div>
     <div class="flex-1 min-w-[12rem]"><div class="text-lg font-semibold">${esc(t.title)}</div>
       <div class="text-sm"><b>Đã mở:</b> ${fmt(t.open_at)}</div><div class="text-sm"><b>Đã đóng:</b> ${fmt(t.close_at)}</div>
@@ -166,6 +188,7 @@ async function enter(id){
 /* ---------- PHÒNG THI ---------- */
 function startExam(d,aid,srv){
   offset=new Date(d.now).getTime()-Date.now();
+  hideDrawer();
   sweepOldSaves();
   const key='rt_ans_'+d.session_id, loc=loadSaved(d.session_id), t=tests.find(x=>x.id===aid);
   // gộp bản lưu trên máy và trên server: lấy đáp án của bản MỚI hơn, thời gian còn lại là số NHỎ hơn
@@ -565,6 +588,7 @@ async function showResult(id){
   initTestReadingSplits($('app'));
   if(window.RUParts) RUParts.wireReview($('app'));
   clearInterval(ticker); scrollTo(0,0); $('exam').classList.remove('reading-mode');
+  syncDrawer(id);
 }
 
 /* ---------- CHỐNG SAO CHÉP ---------- */

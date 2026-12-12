@@ -139,6 +139,7 @@
   // ĐĂNG NHẬP NGAY TRONG TRANG ASSIGNMENT
   // =====================================================================
   function showLoginView(note) {
+    window.RUDrawer?.hide();
     ['classPickView', 'listView', 'attemptView'].forEach(id => pel(id)?.classList.add('hidden'));
     pel('mustChangePwBanner')?.classList.add('hidden');
     pel('headerUserArea')?.classList.add('hidden');
@@ -746,6 +747,7 @@
   // CHẾ ĐỘ 0: CHỌN LỚP — học sinh chọn lớp trước, sau đó mới thấy danh sách bài tập của lớp đó
   // =====================================================================
   async function loadClassPicker() {
+    window.RUDrawer?.hide();
     pel('classPickView').classList.remove('hidden');
     if (isStaffRole()) {
       // Giáo viên / trợ giảng không có lịch học & bảng điểm của học sinh -> ẩn các phần đó
@@ -804,6 +806,34 @@
   // =====================================================================
   // CHẾ ĐỘ 1: DANH SÁCH BÀI TẬP của 1 lớp đã chọn
   // =====================================================================
+  // ----- Ngăn chuyển bài: chỉ ở danh sách bài tập của lớp + màn xem kết quả
+  function hideDrawer() { if (window.RUDrawer) RUDrawer.hide(); }
+  function paintDrawer(rows, currentId, doneId) {
+    if (!window.RUDrawer) return;
+    const c = rows.find(x => x.classes)?.classes;
+    RUDrawer.set({ title: c ? `${c.class_code} — ${c.title}` : T('Danh sách bài tập', 'Assignments'),
+      items: rows.map(x => ({ id: x.id, title: x.title, done: !!x._attempt || x.id === doneId, current: x.id === currentId, href: 'assignment.html?courses=' + encodeURIComponent(x.token) })) });
+  }
+  // Màn xem kết quả được mở thẳng bằng link nên phải tự tải danh sách bài của lớp
+  async function drawerForResult(a, submitted) {
+    if (!window.RUDrawer || !currentUser) return;
+    const onResult = () => currentAssignment === a && !pel('resultView').classList.contains('hidden');
+    const doneId = submitted ? a.id : null;
+    const cached = cacheGet('alist:' + a.class_id + ':' + currentUser.id);
+    if (cached && cached.length) paintDrawer(cached, a.id, doneId); else hideDrawer();
+    let q = sbClient.from('assignments').select('id, token, title, classes(title, class_code)').eq('class_id', a.class_id);
+    if (!isStaffRole()) q = q.eq('is_published', true).not('is_test', 'is', true);
+    const { data, error } = await q.order('created_at', { ascending: false });
+    if (error || !data || !onResult()) return;
+    if (!isStaffRole() && data.length) {
+      const { data: mine } = await sbClient.from('assignment_attempts').select('assignment_id').eq('student_id', currentUser.id).in('assignment_id', data.map(x => x.id));
+      const done = new Set((mine || []).map(x => String(x.assignment_id)));
+      data.forEach(x => x._attempt = done.has(String(x.id)));
+      if (!onResult()) return;
+    }
+    paintDrawer(data, a.id, doneId);
+  }
+
   async function loadList(classId) {
     pel('listView').classList.remove('hidden');
     if (!canUseAssignments()) {
@@ -847,7 +877,7 @@
     allAssignments = data || [];
     if (isStaffRole()) allAssignments.forEach(x => { const tag = (x.is_test ? '[TEST] ' : '') + (x.is_published === false ? '[Đang ẩn] ' : ''); if (tag && !String(x.title).startsWith(tag)) x.title = tag + x.title; });
     pel('emptyMsg').classList.toggle('hidden', !!allAssignments.length);
-    if (!allAssignments.length) { cacheSet(cacheKey, []); return; }
+    if (!allAssignments.length) { hideDrawer(); cacheSet(cacheKey, []); return; }
 
     // Kiểm tra bài nào học sinh đã nộp (giáo viên / trợ giảng: bài xem thử không lưu nên bỏ qua)
     if (isStaffRole()) {
@@ -911,6 +941,7 @@
       pagerHtml += `<button onclick="goPage(${i})" class="w-8 h-8 rounded-lg text-xs font-bold transition ${i === currentPage ? 'bg-[#cf1717] text-white' : 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-zinc-700'}">${i}</button>`;
     }
     pel('pager').innerHTML = totalPages > 1 ? pagerHtml : '';
+    if (!pel('listView').classList.contains('hidden')) paintDrawer(allAssignments);
   }
   function goPage(p) { currentPage = p; renderPage(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
 
@@ -971,6 +1002,7 @@
 
   // Dựng màn hình làm bài (mới tinh hoặc khôi phục từ bản nháp)
   function startAttemptScreen(a, draft) {
+    hideDrawer();
     const staff = isStaffRole();
     currentAssignment = a;
     pel('classPickView')?.classList.add('hidden'); pel('listView')?.classList.add('hidden'); pel('resultView')?.classList.add('hidden');
@@ -1884,6 +1916,7 @@
     rvRenderAll();
     wireReviewAudio(pel('reviewArea'));
     initReadingHighlighting();
+    drawerForResult(a, !attempt._empty);
   }
 
   function rvRenderAll() {

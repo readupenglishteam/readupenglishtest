@@ -1,0 +1,30 @@
+/* ReadUp Drawer — ngăn chuyển bài ở cạnh trái */
+.rud-tab[hidden],.rud-panel[hidden],.rud-back[hidden]{display:none!important}
+.rud-tab{position:fixed;left:0;top:6rem;z-index:90;width:3rem;height:3.2rem;display:flex;align-items:center;justify-content:center;background:#fff;color:#27272a;border:3px solid #cf1717;border-left:0;border-radius:0 999px 999px 0;font-size:1.25rem;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.14)}
+.rud-tab.away{visibility:hidden}
+.rud-back{position:fixed;inset:0;z-index:91;background:rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s}
+.rud-back.open{opacity:1;pointer-events:auto}
+.rud-panel{position:fixed;left:0;top:0;bottom:0;z-index:92;width:min(20rem,86vw);display:flex;flex-direction:column;background:#f8f9fa;box-shadow:8px 0 28px rgba(0,0,0,.18);transform:translateX(-105%);transition:transform .22s ease}
+.rud-panel.open{transform:none}
+.rud-top{padding:.6rem;border-bottom:1px solid #e5e7eb}
+.rud-x{width:2.8rem;height:2.6rem;border:2.5px solid #cf1717;border-radius:.7rem;background:#fff;color:#18181b;font-size:1.5rem;line-height:1;cursor:pointer}
+.rud-list{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:.5rem .5rem 1.5rem}
+.rud-group,.rud-item{display:flex;align-items:center;gap:.75rem;width:100%;padding:.65rem .7rem;border-radius:.6rem;text-align:left;font-size:.85rem;color:#3f3f46;text-decoration:none;cursor:pointer}
+.rud-group{font-weight:800;text-transform:uppercase}
+.rud-group i{font-size:.75rem;transition:transform .2s}
+.rud-list.folded .rud-group i{transform:rotate(-90deg)}
+.rud-list.folded .rud-item{display:none}
+.rud-group span,.rud-item span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rud-item:hover{background:#eceef0}
+.rud-dot{flex:0 0 .7rem;height:.7rem;border-radius:50%;border:1.5px solid #9ca3af}
+.rud-item.done .rud-dot{background:#2e7d32;border-color:#2e7d32}
+.rud-item.cur{background:#cf1717;color:#fff;font-weight:700}
+.rud-item.cur .rud-dot{border-color:#fff}
+.rud-item.cur.done .rud-dot{background:#4ade80;border-color:#fff}
+.dark .rud-tab,.dark .rud-x{background:#27272a;color:#f4f4f5}
+.dark .rud-panel{background:#18181b}
+.dark .rud-top{border-color:#3f3f46}
+.dark .rud-group,.dark .rud-item{color:#e4e4e7}
+.dark .rud-item:hover{background:#27272a}
+.dark .rud-item.cur{background:#cf1717;color:#fff}
+@media print{.rud-tab,.rud-panel,.rud-back{display:none!important}}
