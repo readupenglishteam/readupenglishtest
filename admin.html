@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ReadUp English - Quản Trị Admin</title>
   <!-- Font Montserrat -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
-  <!-- Bootstrap Icons -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   
-  <script src="https://cdn.tailwindcss.com"></script>
+  
+  
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet" href="assets/css/icons.css">
+  
+  <link rel="stylesheet" href="assets/css/utility.css"><script>window.tailwind={}</script>
   
 
   <script src="assets/compiled/admin.part1.js"></script>
@@ -20,7 +20,7 @@
   
   <script src="assets/compiled/admin.part2.js"></script>
   
-  <link rel="icon" type="image/png" href="https://i.ibb.co/wrPLDMMH/Xanh-Tr-ng-n-Gi-n-Bi-u-T-ng-Logo.png">
+  <link rel="icon" type="image/png" href="image/favicon.png">
 
   
 
@@ -34,13 +34,18 @@
   <link rel="stylesheet" href="assets/css/ru-pastel-background.css">
 <link rel="stylesheet" href="assets/css/ru-html-interactive.css?v=4.1">
 <script src="assets/js/ru-html-interactive.js?v=4.1"></script>
+<link rel="stylesheet" href="assets/css/studio.css">
+<link rel="stylesheet" href="assets/css/campus.css">
+<link rel="stylesheet" href="assets/css/learn.css">
+<script defer src="assets/js/tests.js"></script>
+<script defer src="assets/js/campus.js?v=4"></script>
 </head>
-<body class="bg-gray-50 dark:bg-zinc-950 dark:text-gray-100 min-h-screen transition-colors duration-300">
+<body data-campus="admin" class="bg-gray-50 dark:bg-zinc-950 dark:text-gray-100 min-h-screen transition-colors duration-300">
 <!-- Màn hình chờ: kiểm tra phiên trước khi hiển thị giao diện -->
 <div id="ru-page-loader" class="ru-page-loader" role="status" aria-live="polite" aria-label="Đang kiểm tra phiên đăng nhập">
   <div class="ru-page-loader__center">
     <div class="ru-page-loader__brand">
-      <img src="https://i.ibb.co/9m1LMnz3/Xanh-Tr-ng-n-Gi-n-Bi-u-T-ng-Logo-1.png" alt="ReadUp English Logo" width="64" height="64">
+      <img src="image/logo.png" alt="ReadUp English Logo" width="64" height="64">
       <div class="ru-page-loader__name"><strong>ReadUp</strong><span>English</span></div>
     </div>
     <div class="ru-page-loader__track" aria-hidden="true"><span class="ru-page-loader__bar"></span></div>
@@ -60,41 +65,41 @@
 
 
 <!-- ================= HEADER ADMIN HIỆU ỨNG KÍNH MỜ (FROSTED GLASS) ================= -->
-<header class="sticky top-0 z-40 backdrop-blur-md border-b border-gray-200/60 dark:border-zinc-800/60 bg-white/60 dark:bg-zinc-950/60 transition px-4">
+<header class="staff sticky top-0 z-40 backdrop-blur-md border-b border-gray-200/60 dark:border-zinc-800/60 bg-white/60 dark:bg-zinc-950/60 transition px-4">
   <div class="max-w-7xl mx-auto h-16 flex justify-between items-center">
     
     <!-- 1. KHU VỰC LOGO TRÒN & TIÊU ĐỀ -->
     <div class="flex items-center gap-3">
       <!-- Khung Logo Tròn Đỏ (Giữ kích thước w-12 h-12) -->
       <a href="admin.html" class="w-12 h-12 rounded-full bg-[#cf1717] flex items-center justify-center overflow-hidden flex-shrink-0 shadow-md hover:scale-105 transition">
-        <img src="https://i.ibb.co/9m1LMnz3/Xanh-Tr-ng-n-Gi-n-Bi-u-T-ng-Logo-1.png" alt="ReadUp Logo" class="h-9 w-auto object-contain">
+        <img src="image/logo.png" alt="ReadUp Logo" class="h-9 w-auto object-contain">
       </a>
       
       <!-- Tên Thương Hiệu + Badge Admin -->
       <a href="admin.html" class="flex items-center gap-2 hover:opacity-90 transition">
         <span class="text-2xl font-black text-[#cf1717] tracking-tight">ReadUp</span>
-        <span class="text-xs font-bold text-white bg-[#cf1717] px-2 py-0.5 rounded-full shadow-sm">English<sup>Admin</sup></span>
+        <span class="text-xs font-bold text-white bg-[#cf1717] px-2 py-0.5 rounded-full shadow-sm" data-ru-i18n-skip>English<sup>Admin</sup></span>
       </a>
     </div>
 
     <!-- 2. KHU VỰC NÚT THAO TÁC -->
     <div class="flex items-center gap-2 sm:gap-3">
       <!-- Nút Tạo Bài Thi -->
-      <button onclick="openExamModal()" class="bg-[#cf1717] hover:bg-red-700 text-white font-bold px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm shadow-md hover:shadow-lg transition transform hover:-translate-y-0.5 flex items-center gap-1">
-        <span>+</span>
+      <button onclick="openExamModal()" class="bg-[#cf1717] hover:bg-red-700 text-white font-bold px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm shadow-md hover:shadow-lg transition transform hover:-translate-y-0.5 flex items-center gap-1" aria-label="Tạo bài thi">
+        <i class="bi bi-plus-lg"></i>
         <span>Tạo Bài Thi</span>
       </button>
 
       <!-- Nút Đăng Bài Học -->
-      <a href="#section-posts" class="bg-white/80 dark:bg-zinc-800/80 text-[#cf1717] font-bold px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm border border-[#cf1717]/40 hover:bg-red-50 transition flex items-center gap-1"><span><i class="bi bi-pencil-square"></i></span><span class="hidden sm:inline">Đăng Bài Học</span></a>
+      <a href="#section-posts" class="bg-white/80 dark:bg-zinc-800/80 text-[#cf1717] font-bold px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm border border-[#cf1717]/40 hover:bg-red-50 transition flex items-center gap-1" aria-label="Đăng bài học"><span><i class="bi bi-pencil-square"></i></span><span class="hidden sm:inline">Đăng Bài Học</span></a>
 
       <!-- Nút Đăng Xuất -->
-      <button onclick="handleLogout()" class="px-3 py-2 text-xs font-bold bg-gray-100/80 dark:bg-zinc-800/80 hover:bg-red-100 dark:hover:bg-red-950/50 text-gray-700 dark:text-gray-300 hover:text-[#cf1717] dark:hover:text-red-400 rounded-xl transition border border-gray-200/50 dark:border-zinc-700/50">
-        Đăng xuất
+      <button onclick="handleLogout()" class="px-3 py-2 text-xs font-bold bg-gray-100/80 dark:bg-zinc-800/80 hover:bg-red-100 dark:hover:bg-red-950/50 text-gray-700 dark:text-gray-300 hover:text-[#cf1717] dark:hover:text-red-400 rounded-xl transition border border-gray-200/50 dark:border-zinc-700/50" aria-label="Đăng xuất">
+        <i class="bi bi-box-arrow-right"></i><span>Đăng xuất</span>
       </button>
 
       <!-- Nút Chuyển Chế Độ Sáng / Tối -->
-      <button onclick="toggleDarkMode()" class="p-2 rounded-xl bg-gray-100/80 dark:bg-zinc-800/80 hover:bg-gray-200 dark:hover:bg-zinc-700 transition text-sm border border-gray-200/50 dark:border-zinc-700/50">
+      <button onclick="toggleDarkMode()" class="p-2 rounded-xl bg-gray-100/80 dark:bg-zinc-800/80 hover:bg-gray-200 dark:hover:bg-zinc-700 transition text-sm border border-gray-200/50 dark:border-zinc-700/50" aria-label="Sáng/Tối">
         <span id="themeIcon"><i class="bi bi-moon-stars-fill"></i></span>
       </button>
     </div>
@@ -103,6 +108,8 @@
 </header>
 
   <main class="max-w-7xl mx-auto px-4 py-6 space-y-8">
+<details id="images" class="media-guide"><summary><i class="bi bi-images"></i> Hướng dẫn thay ảnh website · image/</summary>
+ <p>Thay tệp trong thư mục <code>image/</code> nằm cạnh index.html. Giữ đúng tên, chữ thường và định dạng rồi đăng lại website. Tải lại bằng Ctrl + F5. Favicon có thể cần mở tab mới. Đây là bảng hướng dẫn, không tải ảnh lên máy chủ.</p><div><a href="image/thong-bao-man-hinh.png" target="_blank" rel="noopener"><img loading="lazy" src="image/thong-bao-man-hinh.png" alt=""><span><strong>thong-bao-man-hinh.png</strong>Thông báo sau đăng nhập · PNG trong suốt, ngang hoặc dọc</span></a><a href="image/logo.png" target="_blank" rel="noopener"><img loading="lazy" src="image/logo.png" alt=""><span><strong>logo.png</strong>Logo trên nền đỏ · PNG trắng tách nền, 256 × 256</span></a><a href="image/favicon.png" target="_blank" rel="noopener"><img loading="lazy" src="image/favicon.png" alt=""><span><strong>favicon.png</strong>Biểu tượng tab và logo trên phiếu thi · 96 × 96</span></a><a href="image/reader.png" target="_blank" rel="noopener"><img loading="lazy" src="image/reader.png" alt=""><span><strong>reader.png</strong>Trang chủ và Dashboard · chân dung PNG tách nền, gần vuông, sát cạnh dưới</span></a><a href="image/reading.png" target="_blank" rel="noopener"><img loading="lazy" src="image/reading.png" alt=""><span><strong>reading.png</strong>Ảnh giao diện làm bài · ngang 2:1</span></a><a href="image/dictionary.png" target="_blank" rel="noopener"><img loading="lazy" src="image/dictionary.png" alt=""><span><strong>dictionary.png</strong>Ảnh tra từ · ngang 2:1</span></a><a href="image/news.png" target="_blank" rel="noopener"><img loading="lazy" src="image/news.png" alt=""><span><strong>news.png</strong>Ảnh thông báo · ngang 2:1</span></a><a href="image/overview.png" target="_blank" rel="noopener"><img loading="lazy" src="image/overview.png" alt=""><span><strong>overview.png</strong>Ảnh tổng quan · ngang 2:1</span></a><a href="image/exam.png" target="_blank" rel="noopener"><img loading="lazy" src="image/exam.png" alt=""><span><strong>exam.png</strong>Trang vào thi · ngang 16:9</span></a><a href="image/google-color.svg" target="_blank" rel="noopener"><img loading="lazy" src="image/google-color.svg" alt=""><span><strong>google-color.svg</strong>Đăng nhập Google · SVG vuông</span></a><a href="image/facebook-color.svg" target="_blank" rel="noopener"><img loading="lazy" src="image/facebook-color.svg" alt=""><span><strong>facebook-color.svg</strong>Đăng nhập Facebook · SVG vuông</span></a></div><p>Biểu tượng thao tác dùng assets/fonts/icons.woff2. Mèo và nét vẽ là SVG trong mã. Ảnh cá nhân và bài đăng được quản lý riêng.</p></details>
     <a href="database.html" class="flex items-center justify-between gap-4 p-4 rounded-2xl border border-red-200 dark:border-red-900 bg-white dark:bg-zinc-900 shadow-sm hover:border-red-500 transition"><span><span class="block font-extrabold text-[#cf1717]"><i class="bi bi-database-gear"></i> Database Manager</span><span class="block text-xs text-gray-500 dark:text-gray-300 mt-1">Quản lý bảng, dữ liệu và xuất file · Chỉ dành cho quản trị viên được cấp quyền</span></span><i class="bi bi-arrow-right text-[#cf1717]"></i></a>
     
     <!-- QUẢN LÝ BÀI THI READING -->
@@ -111,7 +118,7 @@
         <h2 class="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white"><i class="bi bi-journal-text"></i> Quản Lý Bài Thi Reading <button type="button" onclick="openGuideModal('huong_dan_su_dung', 'Hướng Dẫn Sử Dụng')" class="w-5 h-5 rounded-full bg-[#cf1717] text-white flex items-center justify-center text-xs font-bold hover:bg-red-700 transition shadow" title="Xem hướng dẫn">?</button></h2>
         <span id="adminExamCount" class="text-xs font-bold px-2.5 py-1 bg-red-100 dark:bg-red-950 text-[#cf1717] rounded-full">0 bài</span>
       </div>
-      <div id="adminExamList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <label class="skill-select"><span>Lọc theo kỹ năng</span><select id="skillFilter" onchange="showSkillExams()"><option value="">Tất cả kỹ năng</option><option value="reading">Kiểm tra Đọc</option><option value="listening">Kiểm tra Nghe</option><option value="vocabulary">Kiểm tra Từ vựng</option></select></label><div id="adminExamList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <p class="text-gray-500 text-sm col-span-full"><i class="bi bi-hourglass-split"></i> Đang tải bài thi...</p>
       </div>
     </section>
@@ -369,7 +376,7 @@
     <div class="bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl p-4 sm:p-6 w-full max-w-4xl my-8 shadow-2xl space-y-4">
       <h3 id="examModalTitle" class="text-xl font-extrabold text-[#cf1717]">Tạo Bài Thi Mới</h3>
       <form onsubmit="handleSaveExam(event)" class="space-y-4 text-xs">
-        <input type="hidden" id="editingExamId">
+        <input type="hidden" id="editingExamId"><label class="skill-select"><span>Nhóm đề thi</span><select id="examSkill"><option value="reading">Kiểm tra Đọc</option><option value="listening">Kiểm tra Nghe</option><option value="vocabulary">Kiểm tra Từ vựng</option></select></label>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label class="block text-xs font-bold uppercase mb-1">Tên Bài Thi</label>
@@ -405,8 +412,8 @@
           </div>
           <div id="secTabs" class="flex flex-wrap gap-2"></div>
           <div class="flex flex-wrap gap-2 text-xs">
-            <button type="button" onclick="secAdd('reading')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-book-half"></i> + Phần Reading (chia đôi)</button>
-            <button type="button" onclick="secAdd('listening')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-headphones"></i> + Phần Listening</button>
+            <button type="button" onclick="secAdd('reading')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-book-half"></i> + Phần Đọc (chia đôi)</button>
+            <button type="button" onclick="secAdd('listening')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-headphones"></i> + Phần Nghe</button>
             <button type="button" onclick="secAdd('other')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-pencil-square"></i> + Dạng bài khác</button>
           </div>
           <div id="secMeta" class="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-3 items-end">
@@ -559,7 +566,7 @@
   </div>
 
   <script src="assets/js/ru-image-clipboard.js"></script>
-  <script src="assets/js/pages/admin.05.js"></script>
+  <script src="assets/js/pages/admin.05.js?v=campus4"></script>
 <!-- ============ POST: MODAL XEM THỬ + SCRIPT ============ -->
 <div id="postPreviewModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-start justify-center p-4 z-[9998] overflow-y-auto">
   <div class="bg-white dark:bg-zinc-900 rounded-2xl p-6 w-full max-w-3xl my-8 shadow-2xl relative">
@@ -656,9 +663,9 @@
 
 
 <script src="assets/compiled/admin.part3.js?v=20261211-v4-simple"></script>
-<script src="assets/js/pages/admin.sections.js"></script>
+<script src="assets/js/pages/admin.sections.js?v=campus4"></script>
   <script src="assets/js/ru-navigation.js"></script>
-<script src="assets/js/ru-language.js"></script>
+<script src="assets/js/ru-language.js?v=campus4"></script>
 <script src="assets/js/ru-finder.js"></script>
 </body>
 </html>

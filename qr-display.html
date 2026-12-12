@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>ReadUp English - Mã QR Điểm Danh</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="assets/css/utility.css"><script>window.tailwind={}</script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-  <link rel="icon" type="image/png" href="https://i.ibb.co/wrPLDMMH/Xanh-Tr-ng-n-Gi-n-Bi-u-T-ng-Logo.png">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800;900&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="image/favicon.png">
+  <link rel="stylesheet" href="assets/css/icons.css">
+  
   <style>body{font-family:'Montserrat',system-ui,sans-serif;background:#fff7f7}</style>
   <script>
     // Use the same saved appearance preference as the rest of ReadUp.
@@ -22,8 +22,13 @@
     })();
   </script>
   <link rel="stylesheet" href="assets/css/ru-pastel-background.css">
-</head>
-<body class="min-h-screen ru-pastel-qr">
+<link rel="stylesheet" href="assets/css/studio.css">
+<link rel="stylesheet" href="assets/css/campus.css">
+<link rel="stylesheet" href="assets/css/learn.css">
+<script defer src="assets/js/tests.js"></script>
+<script defer src="assets/js/campus.js?v=4"></script>
+<link rel="stylesheet" href="assets/css/ru-language.css"></head>
+<body data-campus="qr-display" class="min-h-screen ru-pastel-qr">
   <header class="px-4 py-3 flex flex-wrap items-center justify-between gap-3 border-b border-red-100 bg-white">
     <div class="min-w-0">
       <div class="text-xl font-black text-[#cf1717]"><i class="bi bi-qr-code-scan"></i> Điểm danh bằng mã QR</div>
@@ -65,5 +70,5 @@
       };
     })();
   </script>
-</body>
+<script src="assets/js/ru-language.js?v=campus4"></script></body>
 </html>
