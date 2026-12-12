@@ -1219,12 +1219,42 @@
     return mode === 'attempt' ? renderQuestionInput(q, counter.n) : renderReviewQuestion(q, counter.n, attempt);
   }
 
-  // Khối Part ở màn hình kết quả: tiêu đề + (Listening) thanh âm thanh CHO PHÉP TUA, nghe không giới hạn.
-  // Chỉ dùng để nghe lại: không đếm lượt, không lưu gì, không cho tải về / không nhấp phải để lưu.
+  // Khối Part ở màn hình kết quả: cùng kiểu thanh âm thanh đẹp như lúc làm bài (nút đỏ tròn + thanh tiến trình),
+  // nhưng nghe KHÔNG giới hạn và CHO PHÉP TUA (bấm / kéo trên thanh). Không đếm lượt, không lưu gì, không tải về.
   function reviewPartHead(q) {
-    const prev = RUParts.unlimited; RUParts.unlimited = true;
-    let h; try { h = RUParts.headHTML(q); } finally { RUParts.unlimited = prev; }
-    return h.replace('<audio controls', '<audio controls oncontextmenu="return false"');
+    const ICON = { reading: 'book', listening: 'headphones', other: 'puzzle' };
+    const k = RUParts.kindOf(q.kind), title = esc(q.title || ({ reading: 'Reading', listening: 'Listening', other: 'Other' })[k]);
+    let h = `<div class="rp-head" data-pid="${esc(q.id)}"><div class="rp-title"><i class="bi bi-${ICON[k]}"></i> ${title}</div>`;
+    if (k === 'listening' && q.audio_url) {
+      h += `<div class="rp-audio rp-review"><button type="button" class="rp-play" aria-label="Play"><i class="bi bi-play-fill"></i></button>` +
+        `<div class="rp-ainfo"><div class="rp-bar" role="slider" aria-label="Seek" tabindex="0"><span></span></div><div class="rp-meta"><span class="rp-time">0:00</span><span class="rp-left">${T('Có thể tua · nghe không giới hạn', 'Seek freely · unlimited listening')}</span></div></div>` +
+        `<audio preload="auto" src="${esc(q.audio_url)}" oncontextmenu="return false"></audio></div>` + (q.note ? `<p class="rp-note">${esc(q.note)}</p>` : '');
+    }
+    return h + '</div>';
+  }
+  function wireReviewAudio(root) {
+    (root || document).querySelectorAll('.rp-review').forEach(box => {
+      if (box._w) return; box._w = 1;
+      const a = box.querySelector('audio'), btn = box.querySelector('.rp-play'), bar = box.querySelector('.rp-bar'), fill = bar.querySelector('span'), tm = box.querySelector('.rp-time');
+      const fmt = t => { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+      const paint = () => {
+        const d = a.duration || 0;
+        fill.style.width = d ? (100 * a.currentTime / d) + '%' : '0%';
+        tm.textContent = fmt(a.currentTime) + (d && isFinite(d) ? ' / ' + fmt(d) : '');
+        btn.innerHTML = `<i class="bi bi-${a.paused ? 'play' : 'pause'}-fill"></i>`;
+      };
+      const seekTo = clientX => { const r = bar.getBoundingClientRect(), d = a.duration; if (!d || !isFinite(d)) return; a.currentTime = d * Math.min(1, Math.max(0, (clientX - r.left) / r.width)); paint(); };
+      let drag = false;
+      bar.addEventListener('pointerdown', e => { drag = true; try { bar.setPointerCapture(e.pointerId); } catch (x) {} fill.style.transition = 'none'; seekTo(e.clientX); });
+      bar.addEventListener('pointermove', e => { if (drag) seekTo(e.clientX); });
+      const end = () => { drag = false; fill.style.transition = ''; };
+      bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
+      bar.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { a.currentTime = Math.min(a.duration || 0, a.currentTime + 5); paint(); e.preventDefault(); } else if (e.key === 'ArrowLeft') { a.currentTime = Math.max(0, a.currentTime - 5); paint(); e.preventDefault(); } });
+      btn.addEventListener('click', () => { if (a.paused) { if (a.ended) a.currentTime = 0; a.play().catch(() => {}); } else a.pause(); });
+      ['timeupdate', 'play', 'pause', 'ended', 'loadedmetadata', 'durationchange'].forEach(ev => a.addEventListener(ev, paint));
+      a.addEventListener('error', () => { box.querySelector('.rp-left').textContent = T('Không tải được âm thanh', 'Cannot load audio'); });
+      paint();
+    });
   }
 
   let readingBlockSeq = 0;
@@ -1852,6 +1882,7 @@
     }
     const rw = pel('rsRedoWrap'); if (rw) rw.classList.toggle('hidden', !canRedo);
     rvRenderAll();
+    wireReviewAudio(pel('reviewArea'));
     initReadingHighlighting();
   }
 
