@@ -401,3 +401,26 @@ html,body{max-width:100%;overflow-x:hidden}
 }
 
 .kq-i{display:inline-flex;align-items:center;justify-content:center;width:12px;height:12px;margin-left:3px;border-radius:50%;border:1px solid currentColor;font-size:9px;font-style:italic;font-weight:700;line-height:1;vertical-align:super;cursor:help;opacity:.75;color:#6b7280}
+
+/* ===== Lưu bài / Xóa bài / Lịch sử làm bài ===== */
+.act-ico.t-save{color:#0284c7}.act-ico.t-submit{color:#059669}.act-ico.t-del{color:#cf1717}.act-ico.t-redo{color:#d97706}
+.at-savebtn{display:inline-flex;align-items:center;gap:.4rem;padding:.35rem .7rem;border-radius:10px;border:1px solid #0284c7;color:#0369a1;background:#fff;font-weight:800;font-size:.75rem;cursor:pointer;transition:.15s}
+.at-savebtn:hover{background:#e0f2fe}.at-savebtn[disabled]{opacity:.55;cursor:wait}
+.dark .at-savebtn{background:#27272a;color:#7dd3fc;border-color:#0369a1}
+.at-savestat{font-size:.68rem;font-weight:700;color:#9ca3af;white-space:nowrap;max-width:11rem;overflow:hidden;text-overflow:ellipsis}
+.at-savestat.dirty{color:#d97706}.at-savestat.saved{color:#059669}.at-savestat.err{color:#cf1717}.at-savestat.saving{color:#0284c7}
+.at-submit-row.at-staff .at-rowbtn{display:none}
+.at-rowbtn{display:inline-flex;align-items:center;gap:.45rem;padding:.72rem 1.2rem;border-radius:1rem;font-weight:800;font-size:.85rem;cursor:pointer;transition:.15s;border:1.5px solid}
+.at-rowbtn-save{color:#0369a1;border-color:#0284c7;background:#fff}.at-rowbtn-save:hover{background:#e0f2fe}
+.at-rowbtn-del{color:#cf1717;border-color:#fca5a5;background:#fff}.at-rowbtn-del:hover{background:#fef2f2;border-color:#cf1717}
+.dark .at-rowbtn-save{background:#27272a;color:#7dd3fc}.dark .at-rowbtn-del{background:#27272a}
+.at-nav-acts{display:flex;gap:.5rem;margin-top:.8rem}
+.at-nav-acts button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:.35rem;padding:.5rem .4rem;border-radius:.7rem;border:1.5px solid #0284c7;color:#0369a1;background:transparent;font-weight:800;font-size:.76rem;cursor:pointer}
+.at-nav-acts button:hover{background:rgba(2,132,199,.1)}
+.at-nav-acts button.del{border-color:#fca5a5;color:#cf1717}.at-nav-acts button.del:hover{background:rgba(207,23,23,.08)}
+@media(max-width:640px){
+  .at-savestat{display:none}
+  .at-savebtn{padding:.3rem .5rem}.at-savebtn span{display:none}
+  .at-rowbtn{padding:.65rem .9rem;font-size:.8rem}
+  .at-submit-row{justify-content:stretch}.at-submit-row #submitBtn{flex:1 1 100%;order:3}.at-submit-row .at-rowbtn{flex:1}
+}

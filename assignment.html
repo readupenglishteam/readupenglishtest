@@ -17,7 +17,7 @@
 
 
   
-  <link rel="stylesheet" href="assets/compiled/assignment.css?v=20261124">
+  <link rel="stylesheet" href="assets/compiled/assignment.css?v=20261212-drafts">
   <link rel="stylesheet" href="assets/css/ru-refined.css">
   <link rel="stylesheet" href="assets/css/ru-parts.css">
 <link rel="stylesheet" href="assets/css/ru-language.css">
@@ -317,6 +317,15 @@
       <div id="pager" class="flex items-center justify-center gap-2 pt-2"></div>
     </div>
 
+    <!-- Lịch sử thao tác của bạn trong lớp này: lưu bài, nộp bài, xóa bài, làm lại -->
+    <section id="classActSection" class="hidden bg-white dark:bg-zinc-900 p-4 sm:p-6 rounded-2xl border dark:border-zinc-800 shadow-sm space-y-3">
+      <div class="flex items-center justify-between border-l-4 border-[#cf1717] pl-3">
+        <h2 class="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white"><i class="bi bi-clock-history"></i> Lịch Sử Làm Bài</h2>
+        <span id="classActCount" class="text-[11px] font-bold text-gray-400"></span>
+      </div>
+      <div class="act-wrap"><div id="classActList" class="act-list"></div></div>
+    </section>
+
     <p id="emptyMsg" class="hidden text-center text-gray-400 text-sm py-10">Lớp này chưa có bài tập nào được giao.</p>
     <p id="loadingMsg" class="text-center text-gray-400 text-sm py-10"><i class="bi bi-hourglass-split"></i> Đang tải bài tập...</p>
   </div>
@@ -344,7 +353,9 @@
         <p id="atDescM" class="sm:hidden hidden text-xs text-gray-600 dark:text-gray-300 bg-white/70 dark:bg-zinc-900/60 border dark:border-zinc-800 rounded-xl px-3 py-2"></p>
         <div id="questionArea" class="space-y-4"></div>
         <div id="atPager" class="hidden at-pager"></div>
-        <div class="flex justify-end pt-2">
+        <div id="atSubmitRow" class="at-submit-row flex flex-wrap items-center justify-end gap-2 sm:gap-3 pt-2">
+          <button id="atDeleteBtn" type="button" onclick="atDeleteWork()" class="at-rowbtn at-rowbtn-del"><i class="bi bi-trash3-fill"></i> <span>Xóa bài</span></button>
+          <button id="atSaveBtn" type="button" onclick="atSaveDraft(true)" class="at-rowbtn at-rowbtn-save"><i class="bi bi-floppy-fill"></i> <span>Lưu bài</span></button>
           <button id="submitBtn" onclick="atFinish()" class="bg-[#cf1717] hover:bg-red-700 text-white font-extrabold px-8 py-3 rounded-2xl text-sm shadow-lg transition"><i class="bi bi-check-circle-fill"></i> Nộp Bài</button>
         </div>
       </div>
@@ -360,14 +371,14 @@
       <h2 id="rsTitle" class="text-xl font-extrabold text-gray-900 dark:text-white">Bài làm của bạn</h2>
       <p class="text-sm text-gray-500">Điểm: <b id="rsScore" class="text-[#cf1717]"></b></p>
       <p id="rsEssayNote" class="hidden text-xs text-amber-500">Bài có câu tự luận — giáo viên sẽ chấm và cập nhật điểm sau.</p>
+      <p id="rsHistory" class="hidden text-xs text-gray-500 dark:text-gray-400"></p>
       <div id="rsBanner" class="hidden text-xs font-semibold rounded-xl p-3 text-left"></div>
+      <div id="rsRedoWrap" class="hidden pt-1">
+        <button type="button" onclick="atStartRedo()" class="inline-flex items-center gap-2 px-6 py-2.5 bg-[#cf1717] hover:bg-red-700 text-white font-extrabold rounded-2xl text-sm shadow-lg transition"><i class="bi bi-arrow-repeat"></i> Làm bài lại</button>
+      </div>
       <a href="assignment.html" id="backToListLink2" class="inline-block mt-2 text-xs font-bold text-[#cf1717] hover:underline">← Quay lại danh sách bài tập</a>
     </div>
     <div id="reviewArea" class="space-y-4"></div>
-    <div id="rvSaveBar" class="hidden sticky bottom-3 z-30 bg-white dark:bg-zinc-900 border-2 border-[#cf1717] rounded-2xl shadow-xl p-3 flex items-center justify-between gap-3">
-      <p class="text-xs font-bold text-gray-700 dark:text-gray-200">Bạn đã sửa <span id="rvSaveCount">0</span> câu chưa lưu</p>
-      <button id="rvSaveBtn" type="button" onclick="rvSave()" class="px-4 py-2 bg-[#cf1717] hover:bg-red-700 text-white font-bold rounded-xl text-xs shadow transition"><i class="bi bi-floppy-fill"></i> Lưu chỉnh sửa</button>
-    </div>
   </div>
 
 </main>
@@ -383,7 +394,7 @@
 <script src="assets/js/ru-audio-guard.js?v=20261125"></script>
 <script src="assets/js/ru-parts.js"></script>
 <script src="assets/js/ru-tip.js"></script>
-<script src="assets/compiled/assignment.part1.js?v=20261211-v5.6.1-clear-choice"></script>
+<script src="assets/compiled/assignment.part1.js?v=20261212-drafts"></script>
   <script src="assets/js/ru-navigation.js"></script>
 <script src="assets/js/ru-language.js"></script>
 <script src="assets/js/ru-finder.js"></script>

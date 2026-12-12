@@ -44,7 +44,7 @@
   function notify(rawMessage) {
     const msg = String(rawMessage ?? '');
     const emojiMatch = msg.match(/^(?:\p{Extended_Pictographic}|\uFE0F|\u200D)+\s*/u);
-    const BI_MAP = {'🖍':'highlighter','🟢':'circle-fill','🧽':'eraser-fill','🏠':'house-door-fill','⭐':'star-fill','👤':'person-circle','🌙':'moon-stars-fill','🔑':'key-fill','📅':'calendar-event','🔄':'arrow-clockwise','⏳':'hourglass-split','🔒':'lock-fill','📝':'pencil-square','⏱':'stopwatch','✅':'check-circle-fill','🎉':'stars','💾':'floppy-fill','☕':'cup-hot','⚠':'exclamation-triangle-fill','⏰':'alarm','⛔':'slash-circle-fill','✏':'pencil','📄':'file-earmark-text','💡':'lightbulb','❌':'x-circle-fill','🔔':'bell-fill','❤':'heart-fill','💪':'hand-thumbs-up-fill','📋':'clipboard-check','📌':'pin-angle-fill','ℹ':'info-circle-fill'};
+    const BI_MAP = {'🖍':'highlighter','🗑':'trash3-fill','👁':'eye-fill','🟢':'circle-fill','🧽':'eraser-fill','🏠':'house-door-fill','⭐':'star-fill','👤':'person-circle','🌙':'moon-stars-fill','🔑':'key-fill','📅':'calendar-event','🔄':'arrow-clockwise','⏳':'hourglass-split','🔒':'lock-fill','📝':'pencil-square','⏱':'stopwatch','✅':'check-circle-fill','🎉':'stars','💾':'floppy-fill','☕':'cup-hot','⚠':'exclamation-triangle-fill','⏰':'alarm','⛔':'slash-circle-fill','✏':'pencil','📄':'file-earmark-text','💡':'lightbulb','❌':'x-circle-fill','🔔':'bell-fill','❤':'heart-fill','💪':'hand-thumbs-up-fill','📋':'clipboard-check','📌':'pin-angle-fill','ℹ':'info-circle-fill'};
     let icon = 'bell-fill', text = msg;
     if (emojiMatch && emojiMatch[0].trim()) { const ek = emojiMatch[0].trim().replace(/\uFE0F/g, ''); icon = BI_MAP[ek] || 'bell-fill'; text = msg.slice(emojiMatch[0].length).trim() || msg; }
     let title = 'Thông báo';
@@ -131,6 +131,9 @@
   const PAGE_SIZE = 6;
   let currentAssignment = null;
   let timerInterval = null;
+  let timerRemain = null;      // số giây còn lại của bài đang làm (null = bài không giới hạn thời gian)
+  let currentAttempts = [];    // các lượt đã nộp của bài đang mở (mới nhất trước)
+  let currentUsed = 0;         // số lượt đã nộp của bài đang mở (để chặn nộp quá số lần giáo viên cho phép)
 
   // =====================================================================
   // ĐĂNG NHẬP NGAY TRONG TRANG ASSIGNMENT
@@ -826,6 +829,7 @@
       return;
     }
     pel('listClassTitle').innerText = `${membership.classes.class_code} — ${membership.classes.title}`;
+    actClassLoad(classId);
 
     const cacheKey = 'alist:' + classId + ':' + currentUser.id;
     const cached = cacheGet(cacheKey);
@@ -847,7 +851,7 @@
 
     // Kiểm tra bài nào học sinh đã nộp (giáo viên / trợ giảng: bài xem thử không lưu nên bỏ qua)
     if (isStaffRole()) {
-      allAssignments.forEach(a => a._attempt = null);
+      allAssignments.forEach(a => { a._attempt = null; a._draft = null; });
       cacheSet(cacheKey, allAssignments);
       pel('assignGridWrap').classList.remove('hidden');
       currentPage = 1;
@@ -856,13 +860,33 @@
     }
     const { data: myAttempts, error: attErr } = await sbClient.from('assignment_attempts').select('assignment_id, auto_score, total_points, manual_scores').eq('student_id', currentUser.id).order('submitted_at', { ascending: true });
     if (attErr) notify('⚠️ Không tải được trạng thái bài đã nộp: ' + attErr.message);
-    const attemptMap = {}; (myAttempts || []).forEach(a => attemptMap[a.assignment_id] = a);
+    // Làm lại nhiều lần: hiện điểm CAO NHẤT (cùng cách bảng điểm tính)
+    const attemptMap = {}, scoreOf = x => (x.auto_score || 0) + sumManualScores(x.manual_scores);
+    (myAttempts || []).forEach(x => { const cur = attemptMap[x.assignment_id]; if (!cur || scoreOf(x) >= scoreOf(cur)) attemptMap[x.assignment_id] = x; });
     allAssignments.forEach(a => a._attempt = attemptMap[a.id] || null);
+    // Bài đang làm dở (đã lưu bản nháp) — đồng bộ giữa các thiết bị
+    const draftMap = await draftListMap();
+    allAssignments.forEach(a => a._draft = draftMap[String(a.id)] || null);
 
     cacheSet(cacheKey, allAssignments);
     pel('assignGridWrap').classList.remove('hidden');
     currentPage = 1;
     renderPage();
+  }
+
+  // Nhãn trạng thái trên thẻ bài tập: Đã nộp (điểm) / Đang làm dở (đã lưu) / Hết hạn / Chưa làm
+  function assignStatusBadge(a) {
+    const pill = (cls, txt) => `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${cls}">${txt}</span>`;
+    const green = 'bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400', amber = 'bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400',
+          blue = 'bg-sky-100 dark:bg-sky-950 text-sky-600 dark:text-sky-400', gray = 'bg-gray-200 dark:bg-zinc-700 text-gray-600 dark:text-gray-300';
+    const dr = a._draft && !isAssignmentExpired(a);
+    if (a._attempt) {
+      const sc = Math.round(((a._attempt.auto_score || 0) + sumManualScores(a._attempt.manual_scores)) * 100) / 100;
+      return (dr ? pill(blue, `<i class="bi bi-pencil-fill"></i> ${T('Đang làm lại', 'Retaking')}`) + ' ' : '') + pill(green, `Đã nộp: ${sc}/${a._attempt.total_points}`);
+    }
+    if (dr) return pill(blue, `<i class="bi bi-floppy-fill"></i> ${T('Đang làm dở · đã lưu', 'In progress · saved')}`);
+    if (isAssignmentExpired(a)) return pill(gray, 'Đã hết hạn · Chỉ xem');
+    return pill(amber, 'Chưa làm');
   }
 
   function renderPage() {
@@ -875,7 +899,7 @@
       <a href="assignment.html?courses=${encodeURIComponent(a.token)}" class="block bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl p-4 space-y-2 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition">
         <div class="flex items-center justify-between">
           <span class="text-[10px] font-bold px-2 py-0.5 bg-red-100 dark:bg-red-950 text-[#cf1717] rounded-full">${esc(a.classes?.class_code || '')}</span>
-          ${a._attempt ? `<span class="text-[10px] font-bold px-2 py-0.5 bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 rounded-full">Đã nộp: ${Math.round(((a._attempt.auto_score||0)+sumManualScores(a._attempt.manual_scores))*100)/100}/${a._attempt.total_points}</span>` : `<span class="text-[10px] font-bold px-2 py-0.5 bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400 rounded-full">Chưa làm</span>`.replace(/^(?=.*)/, '') && (isAssignmentExpired(a) ? `<span class="text-[10px] font-bold px-2 py-0.5 bg-gray-200 dark:bg-zinc-700 text-gray-600 dark:text-gray-300 rounded-full">Đã hết hạn · Chỉ xem</span>` : `<span class="text-[10px] font-bold px-2 py-0.5 bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400 rounded-full">Chưa làm</span>`)}
+          ${assignStatusBadge(a)}
         </div>
         <h4 class="font-bold text-sm text-gray-900 dark:text-white line-clamp-2">${esc(a.title)}</h4>
         <p class="text-xs text-gray-400 line-clamp-2">${esc(parseMeta(a.description).text)}</p>
@@ -916,58 +940,291 @@
     }
     if (!membership) { notify(staff ? '❌ Bạn không quản lý lớp học của bài tập này.' : '❌ Bạn không thuộc lớp học của bài tập này.'); pel('listView').classList.remove('hidden'); pel('loadingMsg').classList.add('hidden'); pel('emptyMsg').classList.remove('hidden'); return; }
 
-    // Hạn nộp tính theo NGÀY (hết ngày hạn, giờ Việt Nam). Hết hạn -> không làm / không sửa nữa.
+    // Hạn nộp tính theo NGÀY (hết ngày hạn, giờ Việt Nam). Hết hạn -> không làm / không nộp nữa.
     const expired = staff ? false : isAssignmentExpired(a);   // giáo viên/trợ giảng: không giới hạn hạn nộp
     const { data: allAttempts } = staff ? { data: [] } : await sbClient.from('assignment_attempts').select('*').eq('assignment_id', a.id).eq('student_id', currentUser.id).order('submitted_at', { ascending: false });
     const latest = (allAttempts || [])[0] || null;
-    if (latest) {
-      // Đã từng làm: luôn mở lại bài gần nhất KÈM điểm + nhận xét của giáo viên.
-      // Còn hạn -> sửa trực tiếp trên bài đó; hết hạn -> chỉ xem.
-      if (expired) notify(`⏰ Bài tập đã hết hạn (${fmtDueDate(a.due_date, a)}) — đây là bài làm gần nhất của bạn.`);
-      showResult(a, latest, { expired, used: attemptsUsedOf(allAttempts) });
-      return;
-    }
-    if (expired) {
-      // Hết hạn mà chưa làm: vẫn cho XEM lại đề (kèm đáp án + giải thích) nhưng KHÔNG cho làm / nộp.
-      notify(`⏰ Bài tập đã hết hạn (${fmtDueDate(a.due_date, a)}) — bạn chỉ có thể xem lại, không thể làm bài này nữa.`);
-      showResult(a, { answers: {}, auto_score: 0, total_points: a.total_points, manual_scores: {}, _empty: true }, { expired: true, used: 0 });
-      return;
-    }
+    const used = attemptsUsedOf(allAttempts);
+    currentUsed = used; currentAttempts = allAttempts || [];
+    const canRedo = !staff && !expired && (!a.max_attempts || used < a.max_attempts);
 
+    // Bản nháp đã lưu (đồng bộ mọi thiết bị): còn quyền làm bài -> vào thẳng màn hình làm bài, khôi phục câu trả lời + thời gian
+    let draft = null;
+    if (!staff && !expired && (!latest || canRedo)) draft = await draftGet(a.id);
+
+    if (!draft) {
+      if (latest) {
+        // Đã nộp: chỉ XEM KẾT QUẢ (không sửa được). Còn lượt thì có nút "Làm bài lại".
+        if (expired) notify(`⏰ Bài tập đã hết hạn (${fmtDueDate(a.due_date, a)}) — đây là bài làm gần nhất của bạn.`);
+        showResult(a, latest, { expired, used, attempts: allAttempts });
+        return;
+      }
+      if (expired) {
+        // Hết hạn mà chưa làm: vẫn cho XEM lại đề (kèm đáp án + giải thích) nhưng KHÔNG cho làm / nộp.
+        notify(`⏰ Bài tập đã hết hạn (${fmtDueDate(a.due_date, a)}) — bạn chỉ có thể xem lại, không thể làm bài này nữa.`);
+        showResult(a, { answers: {}, auto_score: 0, total_points: a.total_points, manual_scores: {}, _empty: true }, { expired: true, used: 0 });
+        return;
+      }
+    }
+    startAttemptScreen(a, draft);
+  }
+
+  // Dựng màn hình làm bài (mới tinh hoặc khôi phục từ bản nháp)
+  function startAttemptScreen(a, draft) {
+    const staff = isStaffRole();
     currentAssignment = a;
+    pel('classPickView')?.classList.add('hidden'); pel('listView')?.classList.add('hidden'); pel('resultView')?.classList.add('hidden');
     pel('atTitle').innerText = a.title;
     pel('atDesc').innerText = parseMeta(a.description).text;
     pel('backToListLink1').href = 'assignment.html?class=' + a.class_id;
     { const bm = pel('backToListLink1m'); if (bm) bm.href = 'assignment.html?class=' + a.class_id; const dm = pel('atDescM'), tx = parseMeta(a.description).text; if (dm) { dm.innerText = tx || ''; dm.classList.toggle('hidden', !tx); } }
     pel('attemptView').classList.remove('hidden');
+    // dựng lại sạch sẽ (dùng cho cả "Xóa bài" và "Làm bài lại")
+    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+    if (AT && AT.io) { try { AT.io.disconnect(); } catch (e) {} }
+    pel('atTimer')?.classList.add('hidden');
+    draftState.dirty = false; draftState.lastSaved = draft ? tsOf(draft.updated_at) : null;
+    pel('submitBtn').disabled = false;
+
+    // lượt nghe đã dùng của bài nghe (Part Listening) cũng theo bản nháp
+    const plKey = 'ru_pl_' + a.id + '_' + (currentUser ? currentUser.id : '');
+    if (!staff) {
+      if (draft) draftWritePlays(plKey, draft.plays); else draftClearPlays(plKey);
+    }
 
     const counter = { n: 0 };
-    if (window.RUParts) RUParts.unlimited = isStaffRole();   // giáo viên/trợ giảng nghe không giới hạn
+    if (window.RUParts) RUParts.unlimited = staff;   // giáo viên/trợ giảng nghe không giới hạn
     pel('questionArea').innerHTML = (a.questions || []).map(q => renderTopLevelBlock(q, counter, 'attempt')).join('');
     pel('questionArea').querySelectorAll('img').forEach(im => { im.loading = 'lazy'; im.decoding = 'async'; });
     initReadingHighlighting();
+    if (draft && draft.answers) ansFlat(a).forEach(q => { if (q.type !== 'text' && draft.answers[q.id] !== undefined) ansPrefill(q, draft.answers[q.id]); });
+    if (window.RUClearChoice) RUClearChoice.refresh();
+    if (!staff) { try { sessionStorage.removeItem('ru_aflag_' + a.id + '_' + currentUser.id); } catch (e) {} }
     atSetup(a);
     if (staff) atStaffSetup();
+    if (draft) {
+      // cờ + vị trí đang làm
+      if (draft.flags && typeof draft.flags === 'object') { AT.flags = draft.flags; try { sessionStorage.setItem(AT.fkey, JSON.stringify(AT.flags)); } catch (e) {} AT.nav.forEach(o => atPaintFlag(o.id)); }
+      const pos = draft.progress || {};
+      try {
+        if (AT.paged && AT.pages.length) atGotoPage(Math.max(0, +pos.page || 0), true);
+        else if (AT.parts && pos.part != null) atShowPart(+pos.part || 0, true);
+        if (!AT.paged && pos.cur > 1) setTimeout(() => atGoQ(+pos.cur), 120);
+      } catch (e) {}
+      refreshVisibleFillInputs(); atUpd();
+    }
 
-    if (a.time_limit_minutes) startTimer(a.time_limit_minutes * 60);
+    // thời gian làm bài: bài mới = đủ giờ; bản nháp = đúng số giây còn lại lúc lưu
+    timerRemain = null;
+    if (a.time_limit_minutes) {
+      let sec = a.time_limit_minutes * 60;
+      if (draft && draft.remaining_seconds != null && isFinite(+draft.remaining_seconds)) sec = Math.max(0, Math.floor(+draft.remaining_seconds));
+      startTimer(sec);
+    }
+    if (!staff) {
+      draftStatus(draftState.lastSaved ? 'saved' : 'new');
+      if (draft) {
+        const when = draftState.lastSaved ? fmtDMY(draftState.lastSaved) + ' ' + draftState.lastSaved.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' }) : '';
+        const left = timerRemain != null ? ' ' + T(`Thời gian còn lại: ${fmtClock(timerRemain)}.`, `Time left: ${fmtClock(timerRemain)}.`) : '';
+        notify('💾 ' + T(`Đã khôi phục bài làm dở đã lưu${when ? ' lúc ' + when : ''}.`, `Restored your saved work${when ? ' from ' + when : ''}.`) + left);
+      }
+      draftStartAuto();
+    }
   }
 
-  // Cảnh báo của trình duyệt khi thoát / quay lại / tải lại lúc đang làm bài (không áp dụng cho giáo viên xem thử)
+  // =====================================================================
+  // LƯU BÀI (bản nháp trên máy chủ): thoát ra / đổi máy vào lại vẫn đúng màn hình làm bài, đúng câu đã chọn, đúng thời gian còn lại
+  // Cần: file assignment_drafts_setup.sql (bảng assignment_drafts + assignment_activity)
+  // =====================================================================
+  const draftState = { dirty: false, saving: false, timer: null, interval: null, lastSaved: null, off: false };
+  const fmtClock = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  function ansFlat(a) { const out = []; (a.questions || []).forEach(q => { if (q.type === 'reading') (q.sub_blocks || []).forEach(sb => out.push(sb)); else out.push(q); }); return out; }
+
+  async function draftGet(assignmentId) {
+    try {
+      const { data, error } = await sbClient.from('assignment_drafts').select('*').eq('assignment_id', String(assignmentId)).eq('student_id', currentUser.id).maybeSingle();
+      if (error) throw error;
+      return data || null;
+    } catch (e) { console.warn('Không tải được bản nháp (đã chạy assignment_drafts_setup.sql chưa?):', e.message || e); draftState.off = true; return null; }
+  }
+  async function draftListMap() {
+    const map = {};
+    try {
+      const { data, error } = await sbClient.from('assignment_drafts').select('assignment_id, updated_at').eq('student_id', currentUser.id);
+      if (error) throw error;
+      (data || []).forEach(r => { map[String(r.assignment_id)] = r; });
+    } catch (e) { console.warn('Không tải được danh sách bản nháp:', e.message || e); }
+    return map;
+  }
+  function draftReadPlays(key) {
+    const out = {};
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(key + '_')) out[k.slice(key.length + 1)] = +localStorage.getItem(k) || 0; } } catch (e) {}
+    return out;
+  }
+  function draftWritePlays(key, plays) {
+    draftClearPlays(key);
+    try { Object.keys(plays || {}).forEach(pid => localStorage.setItem(key + '_' + pid, String(+plays[pid] || 0))); } catch (e) {}
+  }
+  function draftClearPlays(key) {
+    try { const del = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(key + '_')) del.push(k); } del.forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  }
+  function draftStatus(state, extra) {
+    const el = pel('atSaveStat'); if (!el) return;
+    const t = {
+      new: ['', T('Chưa lưu', 'Not saved')], dirty: ['dirty', T('Có thay đổi chưa lưu', 'Unsaved changes')], saving: ['saving', T('Đang lưu...', 'Saving...')],
+      saved: ['saved', draftState.lastSaved ? T('Đã lưu lúc ', 'Saved at ') + draftState.lastSaved.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' }) : T('Đã lưu', 'Saved')],
+      err: ['err', extra || T('Lưu thất bại', 'Save failed')]
+    }[state] || ['', ''];
+    el.className = 'at-savestat ' + t[0]; el.textContent = t[1];
+  }
+  function draftPayload() {
+    const a = currentAssignment, answers = {};
+    ansFlat(a).forEach(q => { if (q.type !== 'text') answers[q.id] = ansRead(q); });
+    return {
+      assignment_id: String(a.id), student_id: currentUser.id, answers,
+      remaining_seconds: timerRemain == null ? null : Math.max(0, Math.floor(timerRemain)),
+      flags: (AT && AT.flags) || {}, plays: draftReadPlays('ru_pl_' + a.id + '_' + currentUser.id),
+      progress: AT ? { page: AT.page || 0, part: AT.part || 0, cur: AT.cur || 1 } : {},
+      updated_at: new Date().toISOString()
+    };
+  }
+  // manual = true khi học sinh bấm "Lưu bài" (có thông báo + ghi lịch sử); false = tự động lưu ngầm
+  async function atSaveDraft(manual) {
+    if (isStaffRole() || !currentAssignment || pel('attemptView').classList.contains('hidden')) return false;
+    if (draftState.saving) { if (manual) draftState.again = true; return false; }
+    clearTimeout(draftState.timer); draftState.timer = null;
+    draftState.saving = true; draftStatus('saving');
+    const bt = pel('atSaveBtnTop'); if (manual && bt) bt.disabled = true;
+    try {
+      const { error } = await sbClient.from('assignment_drafts').upsert(draftPayload(), { onConflict: 'assignment_id,student_id' });
+      if (error) throw error;
+      draftState.lastSaved = new Date(); draftState.dirty = false; draftState.off = false;
+      draftStatus('saved');
+      if (manual) { notify('💾 ' + T('Đã lưu bài. Lần sau vào lại (kể cả máy khác) bạn sẽ làm tiếp đúng chỗ này.', 'Saved. Next time you open it (even on another device) you will continue right here.')); actLog('save', currentAssignment, true); }
+      return true;
+    } catch (e) {
+      console.warn('Lưu bản nháp thất bại:', e);
+      draftStatus('err');
+      if (manual) notify('❌ ' + T('Không lưu được bài: ', 'Could not save: ') + (e.message || e) + T(' (đã chạy file assignment_drafts_setup.sql chưa?)', ' (did you run assignment_drafts_setup.sql?)'));
+      return false;
+    } finally {
+      draftState.saving = false; if (bt) bt.disabled = false;
+      if (draftState.again) { draftState.again = false; draftMarkDirty(); }
+    }
+  }
+  // Có thay đổi -> tự động lưu sau vài giây
+  function draftMarkDirty() {
+    if (isStaffRole() || !currentAssignment) return;
+    draftState.dirty = true; draftStatus('dirty');
+    clearTimeout(draftState.timer);
+    draftState.timer = setTimeout(() => atSaveDraft(false), 4000);
+  }
+  function draftStartAuto() {
+    if (draftState.interval) clearInterval(draftState.interval);
+    // mỗi 30 giây lưu lại thời gian còn lại (nếu bài có giờ và đã có bản nháp / đã có thay đổi)
+    draftState.interval = setInterval(() => {
+      if (!currentAssignment || pel('attemptView').classList.contains('hidden')) return;
+      if (draftState.dirty || (timerRemain != null && draftState.lastSaved)) atSaveDraft(false);
+    }, 30000);
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && draftState.dirty) atSaveDraft(false); });
+  window.addEventListener('pagehide', () => { if (draftState.dirty) atSaveDraft(false); });
+
+  async function draftDelete(assignmentId) {
+    try { await sbClient.from('assignment_drafts').delete().eq('assignment_id', String(assignmentId)).eq('student_id', currentUser.id); } catch (e) { console.warn('Xóa bản nháp thất bại:', e); }
+  }
+
+  // ----- "Xóa bài": bỏ toàn bộ phần đang làm dở, làm lại từ đầu (không ảnh hưởng bài đã nộp)
+  async function atDeleteWork() {
+    if (isStaffRole() || !currentAssignment) return;
+    const ok = await ruConfirm({
+      icon: 'trash3-fill', tone: 'danger', title: T('Xóa bài đang làm?', 'Delete your work in progress?'),
+      html: T('Toàn bộ câu trả lời đã chọn, cờ đánh dấu và <b>bản đã lưu</b> sẽ bị xóa; đồng hồ làm bài (nếu có) tính lại từ đầu. Không thể hoàn tác.', 'All your answers, flags and the <b>saved copy</b> will be removed and the timer (if any) restarts. This cannot be undone.'),
+      okText: T('Xóa bài', 'Delete'), cancelText: T('Giữ lại', 'Keep')
+    });
+    if (!ok) return;
+    const a = currentAssignment;
+    clearTimeout(draftState.timer); draftState.dirty = false;
+    await draftDelete(a.id);
+    actLog('delete', a, false);
+    startAttemptScreen(a, null);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    notify('🗑️ ' + T('Đã xóa bài đang làm. Bạn có thể làm lại từ đầu.', 'Your work in progress was deleted. You can start over.'));
+  }
+
+  // ----- "Làm bài lại" (chỉ khi giáo viên cho phép nhiều lần): màn hình làm bài như ban đầu
+  async function atStartRedo() {
+    if (!rv || !rv.canRedo) return;
+    const a = rv.a;
+    const ok = await ruConfirm({
+      icon: 'arrow-repeat', tone: 'info', title: T('Làm bài lại?', 'Retake this assignment?'),
+      html: T(`Bạn sẽ làm lại từ đầu trên bản trống. Điểm của các lần đã nộp vẫn được giữ${a.max_attempts ? ` (còn <b>${a.max_attempts - rv.used}</b> lượt làm)` : ''}.`, `You will start again from a blank copy. Your earlier submissions stay on record${a.max_attempts ? ` (<b>${a.max_attempts - rv.used}</b> attempt(s) left)` : ''}.`),
+      okText: T('Bắt đầu làm lại', 'Start again'), cancelText: T('Để sau', 'Not now')
+    });
+    if (!ok) return;
+    if (window.RUAudioGuard) window.RUAudioGuard.stopAll(pel('resultView'), { frames: true });
+    await draftDelete(a.id);
+    actLog('redo', a, false);
+    currentUsed = rv.used;
+    startAttemptScreen(a, null);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  // ----- Hộp thoại xác nhận dùng chung (thay cho confirm() của trình duyệt)
+  function ruConfirm(o) {
+    return new Promise(resolve => {
+      const old = pel('ruConfirmBox'); if (old) old.remove();
+      const tone = o.tone === 'danger' ? ['bg-red-50 dark:bg-red-950/40 text-[#cf1717]', 'bg-[#cf1717] hover:bg-red-700'] : o.tone === 'warn' ? ['bg-amber-50 dark:bg-amber-950/40 text-amber-600', 'bg-[#cf1717] hover:bg-red-700'] : ['bg-sky-50 dark:bg-sky-950/40 text-sky-600', 'bg-[#cf1717] hover:bg-red-700'];
+      const box = document.createElement('div');
+      box.id = 'ruConfirmBox'; box.className = 'fixed inset-0 z-[100001] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm';
+      box.innerHTML = `<div role="dialog" aria-modal="true" class="w-full max-w-md bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl shadow-2xl overflow-hidden">
+        <div class="h-1.5 bg-gradient-to-r from-[#cf1717] via-red-500 to-amber-400"></div>
+        <div class="p-5 sm:p-6 space-y-4">
+          <div class="flex items-start gap-3">
+            <div class="w-11 h-11 flex-shrink-0 rounded-full flex items-center justify-center text-xl ${tone[0]}"><i class="bi bi-${o.icon || 'question-circle-fill'}"></i></div>
+            <div class="min-w-0"><h3 class="text-base font-extrabold text-gray-900 dark:text-white">${o.title}</h3>
+              <div class="text-sm text-gray-600 dark:text-gray-300 mt-1.5 leading-relaxed space-y-1.5">${o.html || ''}</div></div>
+          </div>
+          <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <button type="button" data-no class="px-4 py-2.5 rounded-xl text-sm font-bold bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-zinc-700 transition">${o.cancelText || 'Hủy'}</button>
+            <button type="button" data-ok class="px-5 py-2.5 rounded-xl text-sm font-extrabold text-white shadow ${tone[1]} transition">${o.okText || 'OK'}</button>
+          </div>
+        </div></div>`;
+      const done = v => { document.removeEventListener('keydown', onKey); box.remove(); resolve(v); };
+      const onKey = e => { if (e.key === 'Escape') done(false); };
+      box.addEventListener('click', e => { if (e.target === box) done(false); });
+      box.querySelector('[data-no]').onclick = () => done(false);
+      box.querySelector('[data-ok]').onclick = () => done(true);
+      document.addEventListener('keydown', onKey);
+      document.body.appendChild(box);
+      box.querySelector('[data-ok]').focus();
+    });
+  }
+
+  // Cảnh báo của trình duyệt khi thoát / tải lại lúc đang làm bài mà còn thay đổi CHƯA LƯU (giáo viên xem thử thì không cần)
   window.addEventListener('beforeunload', function (e) {
     try {
       const v = pel('attemptView');
-      if (!AT || !v || v.classList.contains('hidden') || isStaffRole()) return;
+      if (!AT || !v || v.classList.contains('hidden') || isStaffRole() || !draftState.dirty) return;
       e.preventDefault(); e.returnValue = '';
     } catch (err) {}
   });
 
   // Vẽ 1 khối cấp cao nhất (text / reading / câu hỏi thường) ở chế độ làm bài ('attempt') hoặc xem lại ('review')
   function renderTopLevelBlock(q, counter, mode, attempt) {
-    if (q.type === 'text' && q.part === true && window.RUParts) return mode === 'attempt' ? RUParts.headHTML(q) : `<div class="rp-head"><div class="rp-title"><i class="bi bi-layers-fill"></i> ${esc(q.title || '')}</div></div>`;
+    if (q.type === 'text' && q.part === true && window.RUParts) return mode === 'attempt' ? RUParts.headHTML(q) : reviewPartHead(q);
     if (q.type === 'text') return `<div class="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-2xl p-4 qcontent text-sm ${q.two_col ? 'qcontent-2col' : ''}">${q.content || ''}</div>`;
     if (q.type === 'reading') return renderReadingSplit(q, counter, mode, attempt);
     counter.n++;
     return mode === 'attempt' ? renderQuestionInput(q, counter.n) : renderReviewQuestion(q, counter.n, attempt);
+  }
+
+  // Khối Part ở màn hình kết quả: tiêu đề + (Listening) thanh âm thanh CHO PHÉP TUA, nghe không giới hạn.
+  // Chỉ dùng để nghe lại: không đếm lượt, không lưu gì, không cho tải về / không nhấp phải để lưu.
+  function reviewPartHead(q) {
+    const prev = RUParts.unlimited; RUParts.unlimited = true;
+    let h; try { h = RUParts.headHTML(q); } finally { RUParts.unlimited = prev; }
+    return h.replace('<audio controls', '<audio controls oncontextmenu="return false"');
   }
 
   let readingBlockSeq = 0;
@@ -1144,13 +1401,13 @@
   }
 
   function startTimer(seconds) {
-    let remain = seconds;
+    timerRemain = seconds;
     const box = pel('atTimer'); box.classList.remove('hidden');
     function tick() {
-      const m = Math.floor(remain / 60), s = remain % 60;
+      const m = Math.floor(timerRemain / 60), s = timerRemain % 60;
       box.innerHTML = `<i class="bi bi-stopwatch"></i> ${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
-      if (remain <= 0) { clearInterval(timerInterval); notify('⚠️ Hết giờ! Bài tập tự động nộp.'); submitAssignment(); return; }
-      remain--;
+      if (timerRemain <= 0) { clearInterval(timerInterval); notify('⚠️ Hết giờ! Bài tập tự động nộp.'); submitAssignment(); return; }
+      timerRemain--;
     }
     tick(); timerInterval = setInterval(tick, 1000);
   }
@@ -1170,6 +1427,9 @@
     const main = document.querySelector('main'); if (main) { main.classList.remove('max-w-5xl'); main.classList.add('max-w-7xl'); }
     // công cụ thu phóng + nút mở bảng câu hỏi (điện thoại)
     pel('atTools').innerHTML = `<div class="at-zoom" role="group" aria-label="${T('Cỡ chữ', 'Text size')}"><button type="button" onclick="atSetZoom(-1)" title="${T('Thu nhỏ chữ', 'Smaller text')}"><i class="bi bi-zoom-out"></i></button><button type="button" class="zv" id="atZoomVal" onclick="atSetZoom(0)" title="${T('Về 100%', 'Reset to 100%')}">100%</button><button type="button" onclick="atSetZoom(1)" title="${T('Phóng to chữ', 'Larger text')}"><i class="bi bi-zoom-in"></i></button></div><button type="button" class="at-navbtn" onclick="atToggleNav()"><i class="bi bi-grid-3x3-gap-fill"></i><span>${T('Bảng câu hỏi', 'Question navigation')}</span></button>`;
+    if (!isStaffRole()) pel('atTools').insertAdjacentHTML('afterbegin', `<span id="atSaveStat" class="at-savestat"></span><button type="button" id="atSaveBtnTop" class="at-savebtn" onclick="atSaveDraft(true)" title="${T('Lưu bài để làm tiếp sau (kể cả trên máy khác)', 'Save to continue later (even on another device)')}"><i class="bi bi-floppy-fill"></i><span>${T('Lưu bài', 'Save')}</span></button>`);
+    // nút Lưu / Xóa dưới cùng (chỉ học sinh)
+    { const sw = pel('atSubmitRow'); if (sw) sw.classList.toggle('at-staff', isStaffRole()); }
     pel('submitBtn').innerHTML = `<i class="bi bi-check-circle-fill"></i> ${T('Nộp Bài', 'Submit')}`;
     // bảng câu hỏi
     AT.nav = [...area.querySelectorAll('[data-qn]')].map(el => ({ n: +el.dataset.qn, id: el.dataset.qid, el }));
@@ -1184,10 +1444,11 @@
       <div id="atNavGrid" class="at-nav-grid">${AT.nav.map(o => `<button type="button" class="qnb" data-n="${o.n}" onclick="atGoQ(${o.n})" aria-label="${T('Câu', 'Question')} ${o.n}"><span class="qnb-n">${o.n}</span><i class="bi bi-flag-fill qnb-f"></i><span class="qnb-s"></span></button>`).join('')}</div>
       <div class="at-nav-legend"><span><i class="lg lg-ans"></i> ${T('Đã trả lời', 'Answered')}</span><span><i class="lg lg-no"></i> ${T('Chưa trả lời', 'Not yet answered')}</span><span><i class="bi bi-flag-fill" style="color:#cf1717"></i> ${T('Đã gắn cờ', 'Flagged')}</span></div>
       <div id="atNavStat" class="at-nav-stat"></div>
-      <button type="button" class="at-finish" onclick="atFinish()">${T('Nộp bài ...', 'Finish attempt ...')}</button>`;
+      <button type="button" class="at-finish" onclick="atFinish()">${T('Nộp bài ...', 'Finish attempt ...')}</button>
+      ${isStaffRole() ? '' : `<div class="at-nav-acts"><button type="button" onclick="atSaveDraft(true)"><i class="bi bi-floppy-fill"></i> ${T('Lưu bài', 'Save')}</button><button type="button" class="del" onclick="atDeleteWork()"><i class="bi bi-trash3-fill"></i> ${T('Xóa bài', 'Delete')}</button></div>`}`;
     AT.nav.forEach(o => atPaintFlag(o.id));
-    area.addEventListener('input', atUpd); area.addEventListener('change', atUpd);
-    area.addEventListener('focusin', e => { const c = e.target.closest && e.target.closest('[data-qn]'); if (c && AT) { AT.cur = +c.dataset.qn; atUpd(); } });
+    area.addEventListener('input', atOnInput); area.addEventListener('change', atOnInput);
+    area.addEventListener('focusin', atOnFocus);
     const vis = new Set();
     AT.io = new IntersectionObserver(es => {
       es.forEach(e => { const n = +e.target.dataset.qn; e.isIntersecting ? vis.add(n) : vis.delete(n); });
@@ -1198,6 +1459,8 @@
     AT.nav.forEach(o => AT.io.observe(o.el));
     atApplyZoom(); atSetupPages(); if (AT.parts) atShowPart(0, true); atUpd();
   }
+  function atOnInput() { atUpd(); draftMarkDirty(); }
+  function atOnFocus(e) { const c = e.target.closest && e.target.closest('[data-qn]'); if (c && AT) { AT.cur = +c.dataset.qn; atUpd(); } }
   function atUpd() {
     if (!AT || !pel('atNavGrid')) return;
     let ans = 0, fl = 0;
@@ -1218,7 +1481,7 @@
     if (!AT) return;
     if (AT.flags[id]) delete AT.flags[id]; else AT.flags[id] = 1;
     try { sessionStorage.setItem(AT.fkey, JSON.stringify(AT.flags)); } catch {}
-    atPaintFlag(id); atUpd();
+    atPaintFlag(id); atUpd(); draftMarkDirty();
   }
   function atToggleNav(force) {
     const nav = pel('atNav'), open = typeof force === 'boolean' ? force : !nav.classList.contains('open');
@@ -1282,14 +1545,21 @@
   // ----- Thu phóng cỡ chữ
   function atSetZoom(dir) { atZoom = dir === 0 ? 100 : Math.max(70, Math.min(200, atZoom + dir * 10)); try { localStorage.setItem('ru_at_zoom', atZoom); } catch {} atApplyZoom(); }
   function atApplyZoom() { const z = atZoom / 100, qa = pel('questionArea'); qa.style.zoom = z; qa.style.setProperty('--atz', z); const v = pel('atZoomVal'); if (v) v.textContent = atZoom + '%'; refreshVisibleFillInputs(); }
-  // ----- Nộp bài (nhắc câu chưa làm / gắn cờ trước khi nộp)
-  function atFinish() {
+  // ----- Nộp bài: hộp thoại báo rõ "nộp xong KHÔNG sửa được" + nhắc câu chưa làm / gắn cờ
+  async function atFinish() {
     if (!AT) return submitAssignment();
+    if (isStaffRole()) return submitAssignment();   // giáo viên xem thử: nộp luôn
+    const a = currentAssignment;
     const un = AT.nav.filter(o => !atAnswered(o.el)).map(o => o.n), fl = AT.nav.filter(o => AT.flags[o.id]).map(o => o.n);
-    let msg = '';
-    if (un.length) msg += T(`Bạn chưa trả lời: câu ${un.slice(0, 30).join(', ')}${un.length > 30 ? '…' : ''}.\n`, `Not yet answered: question(s) ${un.slice(0, 30).join(', ')}${un.length > 30 ? '…' : ''}.\n`);
-    if (fl.length) msg += T(`Đang gắn cờ: câu ${fl.join(', ')}.\n`, `Flagged: question(s) ${fl.join(', ')}.\n`);
-    if (msg && !confirm(msg + T('\nVẫn nộp bài?', '\nSubmit anyway?'))) return;
+    const left = a.max_attempts ? a.max_attempts - (currentUsed + 1) : Infinity;   // số lượt làm lại còn lại SAU lần nộp này
+    let html = '';
+    if (un.length) html += `<p class="text-amber-600 dark:text-amber-400"><i class="bi bi-exclamation-triangle-fill"></i> ${T('Bạn chưa trả lời', 'Not yet answered')}: <b>${T('câu', 'question(s)')} ${un.slice(0, 30).join(', ')}${un.length > 30 ? '…' : ''}</b></p>`;
+    if (fl.length) html += `<p><i class="bi bi-flag-fill text-[#cf1717]"></i> ${T('Đang gắn cờ', 'Flagged')}: <b>${T('câu', 'question(s)')} ${fl.join(', ')}</b></p>`;
+    html += left > 0
+      ? `<p class="font-bold text-gray-800 dark:text-gray-100"><i class="bi bi-lock-fill text-[#cf1717]"></i> ${T('Sau khi nộp, bạn <u>không thể sửa</u> bài đã nộp.', 'Once submitted, you <u>cannot edit</u> this attempt.')}</p><p>${left === Infinity ? T('Giáo viên cho phép làm lại — bạn có thể bấm “Làm bài lại” để làm một lượt mới.', 'Retakes are allowed — you can press “Retake” to start a new attempt.') : T(`Bạn còn <b>${left}</b> lượt làm lại (nút “Làm bài lại” ở màn hình kết quả).`, `You will have <b>${left}</b> retake(s) left (“Retake” button on the result page).`)}</p>`
+      : `<p class="font-bold text-gray-800 dark:text-gray-100"><i class="bi bi-lock-fill text-[#cf1717]"></i> ${T('Sau khi nộp, bài sẽ bị <u>khóa</u> — bạn <u>không thể sửa</u> bất kỳ câu nào và không còn lượt làm lại.', 'Once submitted, your attempt is <u>locked</u> — you <u>cannot edit</u> any answer and no retakes remain.')}</p>`;
+    const ok = await ruConfirm({ icon: 'send-check-fill', tone: 'warn', title: T('Nộp bài?', 'Submit your attempt?'), html, okText: T('Nộp bài', 'Submit'), cancelText: T('Quay lại làm bài', 'Back to the test') });
+    if (!ok) return;
     submitAssignment();
   }
 
@@ -1298,13 +1568,61 @@
   // =====================================================================
   const fmtDMY = d => { const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d).split('-'); return `${p[2]}-${p[1]}-${p[0]}`; };
   const tsOf = v => { if (!v) return null; const s = String(v); const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(s) ? s + 'T00:00:00+07:00' : s); return isNaN(d) ? null : d; };
+  const ACT_ICONS = { as: 'bi-journal-text', lock: 'bi-check2-square', stop: 'bi-pause-circle-fill', today: 'bi-calendar-event-fill', save: 'bi-floppy-fill', submit: 'bi-send-check-fill', del: 'bi-trash3-fill', redo: 'bi-arrow-repeat' };
+  const fmtHM = d => new Date(d).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
+  function actRowHtml(e) {
+    const own = ['save', 'submit', 'del', 'redo'].includes(e.kind);   // hoạt động của chính học sinh: hiện cả giờ
+    return `<div class="act-row ${e.kind === 'today' ? 'act-today' : ''}"><span class="act-ico t-${e.kind}"><i class="bi ${ACT_ICONS[e.kind] || 'bi-bell-fill'}"></i></span><div><span class="act-date">[${fmtDMY(new Date(e.ts))}${own ? ' ' + fmtHM(e.ts) : ''}]</span>${e.html}</div></div>`;
+  }
+  // Ghi lịch sử thao tác bài tập của học sinh: lưu bài / nộp bài / xóa bài / làm lại
+  const ACT_TXT = {
+    save:   (t, c) => T(`Bạn đã <b>lưu bài</b> ${c}: ${t}`, `You <b>saved</b> your work ${c}: ${t}`),
+    submit: (t, c) => T(`Bạn đã <b>nộp bài</b> ${c}: ${t}`, `You <b>submitted</b> ${c}: ${t}`),
+    del:    (t, c) => T(`Bạn đã <b>xóa bài</b> đang làm ${c}: ${t}`, `You <b>deleted</b> your work in progress ${c}: ${t}`),
+    redo:   (t, c) => T(`Bạn đã bắt đầu <b>làm bài lại</b> ${c}: ${t}`, `You started a <b>retake</b> ${c}: ${t}`)
+  };
+  function actOwnEvent(r) {
+    const f = ACT_TXT[r.action]; const ts = tsOf(r.created_at); if (!f || !ts) return null;
+    const title = esc(r.assignment_title || '');
+    const link = r.assignment_token ? `<a href="assignment.html?courses=${encodeURIComponent(r.assignment_token)}" class="hover:underline"><b>${title}</b></a>` : `<b>${title}</b>`;
+    const code = r.class_code ? `(${esc(r.class_code)})` : '';
+    return { kind: r.action === 'delete' ? 'del' : r.action, ts, html: f(link, code) };
+  }
+  async function actLog(action, a, throttle) {
+    if (isStaffRole() || !a || !currentUser) return;
+    try {
+      if (action === 'save' && throttle) {   // bấm Lưu liên tục: chỉ ghi 1 dòng / 5 phút / bài
+        const k = 'ru_actlog_save_' + a.id, last = +(sessionStorage.getItem(k) || 0);
+        if (Date.now() - last < 300000) return;
+        sessionStorage.setItem(k, String(Date.now()));
+      }
+      const { error } = await sbClient.from('assignment_activity').insert([{
+        student_id: currentUser.id, assignment_id: String(a.id), class_id: String(a.class_id || ''), assignment_title: a.title || '', assignment_token: a.token || null,
+        class_code: (a.classes && a.classes.class_code) || (scalClassMap[a.class_id] && scalClassMap[a.class_id].class_code) || null,
+        action: action === 'del' ? 'delete' : action
+      }]);
+      if (error) throw error;
+    } catch (e) { console.warn('Không ghi được lịch sử bài tập (đã chạy assignment_drafts_setup.sql chưa?):', e.message || e); }
+  }
+  // Lịch sử thao tác của học sinh trong MỘT lớp (hiện ở trang danh sách bài tập của lớp)
+  async function actClassLoad(classId) {
+    const box = pel('classActList'); if (!box || isStaffRole()) { pel('classActSection')?.classList.add('hidden'); return; }
+    try {
+      const { data, error } = await sbClient.from('assignment_activity').select('*').eq('student_id', currentUser.id).eq('class_id', String(classId)).order('created_at', { ascending: false }).limit(60);
+      if (error) throw error;
+      const ev = (data || []).map(actOwnEvent).filter(Boolean);
+      pel('classActSection').classList.remove('hidden');
+      pel('classActCount').textContent = ev.length ? T(`${ev.length} hoạt động`, `${ev.length} updates`) : '';
+      box.innerHTML = ev.length ? ev.map(actRowHtml).join('') : `<p class="text-xs text-gray-400 italic">${T('Chưa có hoạt động nào.', 'No activity yet.')}</p>`;
+    } catch (e) { console.warn('Lịch sử lớp:', e.message || e); pel('classActSection')?.classList.add('hidden'); }
+  }
+
   function actRender(events) {
     const box = pel('actList'); if (!box) return;
     const list = (events || []).slice().sort((a, b) => b.ts - a.ts).slice(0, 60);
     pel('actCount').textContent = list.length ? T(`${list.length} hoạt động`, `${list.length} updates`) : '';
     if (!list.length) { box.innerHTML = `<p class="text-xs text-gray-400 italic">${T('Chưa có hoạt động nào.', 'No activity yet.')}</p>`; pel('actHint').classList.add('hidden'); return; }
-    const icons = { as: 'bi-journal-text', lock: 'bi-check2-square', stop: 'bi-pause-circle-fill', today: 'bi-calendar-event-fill' };
-    box.innerHTML = list.map(e => `<div class="act-row ${e.kind === 'today' ? 'act-today' : ''}"><span class="act-ico t-${e.kind}"><i class="bi ${icons[e.kind] || 'bi-bell-fill'}"></i></span><div><span class="act-date">[${fmtDMY(new Date(e.ts))}]</span>${e.html}</div></div>`).join('');
+    box.innerHTML = list.map(actRowHtml).join('');
     pel('actHint').classList.toggle('hidden', list.length <= 5);
     pel('actHint').innerHTML = `<i class="bi bi-chevron-double-down"></i> ${T('Kéo xuống để xem thêm', 'Scroll down for more')}`;
   }
@@ -1340,6 +1658,12 @@
         events.push({ kind: 'today', ts: nowTs, html: T(`Hôm nay có lớp học: <b>${cname(s.class_id)}</b>${tm ? ' lúc <b>' + tm + '</b>' : ''}${sub}`, `You have a class today: <b>${cname(s.class_id)}</b>${tm ? ' at <b>' + tm + '</b>' : ''}${sub}`) });
       }
     });
+    // thao tác bài tập của chính học sinh (lưu bài / nộp bài / xóa bài / làm lại)
+    try {
+      const r = await sbClient.from('assignment_activity').select('*').eq('student_id', currentUser.id).in('class_id', classIds.map(String)).order('created_at', { ascending: false }).limit(40);
+      if (r.error) throw r.error;
+      (r.data || []).forEach(x => { const ev = actOwnEvent(x); if (ev) events.push(ev); });
+    } catch (e) { console.warn('Lịch sử: không tải được thao tác bài tập', e.message || e); }
     actRender(events);
     cacheSet(ckey, events.map(e => ({ ...e, ts: +e.ts })));
   }
@@ -1368,8 +1692,31 @@
     if (window.RUParts) RUParts.stopAll();
     const staffPreview = isStaffRole();
     if (!staffPreview && isAssignmentExpired(currentAssignment)) { notify('⛔ Bài tập đã hết hạn, không thể nộp bài.'); return; }
+    if (draftState.submitting) return;
+    const btn = pel('submitBtn');
+    const resetBtn = () => { draftState.submitting = false; btn.disabled = false; btn.innerHTML = `<i class="bi bi-check-circle-fill"></i> ${T('Nộp Bài', 'Submit')}`; };
+    draftState.submitting = true; btn.disabled = true; btn.innerText = 'Đang nộp bài...';
+    clearTimeout(draftState.timer); draftState.dirty = false;
+    if (!staffPreview) {
+      // Chặn nộp vượt số lần giáo viên cho phép (vd. đã nộp ở máy khác)
+      const mx = currentAssignment.max_attempts;
+      if (mx) {
+        try {
+          const { data: ex } = await sbClient.from('assignment_attempts').select('*').eq('assignment_id', currentAssignment.id).eq('student_id', currentUser.id).order('submitted_at', { ascending: false });
+          const used = attemptsUsedOf(ex);
+          if (used >= mx) {
+            if (timerInterval) clearInterval(timerInterval);
+            draftState.submitting = false;
+            notify('⛔ Bạn đã dùng hết số lần làm bài được phép (có thể đã nộp ở thiết bị khác).');
+            await draftDelete(currentAssignment.id);
+            currentAttempts = ex || [];
+            showResult(currentAssignment, ex[0], { expired: false, used, attempts: ex });
+            return;
+          }
+        } catch (e) { console.warn(e); }
+      }
+    }
     if (timerInterval) clearInterval(timerInterval);
-    const btn = pel('submitBtn'); btn.disabled = true; btn.innerText = 'Đang nộp bài...';
 
     const answers = {};
     let auto_score = 0, has_essay = false;
@@ -1425,14 +1772,23 @@
     };
     if (staffPreview) {
       // Giáo viên / trợ giảng: chấm & hiện kết quả để xem thử, KHÔNG ghi vào bảng assignment_attempts
+      draftState.submitting = false;
       notify('👁️ Đã nộp (xem thử) — kết quả này không được lưu.');
       showResult(currentAssignment, { ...row, manual_scores: {}, manual_comments: {} }, { expired: false, used: 1, staff: true });
       return;
     }
     const { data: saved, error } = await sbClient.from('assignment_attempts').insert([row]).select().single();
-    if (error) { notify('❌ Lỗi nộp bài: ' + error.message); btn.disabled = false; btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Nộp Bài'; return; }
-    notify('🎉 Nộp bài thành công!');
-    showResult(currentAssignment, saved, { expired: false, used: 1 });
+    if (error) { notify('❌ Lỗi nộp bài: ' + error.message); resetBtn(); if (currentAssignment.time_limit_minutes && timerRemain > 0) { startTimer(timerRemain); } return; }
+    draftState.submitting = false;
+    // Nộp xong: xóa bản nháp, ghi lịch sử, đổi sang màn hình kết quả (KHÔNG sửa được nữa)
+    await draftDelete(currentAssignment.id);
+    draftClearPlays('ru_pl_' + currentAssignment.id + '_' + currentUser.id);
+    try { sessionStorage.removeItem('ru_aflag_' + currentAssignment.id + '_' + currentUser.id); } catch (e) {}
+    actLog('submit', currentAssignment, false);
+    currentUsed += 1; currentAttempts = [saved, ...currentAttempts];
+    const mxA = currentAssignment.max_attempts, usedNow = currentUsed;
+    notify('🎉 ' + T('Nộp bài thành công! Bài đã được khóa, không thể sửa.', 'Submitted! Your attempt is now locked and cannot be edited.') + (!mxA || usedNow < mxA ? ' ' + T('Bạn có thể làm bài lại.', 'You can retake it.') : ''));
+    showResult(currentAssignment, saved, { expired: false, used: usedNow, attempts: currentAttempts });
   }
 
   // =====================================================================
@@ -1440,18 +1796,20 @@
   // =====================================================================
   function sumManualScores(obj) { return Object.values(obj || {}).reduce((s, v) => s + (parseFloat(v) || 0), 0); }
 
-  // ===== Xem lại bài đã làm + sửa trực tiếp trên bài đó (khi còn hạn) =====
-  let rv = null; // { a, attempt, answers (bản đang sửa), dirty:Set, canEdit, expired, used }
+  // ===== Xem lại bài đã nộp (KHÔNG sửa được). Còn lượt thì có nút "Làm bài lại" =====
+  let rv = null; // { a, attempt, answers, canRedo, expired, used, reveal }
   const rvViewAttempt = () => ({ ...rv.attempt, answers: rv.answers });
 
   function showResult(a, attempt, opts) {
     opts = opts || {};
     const expired = !!opts.expired, used = opts.used || 1;
     const staff = !!opts.staff;
-    const canEdit = !staff && !expired && (!a.max_attempts || used < a.max_attempts);
-    // Chỉ hiện đáp án đúng + giải thích khi bài HẾT HẠN (bài không đặt hạn thì hiện khi đã hết lượt). Giáo viên/trợ giảng: luôn hiện.
-    const reveal = staff || expired || (!a.due_date && !canEdit);
-    rv = { a, attempt, answers: JSON.parse(JSON.stringify(attempt.answers || {})), dirty: new Set(), canEdit, expired, used, reveal };
+    const canRedo = !staff && !expired && !attempt._empty && (!a.max_attempts || used < a.max_attempts);
+    // Chỉ hiện đáp án đúng + giải thích khi bài HẾT HẠN (bài không đặt hạn thì hiện khi đã hết lượt làm lại). Giáo viên/trợ giảng: luôn hiện.
+    const reveal = staff || expired || (!a.due_date && !canRedo);
+    rv = { a, attempt, answers: JSON.parse(JSON.stringify(attempt.answers || {})), canRedo, expired, used, reveal };
+    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+    currentAssignment = a; draftState.dirty = false; clearTimeout(draftState.timer);
 
     // Thoát khỏi màn làm bài -> tắt mọi âm thanh / video đang phát (bài nghe)
     if (window.RUAudioGuard) window.RUAudioGuard.stopAll(pel('attemptView'), { frames: true });
@@ -1474,8 +1832,8 @@
     let msg, tone;
     if (attempt._empty) { msg = `Bài tập đã hết hạn (${due}) và bạn chưa nộp bài. Bạn chỉ có thể xem lại đề, đáp án và giải thích bên dưới — không thể làm hoặc nộp bài nữa.`; tone = 'bg-gray-100 text-gray-600 dark:bg-zinc-800 dark:text-gray-300'; }
     else if (expired) { msg = `<i class="bi bi-alarm"></i> Bài tập đã hết hạn (${due}). Bạn không thể làm hoặc sửa nữa — bên dưới là bài làm gần nhất, kèm điểm và nhận xét của giáo viên nếu đã chấm.`; tone = 'bg-gray-100 text-gray-600 dark:bg-zinc-800 dark:text-gray-300'; }
-    else if (canEdit) { msg = `<i class="bi bi-pencil"></i> ${due ? 'Bài còn hạn đến ' + due + '. ' : ''}Bên dưới là điểm của từng câu. Đáp án đúng và giải thích sẽ hiện sau khi bài hết hạn. Câu nào chưa đạt điểm tối đa, bấm “Sửa câu này” để làm lại rồi bấm “Lưu chỉnh sửa”.${a.max_attempts ? ' Còn ' + (a.max_attempts - used) + ' lượt lưu.' : ''}`; tone = 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400'; }
-    else { msg = `<i class="bi bi-info-circle-fill"></i> Bạn đã dùng hết ${a.max_attempts} lượt làm/sửa bài — đây là kết quả gần nhất.${rv.reveal ? '' : ' Đáp án đúng và giải thích sẽ hiện khi bài hết hạn' + (due ? ' (' + due + ')' : '') + '.'}`; tone = 'bg-gray-100 text-gray-600 dark:bg-zinc-800 dark:text-gray-300'; }
+    else if (canRedo) { msg = `<i class="bi bi-lock-fill"></i> <b>Bài đã nộp và đã khóa — không thể sửa lại.</b> ${due ? 'Bài còn hạn đến ' + due + '. ' : ''}Giáo viên cho phép làm ${a.max_attempts ? 'tối đa <b>' + a.max_attempts + '</b> lần (bạn đã làm ' + used + ', còn <b>' + (a.max_attempts - used) + '</b> lượt)' : 'nhiều lần'}: bấm <b>“Làm bài lại”</b> để làm một lượt mới trên bài trống. Đáp án đúng và giải thích sẽ hiện sau khi bài hết hạn.`; tone = 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400'; }
+    else { msg = `<i class="bi bi-lock-fill"></i> <b>Bài đã nộp và đã khóa — không thể sửa.</b> ${a.max_attempts === 1 ? 'Giáo viên chỉ cho làm 1 lần.' : 'Bạn đã dùng hết ' + a.max_attempts + ' lượt làm bài.'} Đây là kết quả của bạn.${rv.reveal ? '' : ' Đáp án đúng và giải thích sẽ hiện khi bài hết hạn' + (due ? ' (' + due + ')' : '') + '.'}`; tone = 'bg-gray-100 text-gray-600 dark:bg-zinc-800 dark:text-gray-300'; }
     if (staff) {
       pel('rsTitle').innerHTML = '<i class="bi bi-person-badge-fill"></i> Kết quả xem thử (giáo viên / trợ giảng)';
       pel('rsEssayNote').classList.add('hidden');
@@ -1484,9 +1842,17 @@
     }
     const bn = pel('rsBanner'); bn.className = 'text-xs font-semibold rounded-xl p-3 text-left ' + tone; bn.innerHTML = msg;
 
+    // Nhiều lượt: hiện điểm của từng lần + nút Làm bài lại (không có lượt thì ẩn)
+    const list = (opts.attempts || []).slice().reverse();
+    const hist = pel('rsHistory');
+    if (hist) {
+      const sc = x => Math.round(((x.auto_score || 0) + sumManualScores(x.manual_scores)) * 100) / 100;
+      hist.innerHTML = list.length > 1 ? `<i class="bi bi-clock-history"></i> ${list.map((x, i) => `${T('Lần', 'Attempt')} ${i + 1}: <b>${sc(x)}/${x.total_points}</b>`).join(' · ')} — ${T('Đang xem lần mới nhất', 'Showing the latest')}` : '';
+      hist.classList.toggle('hidden', list.length <= 1);
+    }
+    const rw = pel('rsRedoWrap'); if (rw) rw.classList.toggle('hidden', !canRedo);
     rvRenderAll();
     initReadingHighlighting();
-    rvUpdateSaveBar();
   }
 
   function rvRenderAll() {
@@ -1495,44 +1861,8 @@
   }
   function rvFlat() { const out = []; (rv.a.questions || []).forEach(q => { if (q.type === 'reading') (q.sub_blocks || []).forEach(sb => out.push(sb)); else out.push(q); }); return out; }
   function rvQNo(qid) { return rvFlat().filter(x => x.type !== 'text').findIndex(x => x.id === qid) + 1; }
-  function rvUpdateSaveBar() { const n = rv.dirty.size; pel('rvSaveBar').classList.toggle('hidden', !(rv.canEdit && n)); pel('rvSaveCount').innerText = n; }
 
-  function rvEditBtnHtml(q) {
-    if (!rv || !rv.canEdit || q.type === 'text') return '';
-    return `<div class="flex items-center gap-2">${rv.dirty.has(q.id) ? '<span class="text-[10px] font-bold text-amber-600">● Đã sửa, chưa lưu</span>' : ''}
-      <button type="button" onclick="rvStartEdit('${q.id}')" class="ml-auto text-xs font-bold px-3 py-1.5 rounded-lg bg-gray-100 dark:bg-zinc-800 hover:bg-[#cf1717] hover:text-white transition"><i class="bi bi-pencil"></i> Sửa câu này</button></div>`;
-  }
-
-  function rvStartEdit(qid) {
-    if (!rv || !rv.canEdit) return;
-    const q = rvFlat().find(x => x.id === qid);
-    const card = document.querySelector(`#reviewArea [data-q="${qid}"]`);
-    if (!q || !card) return;
-    const wrap = document.createElement('div');
-    wrap.setAttribute('data-q-edit', qid);
-    wrap.innerHTML = renderQuestionInput(q, rvQNo(qid)) + `
-      <div class="flex gap-2 justify-end mt-2">
-        <button type="button" onclick="rvCancelEdit('${qid}')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-gray-100 dark:bg-zinc-800">↩️ Hủy</button>
-        <button type="button" onclick="rvApplyEdit('${qid}')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#cf1717] text-white"><i class="bi bi-check-circle-fill"></i> Xong câu này</button>
-      </div>`;
-    card.replaceWith(wrap);
-    rvPrefill(q, rv.answers[qid]);
-  }
-  function rvCloseEdit(qid) {
-    const q = rvFlat().find(x => x.id === qid);
-    const wrap = document.querySelector(`#reviewArea [data-q-edit="${qid}"]`);
-    if (q && wrap) wrap.outerHTML = renderReviewQuestion(q, rvQNo(qid), rvViewAttempt());
-    rvUpdateSaveBar();
-  }
-  function rvCancelEdit(qid) { rvCloseEdit(qid); }
-  function rvApplyEdit(qid) {
-    const q = rvFlat().find(x => x.id === qid); if (!q) return;
-    const val = rvReadAnswer(q);
-    if (JSON.stringify(val) !== JSON.stringify(rv.answers[qid] ?? null)) { rv.answers[qid] = val; rv.dirty.add(qid); }
-    rvCloseEdit(qid);
-  }
-
-  function rvPrefill(q, g) {
+  function ansPrefill(q, g) {
     if (q.type === 'mcq' || q.type === 'tf') document.querySelectorAll(`input[name="ans-${q.id}"]`).forEach(i => { i.checked = (i.value === g); });
     else if (q.type === 'multi') { const arr = Array.isArray(g) ? g : []; document.querySelectorAll(`input[name="ans-${q.id}"]`).forEach(i => { i.checked = arr.includes(i.value); }); }
     else if (q.type === 'fill' && q.blanks && q.blanks.length) {
@@ -1540,7 +1870,7 @@
       q.blanks.forEach(bl => { const el = pel(`ans-${q.id}-${bl.gap}`); if (el) { el.value = o[bl.gap] || ''; autoGrowFillInput(el); } });
     } else { const el = pel('ans-' + q.id); if (el) { el.value = g || ''; if (q.type === 'fill') autoGrowFillInput(el); } }
   }
-  function rvReadAnswer(q) {
+  function ansRead(q) {
     if (q.type === 'mcq' || q.type === 'tf') { const el = document.querySelector(`input[name="ans-${q.id}"]:checked`); return el ? el.value : null; }
     if (q.type === 'multi') return Array.from(document.querySelectorAll(`input[name="ans-${q.id}"]:checked`)).map(x => x.value);
     if (q.type === 'fill') {
@@ -1566,22 +1896,6 @@
       } else if (q.type === 'essay') has_essay = true;
     });
     return { auto_score: Math.round(auto * 100) / 100, has_essay };
-  }
-
-  async function rvSave() {
-    if (!rv || !rv.dirty.size) return;
-    if (document.querySelector('#reviewArea [data-q-edit]')) { notify('⚠️ Còn câu đang sửa dở — bấm “Xong câu này” hoặc “Hủy” trước khi lưu.'); return; }
-    if (isAssignmentExpired(rv.a)) { notify('⛔ Bài tập đã hết hạn, không thể lưu chỉnh sửa.'); return; }
-    const btn = pel('rvSaveBtn'); btn.disabled = true; btn.innerText = 'Đang lưu...';
-    const { auto_score, has_essay } = scoreFromAnswers(rv.a.questions, rv.answers);
-    const patch = { answers: rv.answers, auto_score, has_essay, submitted_at: new Date().toISOString() };
-    if ('edit_count' in rv.attempt) patch.edit_count = (rv.attempt.edit_count || 0) + 1;
-    const { data, error } = await sbClient.from('assignment_attempts').update(patch).eq('id', rv.attempt.id).select().single();
-    btn.disabled = false; btn.innerHTML = '<i class="bi bi-floppy-fill"></i> Lưu chỉnh sửa';
-    if (error) { notify('❌ Không lưu được chỉnh sửa: ' + error.message + ' (đã chạy file SQL cập nhật quyền chưa?)'); return; }
-    notify('✅ Đã lưu chỉnh sửa!');
-    showResult(rv.a, data, { expired: false, used: rv.used + 1 });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   // Điểm đạt được của 1 câu (cùng luật chấm với scoreFromAnswers). null = tự luận chưa chấm.
@@ -1648,7 +1962,6 @@
         </div>
         <div class="qcontent text-sm text-gray-900 dark:text-white">${reviewContent}</div>
         <div class="space-y-2">${bodyHtml}</div>
-        ${rvEditBtnHtml(q)}
         ${reveal && q.explanation ? `<div class="pt-2 border-t dark:border-zinc-800"><p class="text-[10px] font-bold uppercase text-gray-400 mb-1"><i class="bi bi-lightbulb"></i> Giải thích</p><div class="qcontent text-xs text-gray-600 dark:text-gray-300">${q.explanation}</div></div>` : ''}
       </div>`;
   }
