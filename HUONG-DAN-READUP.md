@@ -1,8 +1,31 @@
-# ReadUp Campus 4.3
+# ReadUp Campus 4.4
 
 ## Cập nhật
 
-Sao lưu website. Nếu đang chạy bản 4.2 (có hoặc chưa có bản vá hướng dẫn 9 bước), giải nén gói patch vào thư mục có index.html và ghi đè các tệp trùng tên. Nếu cần bộ mã nguồn đầy đủ, dùng gói full. Giữ nguyên các biến môi trường và cấu hình triển khai. Chạy qua HTTPS, không mở bằng cách bấm đúp tệp HTML. Máy chủ cần phục vụ .mjs với kiểu text/javascript cho PDF.js. Tải lại bằng Ctrl + F5.
+Sao lưu website. Nếu đang chạy bản 4.3, giải nén gói patch vào thư mục có index.html và ghi đè các tệp trùng tên. Nếu cần bộ mã nguồn đầy đủ, dùng gói full. Giữ nguyên các biến môi trường và cấu hình triển khai. Chạy qua HTTPS, không mở bằng cách bấm đúp tệp HTML. Máy chủ cần phục vụ .mjs với kiểu text/javascript cho PDF.js. Tải lại bằng Ctrl + F5.
+
+## ReadUp Adventure
+
+### Cài đặt
+
+1. Bản 4.4 dùng bảng mới readup_adventures. Trong Supabase của ReadUp, kiểm tra bảng profiles đang có id bằng auth.uid() và quyền role chỉ được sửa bởi người có thẩm quyền. Mở SQL Editor và chạy SETUP-ADVENTURE.sql một lần. Học sinh đăng nhập chỉ được đọc bài đã xuất bản, Admin được quản lý bài. Kiểm tra bằng cả hai loại tài khoản trước khi dùng cho lớp. Không cần chạy lại SETUP-SETS.sql nếu đã tạo bộ từ ở bản 4.3.
+2. Triển khai cùng website qua HTTPS. Giữ nguyên đường dẫn assets/vendor/adventure và image/adventure. Không chạy HTML bằng cách nhấp đúp trong ZIP. Hai bài mẫu chạy ngay sau đăng nhập kể cả khi bảng Adventure chưa được thiết lập.
+3. Trang mới là adventure.html. Dashboard → Ngữ pháp & Từ vựng sẽ mở trang này thay cho hộp thoại cũ. Dùng biểu tượng mở rộng trên thanh đầu trang để ẩn thanh trình duyệt nếu thiết bị hỗ trợ. Học sinh có thể đọc bài dài, chọn sân chơi, xem lại bài ngay khi đang luyện, xem giải thích và làm lại các câu sai.
+4. Cả sáu sân dùng chung câu hỏi và cơ chế chấm. Sân bóng, sàn đấu, vườn hoa, đảo, lâu đài và vũ trụ có phản hồi 3D khác nhau. Thiết bị không dùng được WebGL chuyển sang hình tĩnh và vẫn cập nhật điểm. Các ảnh tĩnh là image/adventure/0.webp đến 5.webp theo thứ tự trên. Cảnh 3D được vẽ bằng assets/js/worlds.js. Ảnh thay thế nên có nền trong suốt, tỉ lệ 800 × 520.
+5. Điểm cao của lượt luyện đầy đủ lưu theo tài khoản, bài và phiên bản bài trên trình duyệt. Kho từ cá nhân không dùng bảng kỷ lục này. Tải lại trang khi đang luyện sẽ bắt đầu lại. Điểm tự luyện không gửi vào bảng điểm thi. Đáp án đi kèm bài để chấm trong trình duyệt nên chỉ dùng Adventure để luyện tập.
+
+### Soạn một lần, chơi sáu sân
+
+- Vào Admin → ReadUp Adventure → Tạo bài. Chọn Ngữ pháp hoặc Từ vựng, đặt tên rồi gõ hoặc dán nội dung bài. Có thể bôi đen để định dạng. Dùng H2, H3, Công thức và Danh sách để chia bài dài.
+- Bấm HTML để dán mã, chọn Trực quan để quay lại. Xem trước trước khi lưu. Hỗ trợ nội dung như bảng, tiêu đề, hình ảnh HTTPS và liên kết. Trình lọc loại bỏ script, CSS tùy chỉnh, biểu mẫu và iframe. Ví dụ dùng <h2>Present simple</h2><blockquote>He / She / It + V-s/es</blockquote><p>Lan <b>plays</b> tennis every Sunday.</p>
+- Bấm Thêm câu. Mỗi bài có từ 1 đến 200 câu. Hỗ trợ một đáp án, nhiều đáp án, đúng/sai, điền từ và Dropdown. Với câu chọn, nhập 2–12 lựa chọn, mỗi dòng một mục rồi đánh dấu đáp án. Với câu điền từ, nhập các cách trả lời được chấp nhận trên từng dòng. Mỗi câu Dropdown có một ô chọn, dùng ___ để chỉ vị trí. Ví dụ “She ___ to school.” với go, goes và going, chọn goes. Có thể thêm lời giải sau mỗi câu.
+- Để thử, lưu khi chưa tích Xuất bản rồi chọn Xem trong ngân hàng. Khi sẵn sàng, bấm Sửa, tích Xuất bản và lưu. Bỏ tích và lưu để ẩn bài. Nội dung do người soạn nhập giữ ngôn ngữ gốc khi đổi VI/EN.
+- Để nhập hàng loạt, chọn một bộ đã xuất bản cho Vocabulary hoặc cả hai ở mục Nhập từ bộ Vocabulary, bấm Tạo câu điền từ. Các câu được sao chép vào bài để có thể chỉnh riêng. Hãy rà lại dạng từ, nghĩa và lời giải. Thay đổi bộ gốc không ghi đè bài đã soạn.
+
+### Luyện từ ví dụ cá nhân
+
+- Trong Vocabulary hoặc Game Vocab, bấm liên kết luyện câu ví dụ. Cũng có thể chọn Bộ từ tại ReadUp Adventure. Chọn một bộ chung cho Vocabulary hoặc một nhóm tối đa 20 ví dụ trong kho riêng.
+- Hệ thống che từ xuất hiện trong câu và lấy đúng dạng chữ vừa che làm đáp án. Ví dụ với study trong “She studies every evening.”, đáp án là studies. Hệ thống nhận biết một số biến thể thông dụng, không tự suy luận mọi dạng bất quy tắc. Câu không nhận diện được sẽ bị bỏ qua. Để chắc chắn tạo được bài, dùng đúng từ gốc trong ví dụ. Các bài này không sửa từ, lịch ôn hay điểm trò chơi cũ.
 
 ## Bộ từ dùng chung
 
@@ -18,7 +41,6 @@ Sao lưu website. Nếu đang chạy bản 4.2 (có hoặc chưa có bản vá h
 - Bấm mèo ở trang chủ để xem Hỏi đáp. Khách có thể xem câu trả lời, gửi email hoặc đăng nhập. Tài khoản đã đăng nhập mở được Hỗ trợ và Đánh giá.
 - Trên điện thoại rộng tối đa 767 px, khi làm đề bấm dấu ba chấm cạnh dãy số câu để mở các thao tác. Khi gõ, bấm nút bàn phím có dấu tích để hiện lại thanh điều hướng. Nút nộp bài vẫn có trên đầu trang.
 - Khi soạn đề trong Admin, vào phần thêm câu hỏi và bấm Dropdown. Nhập câu, chèn ô chọn, nhập mỗi lựa chọn trên một dòng, chọn đáp án đúng cho từng ô rồi lưu. Có thể dùng chung danh sách hoặc tách theo từng ô như bên Teacher.
-- Trên thanh điều hướng Dashboard, chọn Ngữ pháp & Từ vựng để thử sân bóng. Có hai bài mẫu, mỗi bài 5 câu, chọn hoặc gõ đáp án. Bản thử dùng phối cảnh CSS, không ghi điểm học bạ và không yêu cầu SQL. Nội dung mẫu nằm trong assets/js/arena.js, chưa có trình soạn riêng cho sân bóng.
 
 ## Tài liệu trong Thư viện
 
