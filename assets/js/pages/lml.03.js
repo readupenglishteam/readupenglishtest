@@ -91,7 +91,7 @@
   }
   function filtered() { return activeTopic ? materials.filter(m => m.topic_id === activeTopic) : materials; }
   function renderList() {
-    const list = filtered();
+    const list = window.readUpCollection?.(filtered()) ?? filtered();
     const tp = topics.find(t => t.id === activeTopic);
     pel('listTitle').innerHTML = tp ? `<i class="bi bi-bookmark-fill"></i> ${esc(tp.name)}` : '<i class="bi bi-stars"></i> Bài mới';
     pel('listCount').innerText = list.length + ' bài';

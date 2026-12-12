@@ -703,7 +703,7 @@ async function checkStreakNotifications() {
           localStorage.setItem('seen_streak_recovery_' + todayStr, 'true');
           closeAutoModal();
           startStreakRecovery();
-          const element = document.getElementById('pronunSection');
+          window.Campus?.go('section-luyen-am'); const element = document.getElementById('section-luyen-am');
           if (element) element.scrollIntoView({ behavior: 'smooth' });
         },
         onCancel: () => {
@@ -735,7 +735,7 @@ async function checkStreakNotifications() {
         onConfirm: () => {
           localStorage.setItem('seen_streak_lost_' + todayStr, 'true');
           closeAutoModal();
-          const element = document.getElementById('pronunSection');
+          window.Campus?.go('section-luyen-am'); const element = document.getElementById('section-luyen-am');
           if (element) element.scrollIntoView({ behavior: 'smooth' });
         },
         onCancel: () => {
@@ -1289,7 +1289,15 @@ async function handleAISearch() {
         // 2. HIỂN THỊ BÀI THI READING (MỖI BÀI 1 KHUNG RIÊNG)
         if (dayExams.length > 0) {
           dayExams.forEach(exam => {
-              // Đếm số lượng câu hỏi
+              // Only fetch question bodies for a date the learner actually opens.
+              if(exam.questions===undefined && !exam._loadingQuestions && location.hash==='#section-lich-hoc'){
+                exam._loadingQuestions=true;
+                const selected=calSelectedDateStr;
+                sbClient.from('exams').select('questions').eq('id',exam.id).maybeSingle().then(({data})=>{
+                  exam.questions=data?.questions||null;
+                  if(selected===calSelectedDateStr)updateSelectedDateDetails();
+                });
+              }
               let qCount = 0;
               if (exam.questions) {
                 try {
@@ -1323,12 +1331,12 @@ async function handleAISearch() {
 
           <!-- Tiêu đề bài -->
           <h4 class="font-extrabold text-sm sm:text-base text-gray-900 dark:text-white leading-snug line-clamp-1">
-            ${exam.title || 'Bài thi Reading'}
+            ${exam.title || 'Bài kiểm tra'}
           </h4>
 
           <!-- Hàng 2: Các Chỉ Số (Số câu + Phút + Số từ vựng) -->
           <div class="flex flex-wrap items-center gap-2 text-xs font-semibold text-gray-600 dark:text-gray-300">
-            <span class="bg-white dark:bg-zinc-900 px-2.5 py-1 rounded-lg border border-gray-200 dark:border-zinc-700 shadow-2xs"><i class="bi bi-question-circle-fill"></i> ${qCount} câu hỏi</span>
+            <span class="bg-white dark:bg-zinc-900 px-2.5 py-1 rounded-lg border border-gray-200 dark:border-zinc-700 shadow-2xs"><i class="bi bi-question-circle-fill"></i> ${exam.questions?qCount+" câu hỏi":Tests.label(Tests.skill(exam))}</span>
             <span class="bg-white dark:bg-zinc-900 px-2.5 py-1 rounded-lg border border-gray-200 dark:border-zinc-700 shadow-2xs"><i class="bi bi-stopwatch"></i> ${exam.time_limit || 60} phút</span>
             <span class="bg-white dark:bg-zinc-900 px-2.5 py-1 rounded-lg border border-gray-200 dark:border-zinc-700 shadow-2xs"><i class="bi bi-journals"></i> ${vocabCount} từ vựng</span>
           </div>
@@ -1470,7 +1478,7 @@ async function handleAISearch() {
           .limit(1);
 
           if (newExams && newExams.length > 0) {
-            showToastNotification({
+            (window.Campus?.update || showToastNotification)({
                 title: 'Bài Reading Mới!',
                 message: `Đã có bài thi mới: "${newExams[0].title}"`,
                 icon: 'bi-book',
@@ -1488,7 +1496,7 @@ async function handleAISearch() {
 
           if (newNews && newNews.length > 0) {
             setTimeout(() => {
-                showToastNotification({
+                (window.Campus?.update || showToastNotification)({
                     title: 'Thông Báo Mới!',
                     message: newNews[0].title,
                     icon: 'bi-bell-fill',
@@ -1508,7 +1516,7 @@ async function handleAISearch() {
 
           if (newPronun && newPronun.length > 0) {
             setTimeout(() => {
-                showToastNotification({
+                (window.Campus?.update || showToastNotification)({
                     title: 'Bài Luyện Phát Âm Mới!',
                     message: `Bài mới: "${newPronun[0].title}"`,
                     icon: 'bi-mic-fill'
@@ -2470,6 +2478,7 @@ async function handleAISearch() {
 
           function scrollToSection(e, sectionId) {
             if (e) e.preventDefault();
+            if(window.Campus?.go(sectionId))return;
             const target = document.getElementById(sectionId);
             if (target) {
               const headerOffset = 80; // Trừ chiều cao header cố định (sticky)

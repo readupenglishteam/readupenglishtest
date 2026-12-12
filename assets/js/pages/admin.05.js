@@ -33,10 +33,16 @@
       selectFilter.innerHTML = '<option value="">Chọn bài thi để xem...</option>' + 
         allExams.map(e => `<option value="${e.id}">${e.title}</option>`).join('');
 
-      ruPaginate('exams', 'adminExamList', allExams, 6, exam => `
+      showSkillExams();
+    }
+    function showSkillExams(){
+      const filter=document.getElementById('skillFilter').value;
+      const visible=filter?allExams.filter(x=>Tests.skill(x)===filter):allExams;
+      document.getElementById('adminExamCount').textContent=visible.length+' / '+allExams.length;
+      ruPaginate('exams', 'adminExamList', visible, 6, exam => `
         <div class="bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-xl p-4 shadow-sm space-y-3">
           <div class="flex justify-between items-center">
-            <span class="text-[10px] font-bold text-[#cf1717] bg-red-50 dark:bg-red-950 px-2 py-0.5 rounded-full">${exam.topic}</span>
+            <span class="text-[10px] font-bold text-[#cf1717] bg-red-50 dark:bg-red-950 px-2 py-0.5 rounded-full">${Tests.label(Tests.skill(exam))} · ${exam.topic||''}</span>
             <span class="text-xs text-gray-400">${new Date(exam.created_at).toLocaleDateString('vi-VN')}</span>
           </div>
           <h3 class="font-bold text-sm text-gray-900 dark:text-white">${exam.title}</h3>
@@ -191,7 +197,7 @@
   }
 
   function editExam(id) {
-    const exam = allExams.find(e => e.id === id);
+    const exam = allExams.find(e => String(e.id) === String(id));
     if (!exam) return;
     document.getElementById('editingExamId').value = exam.id;
     document.getElementById('examModalTitle').innerText = 'Chỉnh Sửa Bài Thi';
@@ -229,7 +235,8 @@
     const topicVal = document.getElementById('examTopic').value;
 
     // Tự động tạo token dạng slug từ Tên bài thi (hoặc topicVal nếu muốn lấy theo chủ đề)
-    const generatedToken = createSlug(titleVal);
+    let generatedToken = allExams.find(x=>String(x.id)===String(id))?.token || createSlug(titleVal);
+    if(!id && allExams.some(x=>x.token===generatedToken))generatedToken+='-'+document.getElementById('examSkill').value+'-'+Date.now();
 
     const examData = {
       title: titleVal,

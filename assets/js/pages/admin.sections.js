@@ -27,7 +27,21 @@ function secMake(kind, extra) {
 /* ---------- Nạp / thu thập ---------- */
 function secSettingsSet(st) { secEl('secAntiAI').checked = st.anti_ai !== false; secEl('secAntiCopy').checked = !!st.anti_copy; secEl('secAntiPaste').checked = !!st.anti_paste; }
 function secSettingsGet() { return { anti_ai: secEl('secAntiAI').checked, anti_copy: secEl('secAntiCopy').checked, anti_paste: secEl('secAntiPaste').checked }; }
+function freshPart(skill){
+ return secMake(skill==='vocabulary'?'other':skill,{title:Tests.label(skill)});
+}
 function secLoad(exam) {
+  const picker=secEl('examSkill');
+  let prior=picker.value=exam?Tests.skill(exam):secEl('skillFilter').value||'reading';
+  picker.onchange=()=>{
+    const error=secFlush();
+    if(error){picker.value=prior;alert(error);return}
+    const s=secList[0];
+    if(secList.length===1&&!s.blocks.length&&!s.audio_url&&!s.note&&!s.content?.replace(/<br\s*\/?>|<\/?p>/gi,'').trim()&&!exam){
+      secList=[freshPart(picker.value)];secShow(0,true);
+    }
+    prior=picker.value;
+  };
   secList = []; secCur = 0;
   secSettingsSet(exam ? { anti_ai: true } : { anti_ai: true, anti_copy: true, anti_paste: true });
   if (exam) {
@@ -35,7 +49,7 @@ function secLoad(exam) {
     if (secIsSectioned(qs)) { secList = JSON.parse(JSON.stringify(qs)); if (secList[0] && secList[0].settings) secSettingsSet(secList[0].settings); }
     else secList = [secMake('reading', { title: 'Reading', content: exam.passage_html || '', blocks: qs })];
   }
-  if (!secList.length) secList = [secMake('reading', { title: 'Reading' })];
+  if (!secList.length) secList = [freshPart(picker.value)];
   secList.forEach(s => { s.blocks = s.blocks || []; if (!SEC_KIND[s.kind]) s.kind = 'other'; });
   secShow(0, true);
 }
@@ -119,16 +133,17 @@ function secCollect() {
   let total = 0;
   for (let i = 0; i < secList.length; i++) {
     const s = secList[i], name = '"' + (s.title || 'Phần ' + (i + 1)) + '"';
-    if (s.kind === 'reading' && !(s.content || '').replace(/<[^>]*>/g, '').trim() && !/<img/i.test(s.content || '')) return { error: 'Phần ' + name + ' (Reading) chưa có đoạn văn.' };
-    if (s.kind === 'listening' && !s.audio_url) return { error: 'Phần ' + name + ' (Listening) chưa có âm thanh.' };
+    if (s.kind === 'reading' && !(s.content || '').replace(/<[^>]*>/g, '').trim() && !/<img/i.test(s.content || '')) return { error: Tests.t('Phần ' + name + ' chưa có đoạn văn.', 'Add a passage to '+name+'.') };
+    if (s.kind === 'listening' && !s.audio_url) return { error: Tests.t('Phần ' + name + ' chưa có âm thanh.', 'Add audio to '+name+'.') };
     for (const b of s.blocks) {
       if (b.type === 'fill' && !(Array.isArray(b.blanks) ? b.blanks.length : Object.keys(b.blanks || {}).length)) return { error: 'Phần ' + name + ' có câu điền khuyết chưa có chỗ trống.' };
       if (b.type !== 'text') total++;
     }
   }
-  if (!total) return { error: 'Đề thi chưa có câu hỏi nào.' };
+  if (!total) return { error: Tests.t('Đề thi chưa có câu hỏi nào.','Add at least one question.') };
   const out = JSON.parse(JSON.stringify(secList));
-  out.forEach((s, i) => { if (i) delete s.settings; }); out[0].settings = secSettingsGet();
+  out.forEach((s, i) => { if (i) delete s.settings; }); out[0].settings = {...out[0].settings,...secSettingsGet(),test_skill:secEl('examSkill').value};
+  if(secEl('examSkill').value==='listening'&&!out.some(s=>s.kind==='listening'&&s.audio_url?.trim()))return {error:Tests.t('Hãy thêm phần nghe có âm thanh.','Add a listening part with audio.')};
   if (out.some(s => /^data:/.test(s.audio_url || ''))) return { error: 'Âm thanh đang được nhúng thẳng vào đề (quá nặng, gây lỗi "statement timeout"). Hãy tải lại file âm thanh (sẽ lên Storage) hoặc dán link.' };
   const size = JSON.stringify(out).length;
   if (size > 1500000) return { error: 'Dữ liệu đề quá nặng (' + (size / 1048576).toFixed(1) + 'MB), dễ gây lỗi "statement timeout". Thường do ảnh/âm thanh được dán nhúng thẳng trong nội dung. Hãy dùng ảnh/âm thanh dạng link.' };

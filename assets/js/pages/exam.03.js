@@ -242,6 +242,8 @@
       if (resultId) {
         const reviewedById = await renderReviewByResultId(resultId, exam);
         if (reviewedById) return;
+        alert(Tests.t('Không thể mở lần làm này.','This attempt could not be loaded.'));
+        location.replace(window.testHome); return;
       }
 
       // Mở từ "Lịch sử phòng thi" (?room_code=...) -> xem lại bài đã nộp trong phòng
@@ -939,7 +941,7 @@ function triggerPDFPrint() {
   printArea.innerHTML = `
     <div class="pdf-header">
       <div class="pdf-brand">
-        <img src="https://i.ibb.co/wrPLDMMH/Xanh-Tr-ng-n-Gi-n-Bi-u-T-ng-Logo.png" alt="ReadUp Logo">
+        <img src="image/favicon.png" alt="ReadUp Logo">
         <div class="pdf-brand-text">READ UP<br><span style="color:#000">ENGLISH</span></div>
       </div>
       <div class="pdf-header-title">${title}</div>
@@ -1117,7 +1119,7 @@ function exitToDashboard() {
   if (roomCode) {
     window.location.href = `dashboard.html?active_room=${roomCode}`;
   } else {
-    window.location.href = `dashboard.html`;
+    window.location.href = window.testHome||'dashboard.html';
   }
 }
 

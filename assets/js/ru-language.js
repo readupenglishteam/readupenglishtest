@@ -1,7 +1,9 @@
 /* ReadUp lightweight UI language switcher. UI translations only: never translate student answers or course content. */
 (function(){
  'use strict';
- const entries = [
+ const entries = [['Bài Học Mới','Latest lessons'],['Tin Tức & Thông Báo Mới','News & updates'],['Danh Sách Bài Thi','Reading tests'],['Lịch Học & Bài Thi','Study calendar'],['Vào làm bài','Start test'],['Làm tiếp','Resume'],['Không có ghi chú','No notes'],['Lịch Sử & Kết Quả Bài Làm','My results'],['Đọc tiếp','Read more'],['Học Liệu','Materials'],['Bài Tập Của Tôi','My classwork'],['Đọc tiếng Anh.','Read in English.'],['Hiểu sâu hơn.','Go deeper.'],['Học thử ngay','Try a lesson'],['Chọn một từ trong đoạn văn, xem cách đọc và nghĩa của từ, rồi thử trả lời câu hỏi bên dưới.','Choose a word to see its pronunciation and meaning, then try the question below.'],['Học liệu','Materials'],['Lịch sử','History'],['Từ vựng','Vocabulary'],
+ ['Bài đăng','Posts'],['Bài đăng mới','Latest posts'],['Xem tất cả','View all'],['Luyện phát âm','Pronunciation practice'],['Thử ngay','Try now'],['Chạm vào từ đỏ, hiểu nghĩa ngay trong câu.','Tap a word in red to see its meaning.'],['Mỗi từ khó đều có phiên âm, nghĩa theo ngữ cảnh bài đọc và collocation đi kèm. Đây là bản dùng thử.','Try this demo to see the pronunciation, meaning and common phrases for each highlighted word.'],['Đọc bài báo thực tế mỗi ngày được tinh chỉnh theo đúng chuẩn cấu trúc đề thi IELTS & TOEIC.','Read news articles adapted for IELTS and TOEIC practice.'],['Tra từ trong ngữ cảnh bài đọc, lưu bộ Collocation chuẩn xác kèm giải thích đáp án chi tiết.','Look up words in context, save phrases and review detailed answers.'],['Theo dõi sự tăng trưởng tốc độ đọc hiểu và Band điểm qua hệ thống báo cáo trực quan.','Track your reading speed and scores over time.'],
+["Đọc tin thật.", "Read the news."], ["Học từ mới.", "Learn new words."], ["Luyện đọc tiếng Anh qua những bài báo ngắn. Tra từ ngay trong câu và xem giải thích từng đáp án sau khi làm bài.", "Read short news articles in English. Look up words in context and see each answer explained after practice."], ["Bắt đầu học", "Start learning"], ["Thử tra từ", "Try it out"], ["Bước đột phá", "A major advance"], ["Bài đọc", "Reading"], ["Tin tức tiếng Anh", "News in English"], ["Hiểu nghĩa trong câu", "Meaning in context"], ["Luyện nói từng từ", "Word by word"], ["Xem cách theo dõi", "How tracking works"], ["Hôm nay bạn muốn học gì?", "What will you learn today?"], ["Vào học ngay", "Start learning"], ["Phát âm", "Pronunciation"], ["Tiến độ", "Progress"], ["Tra từ", "Dictionary"],
  ['Điểm quá trình (ĐQT) — chọn từ bất kỳ bài Assignment / Test','Coursework Score – from any Assignment / Test'],['Điểm cuối kỳ (ĐCK) — chọn từ bất kỳ bài Assignment / Test','Final Exam Score – from any Assignment / Test'],
  ['Mỗi bài chỉ thuộc 1 phần (ĐQT hoặc ĐCK). Chỉ những cột được chọn ở đây mới hiện trong bảng điểm của học sinh, và chỉ hiện sau khi bạn tích “Chốt” dưới cột đó trong bảng điểm.','Each assessment belongs to one part only (Coursework or Final Exam). Only columns selected here appear in the student grade table, and only after you tick “Publish” under that column in the gradebook.'],
  ['Hạn nộp bài (ngày + giờ)','Due Date & Time'],['Để trống giờ = hết ngày hôm đó (23:59). Giờ Việt Nam.','Leave the time empty = end of that day (23:59). Vietnam time.'],
@@ -64,12 +66,916 @@
  entries.push(...remainingUI);
  entries.push(['Điểm danh QR','QR Check-in'],['Quét mã QR điểm danh','Scan attendance QR code']);
 
+ entries.push(...[
+ [
+  "Kiểm tra Đọc",
+  "Reading test"
+ ],
+ [
+  "Kiểm tra Nghe",
+  "Listening test"
+ ],
+ [
+  "Kiểm tra Từ vựng",
+  "Vocabulary test"
+ ],
+ [
+  "Nhóm đề thi",
+  "Test category"
+ ],
+ [
+  "Lọc theo kỹ năng",
+  "Filter by skill"
+ ],
+ [
+  "Tất cả kỹ năng",
+  "All skills"
+ ],
+ [
+  "Tạo Bài Thi Mới",
+  "Create a test"
+ ],
+ [
+  "Các phần của đề thi",
+  "Test parts"
+ ],
+ [
+  "Dù có bao nhiêu phần/câu, điểm cả đề tự quy về thang 10 theo \"Điểm\" của từng câu.",
+  "The test is graded out of 10 using each question’s point value."
+ ],
+ [
+  "Bảo mật phòng thi (áp dụng cho cả đề)",
+  "Test security (all parts)"
+ ],
+ [
+  "Chặn công cụ AI / tiện ích",
+  "Block AI tools and extensions"
+ ],
+ [
+  "(QuestionAI, Grammarly, ChatGPT...): tự gỡ phần tử lạ chèn vào trang, tắt gợi ý chính tả.",
+  "(QuestionAI, Grammarly, ChatGPT...). Remove injected elements and disable spellcheck."
+ ],
+ [
+  "Chặn sao chép",
+  "Restrict copying"
+ ],
+ [
+  ": không bôi đen/copy/cut nội dung đề, tắt chuột phải, F12, Ctrl+C/A/P/S/U, PrintScreen, ẩn nút In PDF khi đang làm bài.",
+  "— Disable selection, copying, cutting, right-click, F12, Ctrl+C/A/P/S/U and PrintScreen. Hide PDF printing during the test."
+ ],
+ [
+  "Chặn dán",
+  "Block pasting"
+ ],
+ [
+  ": không cho Ctrl+V / dán / kéo-thả văn bản vào ô trả lời.",
+  "— Prevent pasting or dragging text into answers."
+ ],
+ [
+  "+ Phần Đọc (chia đôi)",
+  "+ Reading part (split view)"
+ ],
+ [
+  "+ Phần Nghe",
+  "+ Listening part"
+ ],
+ [
+  "+ Dạng bài khác",
+  "+ Other part"
+ ],
+ [
+  "Tên phần đang soạn",
+  "Part title"
+ ],
+ [
+  "Xóa phần",
+  "Delete part"
+ ],
+ [
+  "Câu hỏi của phần đang soạn",
+  "Questions in this part"
+ ],
+ [
+  "Chưa có câu hỏi nào — bấm nút bên dưới để thêm.",
+  "No questions yet. Add one below."
+ ],
+ [
+  "Hướng dẫn thay ảnh website · image/",
+  "Website image guide · image/"
+ ],
+ [
+  "Quản lý bảng, dữ liệu và xuất file · Chỉ dành cho quản trị viên được cấp quyền",
+  "Manage tables and export data · Authorized administrators only"
+ ],
+ [
+  "Nhấn vào đây rồi Ctrl+V",
+  "Click here and press Ctrl+V"
+ ],
+ [
+  "Dán ảnh hoặc PNG base64; có thể kéo-thả hay dán URL HTTPS (nếu được phép).",
+  "Paste an image or base64 PNG, drop a file, or paste an HTTPS URL if allowed."
+ ],
+ [
+  "Dán ảnh / PNG base64, kéo-thả hoặc dán link ảnh.",
+  "Paste an image, base64 PNG or URL, or drop a file."
+ ],
+ [
+  "Kiểu chữ",
+  "Text style"
+ ],
+ [
+  "Đoạn văn",
+  "Paragraph"
+ ],
+ [
+  "Tiêu đề lớn",
+  "Large heading"
+ ],
+ [
+  "Tiêu đề nhỏ",
+  "Small heading"
+ ],
+ [
+  "Trích dẫn",
+  "Quote"
+ ],
+ [
+  "Ảnh",
+  "Image"
+ ],
+ [
+  "Bảng",
+  "Table"
+ ],
+ [
+  "Nhập file .docx",
+  "Import .docx"
+ ],
+ [
+  "Danh sách",
+  "List"
+ ],
+ [
+  "Chưa có câu mẫu nào.",
+  "No sample sentences yet."
+ ],
+ [
+  "Chưa có dữ liệu chuỗi học.",
+  "No streaks yet."
+ ],
+ [
+  "Chưa có yêu cầu hỗ trợ nào.",
+  "No support requests yet."
+ ],
+ [
+  "Chưa có đánh giá nào.",
+  "No reviews yet."
+ ],
+ [
+  "Chưa có lớp nào. Hãy tạo lớp đầu tiên ở trên!",
+  "No classes yet. Create one above."
+ ],
+ [
+  "Không có buổi học nào trong ngày này.",
+  "No classes on this day."
+ ],
+ [
+  "Thêm cột điểm",
+  "Add grade column"
+ ],
+ [
+  "Lịch sử sửa điểm",
+  "Grade history"
+ ],
+ [
+  "Tổng hợp lịch học của tất cả các lớp bạn dạy. Bấm vào 1 ngày để xem chi tiết, duyệt/từ chối yêu cầu tạm ngưng của giáo viên phụ trách hoặc tự tạm ngưng buổi học.",
+  "All your classes appear here. Choose a date to view details, manage cancellation requests or cancel a session."
+ ],
+ [
+  "Thời gian đọc: 1 phút",
+  "1 min read"
+ ],
+ [
+  "Bước đột phá, phát minh quan trọng.",
+  "A major advance or discovery."
+ ],
+ [
+  "Chưa từng có tiền lệ, vô tiền khoáng hậu.",
+  "Never seen or done before."
+ ],
+ [
+  "Năng suất, hiệu suất lao động.",
+  "How much work is done in a given time."
+ ],
+ [
+  "Bấm vào các từ tô đỏ để xem nghĩa",
+  "Tap a red word to see its meaning"
+ ],
+ [
+  "Nói xong là biết từ nào đúng, từ nào chưa.",
+  "See which words need more practice."
+ ],
+ [
+  "Chấm điểm từng từ",
+  "Word-by-word feedback"
+ ],
+ [
+  "Từ đọc đúng tô xanh, từ chưa chuẩn tô đỏ.",
+  "Correct words appear in green. Try the red ones again."
+ ],
+ [
+  "Biểu đồ tiến bộ",
+  "Progress chart"
+ ],
+ [
+  "Lưu lịch sử luyện tập và vẽ biểu đồ cải thiện theo từng ngày.",
+  "Save practice sessions and track daily progress."
+ ],
+ [
+  "Kho câu mẫu",
+  "Practice sentences"
+ ],
+ [
+  "Thầy cô cập nhật các cụm từ quan trọng bám sát bài học trên lớp.",
+  "Teachers add key phrases from your lessons."
+ ],
+ [
+  "Kết quả lần đọc này",
+  "Your reading score"
+ ],
+ [
+  "5/6 từ đúng",
+  "5/6 words correct"
+ ],
+ [
+  "Minh họa: điểm qua 10 lượt đọc gần nhất",
+  "Example scores for the last 10 readings"
+ ],
+ [
+  "Bên trong dashboard",
+  "Your study space"
+ ],
+ [
+  "Mọi công cụ học tập trong một nơi.",
+  "All your study tools in one place."
+ ],
+ [
+  "Đăng nhập một lần là có đủ lịch học, bài thi, luyện nói, luyện phát âm và thi đấu cùng bạn bè.",
+  "Sign in to check your calendar, take tests, practise speaking and pronunciation, and challenge friends."
+ ],
+ [
+  "Vào dashboard",
+  "Open dashboard"
+ ],
+ [
+  "Lịch học & bài thi",
+  "Calendar and tests"
+ ],
+ [
+  "Xem bài thi và thông báo từng ngày ngay trên lịch tháng.",
+  "Find tests and announcements by date on the monthly calendar."
+ ],
+ [
+  "Trò chuyện tiếng Anh với trợ lý AI và nhận góp ý ngay khi luyện nói.",
+  "Chat in English with an AI assistant and get instant feedback."
+ ],
+ [
+  "Thi đấu cùng bạn bè",
+  "Challenge your friends"
+ ],
+ [
+  "Tạo phòng, gửi mã cho bạn và làm cùng một bài theo thời gian thực. Ai nhanh và đúng hơn lên bảng xếp hạng.",
+  "Share a room code and take the same test together. Speed and accuracy determine your rank."
+ ],
+ [
+  "Lịch sử & kết quả",
+  "Attempts and grades"
+ ],
+ [
+  "Hỗ trợ & khảo sát",
+  "Support and surveys"
+ ],
+ [
+  "Tạo yêu cầu hỗ trợ, theo dõi bằng mã riêng và gửi đánh giá ẩn danh.",
+  "Track requests with a support code and leave anonymous feedback."
+ ],
+ [
+  "Giao diện thực tế",
+  "See it in action"
+ ],
+ [
+  "Làm bài thoải mái trên máy tính lẫn điện thoại.",
+  "Take tests on your computer or phone."
+ ],
+ [
+  "Câu hỏi thường gặp",
+  "Frequently asked questions"
+ ],
+ [
+  "Khám phá",
+  "Explore"
+ ],
+ [
+  "Giáo viên / Admin",
+  "Teachers and administrators"
+ ],
+ [
+  "Liên hệ",
+  "Contact"
+ ],
+ [
+  "LIÊN HỆ",
+  "CONTACT"
+ ],
+ [
+  "Góc học tập",
+  "Dashboard"
+ ],
+ [
+  "Tiếng Anh · IELTS & TOEIC",
+  "English Studio · IELTS & TOEIC"
+ ],
+ [
+  "Đọc. Học. Tiến bộ.",
+  "Read. Learn. Grow."
+ ],
+ [
+  "ĐỌC",
+  "READ"
+ ],
+ [
+  "HỌC",
+  "LEARN"
+ ],
+ [
+  "TIẾN BỘ",
+  "GROW"
+ ],
+ [
+  "Luyện nói với AI",
+  "AI Speaking"
+ ],
+ [
+  "Chế độ AI",
+  "AI Mode"
+ ],
+ [
+  "Trợ lý luyện nói AI",
+  "AI Speaking Assistant"
+ ],
+ [
+  "Kiểm tra phát âm",
+  "AI Speech Check"
+ ],
+ [
+  "Thư viện học liệu",
+  "Learning Materials Library"
+ ],
+ [
+  "Thông báo ReadUp",
+  "READUP NEWS"
+ ],
+ [
+  "Bài tập lớp",
+  "ASSIGNMENT"
+ ],
+ [
+  "Cụm từ",
+  "COLLOCATION"
+ ],
+ [
+  "Tin thực tế • IELTS 7.5",
+  "Real News • IELTS Band 7.5"
+ ],
+ [
+  "đọc thêm",
+  "read more"
+ ],
+ [
+  "Làm bài",
+  "Start"
+ ],
+ [
+  "Chưa có lịch sử phòng làm bài nào.",
+  "No previous study rooms."
+ ],
+ [
+  "Chưa có câu mẫu nào",
+  "No practice sentences yet"
+ ],
+ [
+  "Không có bài làm, bài học hay thông báo nào trong ngày này.",
+  "No tests, lessons or announcements on this date."
+ ],
+ [
+  "VIP · Vào bài tập lớp",
+  "VIP · Go to classwork"
+ ],
+ [
+  "Sai email hoặc mật khẩu!",
+  "Incorrect email or password."
+ ],
+ [
+  "Email chưa được xác nhận. Vui lòng kiểm tra hộp thư!",
+  "Please check your inbox to confirm your email."
+ ],
+ [
+  "Vui lòng thử lại sau ít phút!",
+  "Please try again in a few minutes."
+ ],
+ [
+  "Không thể kết nối. Vui lòng thử lại!",
+  "Connection failed. Please try again."
+ ],
+ [
+  "Đăng nhập Admin thành công",
+  "Administrator signed in"
+ ],
+ [
+  "Đăng nhập Giảng viên thành công",
+  "Teacher signed in"
+ ],
+ [
+  "Đăng nhập thành công",
+  "Signed in"
+ ],
+ [
+  "Đang xử lý...",
+  "Processing…"
+ ],
+ [
+  "Bạn chưa đăng nhập. Hãy đăng nhập bằng tài khoản VIP ở trên, hệ thống sẽ tự chuyển vào trang Assignment.",
+  "Sign in with your VIP account above to go straight to classwork."
+ ],
+ [
+  "Chưa có hoạt động nào.",
+  "No activities yet."
+ ],
+ [
+  "Bạn chưa tham gia lớp nào nên chưa có lịch học.",
+  "Join a class to see your schedule."
+ ],
+ [
+  "Bạn chưa tham gia lớp học nào nên chưa có kết quả học tập.",
+  "Join a class to see your results."
+ ],
+ [
+  "Tất cả chủ đề",
+  "All topics"
+ ],
+ [
+  "Bạn chưa làm bài nào.",
+  "No completed lessons yet."
+ ],
+ [
+  "Trang Chủ",
+  "Home"
+ ],
+ [
+  "… Xem tiếp",
+  "… Continue reading"
+ ],
+ [
+  "Nhiệm vụ hôm nay",
+  "Today’s task"
+ ],
+ [
+  "Hãy thêm từ vựng đầu tiên của bạn!",
+  "Add your first word!"
+ ],
+ [
+  "Chỉ cần gõ từ, AI sẽ gợi ý IPA, từ loại, nghĩa, ví dụ. Mỗi từ sau đó được xếp lịch ôn thông minh.",
+  "Type a word to get its pronunciation, part of speech, definition and examples. Reviews are scheduled automatically."
+ ],
+ [
+  "Kho còn trống – hãy thêm từ vựng ở bảng phía trên nhé!",
+  "Your collection is empty. Add words above."
+ ],
+ [
+  "Tài khoản Email",
+  "Email account"
+ ],
+ [
+  "Toàn màn hình",
+  "Full screen"
+ ],
+ [
+  "Thoát toàn màn hình",
+  "Exit full screen"
+ ],
+ [
+  "Câu hỏi",
+  "Questions"
+ ],
+ [
+  "Đánh dấu",
+  "Flag question"
+ ],
+ [
+  "Bỏ đánh dấu",
+  "Remove flag"
+ ],
+ [
+  "Đã đánh dấu",
+  "Flagged"
+ ],
+ [
+  "Đã trả lời",
+  "Answered"
+ ],
+ [
+  "Chuyển câu",
+  "Question navigation"
+ ],
+ [
+  "Lưu tiến độ",
+  "Save progress"
+ ],
+ [
+  "Làm lại",
+  "Reset"
+ ],
+ [
+  "Xóa lựa chọn",
+  "Clear my choice"
+ ],
+ [
+  "Đúng",
+  "Correct"
+ ],
+ [
+  "Sai",
+  "Wrong"
+ ],
+ [
+  "Giải thích chi tiết:",
+  "Detailed explanation:"
+ ],
+ [
+  "Bài viết của bạn:",
+  "Your essay answer:"
+ ],
+ [
+  "Chưa nhập câu trả lời.",
+  "No answer entered."
+ ],
+ [
+  "Nhập bài viết của bạn tại đây...",
+  "Write your essay answer here..."
+ ],
+ [
+  "(Chọn tất cả đáp án đúng)",
+  "(Select all correct answers)"
+ ],
+ [
+  "Đoạn văn",
+  "Reading Passage"
+ ],
+ [
+  "Câu trả lời của bạn:",
+  "Your answer:"
+ ],
+ [
+  "Đáp án đúng:",
+  "Correct answer:"
+ ],
+ [
+  "Xem lại bài làm",
+  "Review answers"
+ ],
+ [
+  "Nộp bài",
+  "Submit"
+ ],
+ [
+  "Lưu",
+  "Save"
+ ],
+ [
+  "Hệ thống phòng làm bài kiểm tra",
+  "Test centre"
+ ],
+ [
+  "Thông tin thí sinh",
+  "Candidate information"
+ ],
+ [
+  "Nhập đúng họ tên và email đã đăng ký với trung tâm để hệ thống tìm lớp của bạn.",
+  "Enter your registered name and email to find your class."
+ ],
+ [
+  "Tìm lớp của tôi",
+  "Find my class"
+ ],
+ [
+  "Điểm danh bằng mã QR",
+  "QR attendance"
+ ],
+ [
+  "Đóng mã",
+  "Close code"
+ ],
+ [
+  "Thiếu mã buổi học (?s=...). Hãy mở trang này từ nút “Mở trang chiếu mã” trong Điểm danh của giáo viên.",
+  "Missing session code. Open the QR display from the teacher attendance page."
+ ],
+ [
+  "Quản lý dữ liệu Supabase trực tiếp từ ReadUp English.",
+  "Manage Supabase data from ReadUp English."
+ ],
+ [
+  "Không có quyền",
+  "Access denied"
+ ],
+ [
+  "Quản lý dữ liệu",
+  "Database Manager"
+ ],
+ [
+  "© 2026 ReadUp English. Bảo lưu mọi quyền.",
+  "© 2026 ReadUp English. All rights reserved."
+ ],
+ [
+  "Đọc",
+  "Reading"
+ ],
+ [
+  "Nghe",
+  "Listening"
+ ],
+ [
+  "Dạng khác",
+  "Other"
+ ],
+ [
+  "Từ vựng",
+  "Vocabulary"
+ ],
+ [
+  "Liên kết",
+  "Link"
+ ],
+ [
+  "Danh sách chọn",
+  "Dropdown"
+ ],
+ [
+  "Đã nộp",
+  "Submitted"
+ ],
+ [
+  "Câu hỏi của phần đang soạn?",
+  "Questions in this part?"
+ ],
+ [
+  "Thẻ từ",
+  "Flashcards"
+ ],
+ [
+  "Chọn tất cả",
+  "Select all"
+ ],
+ [
+  "Kết quả",
+  "Results"
+ ],
+ [
+  "Số câu đúng",
+  "Correct answers"
+ ],
+ [
+  "Chưa trả lời",
+  "Unanswered"
+ ],
+ [
+  "Thời gian",
+  "Time"
+ ],
+ [
+  "Bài đọc",
+  "Passage"
+ ],
+ [
+  "Đọc hiểu",
+  "Reading passage"
+ ],
+ [
+  "Kiểm tra đáp án",
+  "Review"
+ ],
+ [
+  "Kết thúc",
+  "Finish"
+ ],
+ [
+  "Đã lưu",
+  "Saved"
+ ],
+ [
+  "Hệ thống Phòng làm bài Kiểm tra",
+  "Testing centre"
+ ],
+ [
+  "NHIỆM VỤ HÔM NAY",
+  "TODAY’S TASK"
+ ],
+ [
+  "Tin tức ReadUp",
+  "ReadUp News"
+ ],
+ [
+  "Xem TOP",
+  "Leaderboard"
+ ],
+ [
+  "Kiểm tra nhanh",
+  "Quick check"
+ ],
+ [
+  "Từ nào có nghĩa là “chưa từng thấy”?",
+  "Which word means “never seen before”?"
+ ],
+ [
+  "Xem tiếp",
+  "Continue reading"
+ ],
+ [
+  "Đang ẩn",
+  "Hidden"
+ ],
+ [
+  "Chỉnh Sửa Bài Thi",
+  "Edit test"
+ ],
+ [
+  "Quay lại",
+  "Back"
+ ],
+ [
+  "Đã hoàn thành bài thi!",
+  "Exam Completed!"
+ ],
+ [
+  "Đã lưu kết quả của bạn.",
+  "Your result has been recorded successfully."
+ ],
+ [
+  "Điểm",
+  "Score"
+ ],
+ [
+  "Thời gian làm bài",
+  "Time Spent"
+ ],
+ [
+  "Xem đáp án và giải thích",
+  "View Answers & Explanations"
+ ],
+ [
+  "Về góc học tập",
+  "Back to Dashboard"
+ ],
+ [
+  "Kết quả phòng thi",
+  "Room Results"
+ ],
+ [
+  "Đã hết lượt nghe",
+  "No plays left"
+ ],
+ [
+  "Bạn đã dùng hết lượt nghe của đoạn này.",
+  "You have used all plays of this recording."
+ ],
+ [
+  "Trình duyệt không cho phép mở toàn màn hình.",
+  "Your browser did not allow full screen."
+ ],
+ [
+  "Đã lưu tiến độ. Bạn có thể quay lại làm tiếp.",
+  "Progress saved. You can leave and continue later."
+ ],
+ [
+  "Không thể lưu tiến độ trên thiết bị này.",
+  "Could not save progress on this device."
+ ],
+ [
+  "Đã khôi phục bài làm dở của bạn.",
+  "Welcome back — your saved progress was restored."
+ ],
+ [
+  "Nhập câu trả lời",
+  "Enter your answer"
+ ],
+ [
+  "Phát",
+  "Play"
+ ],
+ [
+  "Tạm dừng",
+  "Pause"
+ ],
+ [
+  "Đáp án",
+  "Answers"
+ ],
+ [
+  "Phần nghe",
+  "Listening section"
+ ],
+ [
+  "Tệp âm thanh",
+  "Audio file"
+ ],
+ [
+  "Số lượt nghe",
+  "Play limit"
+ ],
+ [
+  "Tải âm thanh lên",
+  "Upload audio"
+ ],
+ [
+  "Đáp án và giải thích",
+  "Answers & Explanations"
+ ],
+ [
+  "Thay tệp trong thư mục",
+  "Replace files in"
+ ],
+ [
+  "nằm cạnh index.html. Giữ đúng tên, chữ thường và định dạng rồi đăng lại website. Tải lại bằng Ctrl + F5. Favicon có thể cần mở tab mới. Đây là bảng hướng dẫn, không tải ảnh lên máy chủ.",
+  "next to index.html. Keep each file name, case and format, redeploy and press Ctrl + F5. Open a new tab to refresh the favicon. This guide does not upload files."
+ ],
+ [
+  "Thông báo sau đăng nhập · PNG trong suốt, ngang hoặc dọc",
+  "Sign-in announcement · Transparent PNG, landscape or portrait"
+ ],
+ [
+  "Logo trên nền đỏ · PNG trắng tách nền, 256 × 256",
+  "Logo on red · White transparent PNG, 256 × 256"
+ ],
+ [
+  "Biểu tượng tab và logo trên phiếu thi · 96 × 96",
+  "Favicon and test sheet logo · 96 × 96"
+ ],
+ [
+  "Trang chủ và Dashboard · chân dung PNG tách nền, gần vuông, sát cạnh dưới",
+  "Home and dashboard · Transparent portrait PNG aligned to the bottom"
+ ],
+ [
+  "Ảnh giao diện làm bài · ngang 2:1",
+  "Test interface · Landscape 2:1"
+ ],
+ [
+  "Ảnh tra từ · ngang 2:1",
+  "Dictionary · Landscape 2:1"
+ ],
+ [
+  "Ảnh thông báo · ngang 2:1",
+  "Announcements · Landscape 2:1"
+ ],
+ [
+  "Ảnh tổng quan · ngang 2:1",
+  "Overview · Landscape 2:1"
+ ],
+ [
+  "Trang vào thi · ngang 16:9",
+  "Test entry · Landscape 16:9"
+ ],
+ [
+  "Đăng nhập Google · SVG vuông",
+  "Google sign-in · Square SVG"
+ ],
+ [
+  "Đăng nhập Facebook · SVG vuông",
+  "Facebook sign-in · Square SVG"
+ ],
+ [
+  "Biểu tượng thao tác dùng assets/fonts/icons.woff2. Mèo và nét vẽ là SVG trong mã. Ảnh cá nhân và bài đăng được quản lý riêng.",
+  "Icons use assets/fonts/icons.woff2. The cat and drawings are inline SVGs. Profile and post images are managed separately."
+ ]
+]);
+ entries.push(['Điểm các bài quy về thang 10 (điểm đạt / tổng điểm bài × 10); học sinh làm nhiều lần thì lấy lần cao nhất. Chuyên cần = số buổi có mặt (P + L) / số buổi đã học (không tính buổi tạm ngưng); Điểm danh = chuyên cần quy về thang 10. Bấm biểu tượng','Grades are scaled to 10 using the best attempt. Attendance is the number of sessions present or late divided by sessions held, excluding cancelled sessions. Attendance scores are scaled to 10. Select the icon'],['Bảng xếp hạng','Leaderboard'],['Số lượt làm','Attempts'],['Nộp bài thi','Submit exam'],['Đang phát','Playing']);
  const toEnglish=new Map(entries),toVietnamese=new Map(entries.map(([vi,en])=>[en,vi]));
- let lang;try{lang=localStorage.getItem('readup-language')==='vi'?'vi':'en';}catch{lang='en';}
+ let lang;try{lang=localStorage.getItem('readup-language')==='en'?'en':'vi';}catch{lang='vi';}
  const originalText=new WeakMap(),lastText=new WeakMap(),originalAttrs=new WeakMap();
  const SKIP='script,style,noscript,pre,code,svg,[data-ru-i18n-skip],[data-i18n-ignore],[contenteditable],.qcontent,.qeditor,.rup-rich,.rue-preview-content,.post-content,.post-body,#passageContent,#questionsForm,#questionArea,[data-rd-passage],.ru-post-title,.ru-post-ex,.student-answer,.news-body,.post-detail,.reading-passage';
- const ignored=node=>{const p=node.nodeType===3?node.parentElement:node;return !p || !!p.closest?.(SKIP);};
- function convert(raw){const trim=raw.trim();if(!trim)return raw;const dict=lang==='en'?toEnglish:toVietnamese;const replacement=dict.get(trim);if(!replacement)return raw;const leading=raw.match(/^\s*/)?.[0]||'',trailing=raw.match(/\s*$/)?.[0]||'';return leading+replacement+trailing;}
+ const folded=m=>new Map([...m].map(([k,v])=>[k.toLowerCase(),v]));
+ const lowEN=folded(toEnglish),lowVI=folded(toVietnamese);
+ function dynamic(x){
+  if(lang==='vi')return x.replace(/^(\d+(?:\.\d+)?\/10) points$/,'$1 điểm').replace(/^(\d+)m (\d+)s$/,'$1 phút $2 giây').replace(/^(Playing · )?Plays left: /,(_,a)=>(a?'Đang phát · ':'')+'Còn lại: ').replace(/^Question (\d+)(:?)$/,'Câu $1$2').replace(/^(\d+) questions?$/,'$1 câu hỏi').replace(/^Part (\d+)$/i,'Phần $1').replace(/^Correct (\d+\/\d+) items \(\+(.+) pts\)$/,'Đúng $1 mục (+$2 điểm)').replace(/^Print PDF/,'In PDF').replace(/^Collocation: /,'Cụm từ: ').replace(/^New test: /,'Đã có bài thi mới: ');
+  return x.replace(/^Tháng (\d+), (\d+)$/i,(_,m,y)=>new Date(+y,+m-1,1).toLocaleString('en-GB',{month:'long',year:'numeric'}))
+   .replace(/^Chi tiết ngày: /,'Details for ').replace(/^Đã có bài thi mới: /,'New test: ')
+   .replace(/^(?:Thứ .+?|Chủ nhật), (\d+)\/(\d+)\/(\d+)$/i,(_,d,m,y)=>new Date(+y,+m-1,+d).toLocaleString('en-GB',{dateStyle:'full'}))
+   .replace(/^(\d+) (bài làm|bài|câu hỏi|từ vựng|phút|lượt|điểm|học sinh|buổi|lớp)(?=$| ·)/,(_,n,u)=>n+' '+({'bài làm':'tests','bài':'items','câu hỏi':'questions','từ vựng':'words','phút':'min','lượt':'attempts','điểm':'points','học sinh':'students','buổi':'sessions','lớp':'classes'})[u])
+   .replace(/^(\d+\. )?(Kiểm tra Đọc|Kiểm tra Nghe|Kiểm tra Từ vựng)(?= ·|$)/,(_,a,b)=>(a||'')+toEnglish.get(b))
+   .replace(/ · Đang ẩn$/,' · Hidden').replace(/ · Đang hiện$/,' · Visible')
+   .replace(/^Không thể mở Database Manager\./,'Could not open Database Manager.');
+ }
+ const ignored=node=>{const p=node.nodeType===3?node.parentElement:node;if(p?.closest?.('.ru-media-zone strong,.ru-media-zone small,.qnum,.exflag,.ru-clear-choice,#exFlagCur,#questionsForm textarea,#questionsForm .text-green-700,#questionsForm .text-red-700,#questionsForm .text-amber-700'))return false;
+ return !p || !!p.closest?.(SKIP);};
+ function convert(raw){const trim=raw.trim();if(!trim)return raw;const dict=lang==='en'?toEnglish:toVietnamese;const replacement=dict.get(trim)||(lang==='en'?lowEN:lowVI).get(trim.toLowerCase())||dynamic(trim);if(!replacement)return raw;const leading=raw.match(/^\s*/)?.[0]||'',trailing=raw.match(/\s*$/)?.[0]||'';return leading+replacement+trailing;}
  function applyText(n){
   if(ignored(n))return;
   let origin=originalText.get(n);
@@ -90,7 +996,11 @@
   }
  }
  function applyTree(node){
-  if(!node || ignored(node))return;
+  if(!node)return;
+  if(ignored(node)){
+    node.querySelectorAll?.('.qnum,.exflag,.ru-clear-choice,textarea,#questionsForm .text-green-700,#questionsForm .text-red-700,#questionsForm .text-amber-700').forEach(n=>{if(!ignored(n))applyTree(n)});
+    return;
+  }
   if(node.nodeType===3){applyText(node);return;}
   if(node.nodeType!==1 && node.nodeType!==9 && node.nodeType!==11)return;
   if(node.nodeType===1)applyAttrs(node);
@@ -109,7 +1019,8 @@
   // Append inside header action group; retain original navigation positions.
   const row=header?.querySelector('.max-w-7xl')||header?.firstElementChild;
   const actions=row?.lastElementChild;
-  if(header && actions && actions!==row.firstElementChild)actions.prepend(wrap);
+  if(actions?.matches('button,a'))actions.before(wrap);
+  else if(header && actions && actions!==row.firstElementChild)actions.prepend(wrap);
   else if(header)header.append(wrap);
   else {wrap.classList.add('ru-lang-fixed');document.body.append(wrap);}
   wrap.addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(b)setLanguage(b.dataset.lang);});
@@ -117,14 +1028,14 @@
  }
  function refreshFlag(){document.querySelectorAll('#ru-lang-switch button').forEach(b=>{const selected=b.dataset.lang===lang;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));});document.documentElement.lang=lang;}
  function setLanguage(value){
-  if(value!=='en'&&value!=='vi')return;lang=value;
+  if(value!=='en'&&value!=='vi')return;lang=value;document.documentElement.lang=lang;
   try{localStorage.setItem('readup-language',value);}catch{}
   refreshFlag();applyTree(document.body);
   const originalTitle=document.documentElement.dataset.ruOriginalTitle||(document.documentElement.dataset.ruOriginalTitle=document.title);
   document.title=lang==='en'?(toEnglish.get(originalTitle)||originalTitle):originalTitle;
   window.dispatchEvent(new CustomEvent('ru-language-change',{detail:{language:lang}}));
  }
- function boot(){document.documentElement.dataset.ruOriginalTitle=document.title;mountSwitch();applyTree(document.body);const title=toEnglish.get(document.title);if(lang==='en'&&title)document.title=title;const observer=new MutationObserver(records=>{
+ function boot(){document.documentElement.lang=lang;document.documentElement.dataset.ruOriginalTitle=document.title;if(!['qr-display','database'].includes(document.body.dataset.campus))mountSwitch();applyTree(document.body);const title=toEnglish.get(document.title);if(lang==='en'&&title)document.title=title;const observer=new MutationObserver(records=>{
    for(const rec of records){
     if(rec.type==='characterData'){if(rec.target.nodeValue!==lastText.get(rec.target))applyText(rec.target);}
     else for(const node of rec.addedNodes)applyTree(node);

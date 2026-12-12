@@ -94,7 +94,7 @@
 // 1. Khởi tạo ô SĐT cờ Việt Nam khi trang tải xong
 document.addEventListener("DOMContentLoaded", () => {
   const phoneInput = document.getElementById("inputPhone");
-  if (phoneInput) {
+  if (phoneInput && window.intlTelInput) {
     profilePhoneIti = window.intlTelInput(phoneInput, {
       initialCountry: "vn",
       separateDialCode: true,

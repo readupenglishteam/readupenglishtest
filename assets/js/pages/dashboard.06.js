@@ -235,6 +235,7 @@
     }
 
     globalNewsList = newsList;
+    window.Campus?.sync();
     currentNewsPage = 1;
     renderNewsPage();
   }
@@ -245,15 +246,16 @@
     if (!newsBox) return;
 
     const start = (currentNewsPage - 1) * NEWS_PER_PAGE;
-    const paginatedItems = globalNewsList.slice(start, start + NEWS_PER_PAGE);
+    const matching = window.Campus?.filter('News',globalNewsList) ?? globalNewsList;
+    const paginatedItems = matching.slice(start, start + NEWS_PER_PAGE);
 
     newsBox.innerHTML = paginatedItems.map(item => `
-    <div class="bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl overflow-hidden shadow-sm flex flex-col justify-between p-4 sm:p-5 space-y-3">
+    <div data-news="${item.id}" class="bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl overflow-hidden shadow-sm flex flex-col justify-between p-4 sm:p-5 space-y-3">
       <div>
         ${item.image_url ? `<img src="${item.image_url}" class="h-32 sm:h-44 w-full object-cover rounded-lg sm:rounded-xl mb-3">` : ''}
         <div class="space-y-2">
           <span class="text-[10px] font-bold uppercase text-[#cf1717] bg-red-50 dark:bg-red-950 px-2 py-0.5 rounded">${new Date(item.created_at).toLocaleDateString('vi-VN')}</span>
-          <h3 class="font-bold text-sm sm:text-base text-gray-900 dark:text-white mt-1 line-clamp-1">${item.title}</h3>
+          <h3 data-ru-i18n-skip class="font-bold text-sm sm:text-base text-gray-900 dark:text-white mt-1 line-clamp-1">${item.title}</h3>
           <p class="text-xs text-gray-600 dark:text-gray-400 mt-2 leading-relaxed line-clamp-2">${getTextPreview(item.content)}</p>
         </div>
       </div>
@@ -270,7 +272,8 @@
     </div>
   `).join('');
 
-    const totalPages = Math.ceil(globalNewsList.length / NEWS_PER_PAGE);
+    if(!matching.length) newsBox.innerHTML='<p class="campus-empty">'+(document.documentElement.lang==='en'?'No matches. Try another filter.':'Không có kết quả. Hãy thử đổi bộ lọc.')+'</p>';
+    const totalPages = Math.ceil(matching.length / NEWS_PER_PAGE);
     renderPaginationControls(pagBox, currentNewsPage, totalPages, 'changeNewsPage');
   }
 
@@ -306,71 +309,14 @@
   }
 
   async function loadExams() {
-    const examBox = document.getElementById('examsContainer');
-    const { data: examList } = await sbClient.from('exams').select('*').order('created_at', { ascending: false });
-
-    if (!examList || examList.length === 0) {
-      examBox.innerHTML = `<div class="col-span-full bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-xl p-6 text-center text-gray-400 text-xs sm:text-sm">Chưa có bài thi nào.</div>`;
-      const countElem = document.getElementById('examCount');
-      if (countElem) countElem.innerText = '0 bài làm';
-      if (document.getElementById('examsPagination')) document.getElementById('examsPagination').innerHTML = '';
-      return;
-    }
-
-    globalTestsList = examList;
-    const countElem = document.getElementById('examCount');
-    if (countElem) countElem.innerText = `${examList.length} bài làm`;
-
-    currentExamPage = 1;
-    renderExamsPage();
+    const query = fields => sbClient.from('exams').select(fields).order('created_at', {ascending:false});
+    let response = await query('id,title,topic,notes,time_limit,created_at,token,vocabulary,skill:questions->0->settings->>test_skill');
+    if(response.error) response=await query('*');
+    globalTestsList=response.data||[];
+    window.Campus?.sync();
+    Tests.loaded(response.error);
   }
-
-  function renderExamsPage() {
-    const examBox = document.getElementById('examsContainer');
-    const pagBox = document.getElementById('examsPagination');
-    if (!examBox) return;
-
-    const start = (currentExamPage - 1) * EXAMS_PER_PAGE;
-    const paginatedItems = globalTestsList.slice(start, start + EXAMS_PER_PAGE);
-
-    examBox.innerHTML = paginatedItems.map(exam => {
-        const hasVocab = exam.vocabulary &&
-        exam.vocabulary !== '[]' &&
-        (Array.isArray(exam.vocabulary) ? exam.vocabulary.length > 0 : true);
-
-        return `
-      <div class="bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4 flex flex-col justify-between">
-        <div class="space-y-2">
-          <div class="flex justify-between items-center">
-            <span class="text-xs font-bold text-[#cf1717] bg-red-50 dark:bg-red-950/80 px-2.5 py-1 rounded-full"><i class="bi bi-pin-angle-fill"></i> ${exam.topic || 'General'}</span>
-            <span class="text-xs text-gray-400"><i class="bi bi-stopwatch"></i> ${exam.time_limit || 60} phút</span>
-          </div>
-          <h3 class="font-bold text-base sm:text-lg text-gray-900 dark:text-white">${exam.title}</h3>
-          <p class="text-xs text-gray-500 line-clamp-2">${exam.notes || 'Không có ghi chú'}</p>
-        </div>
-
-        <div class="pt-3 border-t border-gray-100 dark:border-zinc-800 flex justify-between items-center gap-2">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-[11px] text-gray-400"><i class="bi bi-calendar-event"></i> ${new Date(exam.created_at).toLocaleDateString('vi-VN')}</span>
-            ${hasVocab ? `
-        <button onclick="openVocabModal('${exam.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 bg-red-50 dark:bg-red-950/60 text-[#cf1717] dark:text-red-400 hover:bg-[#cf1717] hover:text-white rounded-lg text-xs font-bold transition-all shadow-sm">
-        <span>Vocabulary</span>
-        </button>
-        ` : ''}
-          </div>
-
-          <button onclick="window.location.href='exam.html?token=${exam.token}'" class="px-3 sm:px-4 py-2 bg-[#cf1717] hover:bg-red-700 text-white font-bold text-xs rounded-lg shadow transition whitespace-nowrap">
-            Vào làm bài <i class="bi bi-arrow-right"></i>
-          </button>
-        </div>
-      </div>
-    `;
-    }).join('');
-
-    const totalPages = Math.ceil(globalTestsList.length / EXAMS_PER_PAGE);
-    renderPaginationControls(pagBox, currentExamPage, totalPages, 'changeExamPage');
-  }
-
+  function renderExamsPage(){Tests.render()}
   function changeExamPage(page) {
     currentExamPage = page;
     renderExamsPage();
@@ -378,81 +324,22 @@
 
   // --- 3. QUẢN LÝ LỊCH SỬ KẾT QUẢ (FIX CHUẨN DARK MODE ITEM) ---
   async function loadStudentHistory() {
-    const historyContainer = document.getElementById('historyList');
-    if (!historyContainer) return;
-
-    if (!currentUser) {
-      historyContainer.innerHTML = "<p class='text-red-500 text-sm'>Vui lòng đăng nhập để xem lịch sử.</p>";
-      return;
-    }
-
-    const { data: results, error } = await sbClient
-    .from('exam_results')
-    .select(`
-      id,
-      score,
-      answers,
-      submitted_at,
-      exams ( title, token )
-    `)
-    .eq('user_id', currentUser.id)
-    .order('submitted_at', { ascending: false });
-
-    if (error) {
-      console.error("Lỗi lấy lịch sử:", error);
-      historyContainer.innerHTML = "<p class='text-red-500 text-sm'>Không thể tải lịch sử làm bài.</p>";
-      return;
-    }
-
-    if (!results || results.length === 0) {
-      historyContainer.innerHTML = "<p class='text-gray-400 text-sm'>Bạn chưa thực hiện bài thi nào.</p>";
-      if (document.getElementById('historyPagination')) document.getElementById('historyPagination').innerHTML = '';
-      return;
-    }
-
-    globalHistoryList = results;
-    currentHistoryPage = 1;
-    renderHistoryPage();
+    if(!currentUser)return;
+    const rows=[];
+    try{
+      for(let offset=0;;){
+        const {data,error}=await sbClient.from('exam_results').select('id,exam_id,score,time_spent,submitted_at')
+          .eq('user_id',currentUser.id).order('submitted_at',{ascending:false}).order('id',{ascending:false}).range(offset,offset+499);
+        if(error) throw error;
+        if(!data?.length)break;
+        rows.push(...data);offset+=data.length;
+        if(data.length<500)break;
+      }
+      globalHistoryList=rows;
+      Tests.history(rows);
+    }catch(err){Tests.history([],err)}
   }
 
-  function renderHistoryPage() {
-    const historyContainer = document.getElementById('historyList');
-    const pagBox = document.getElementById('historyPagination');
-    if (!historyContainer) return;
-
-    const start = (currentHistoryPage - 1) * HISTORY_PER_PAGE;
-    const paginatedItems = globalHistoryList.slice(start, start + HISTORY_PER_PAGE);
-
-    // Đã bổ sung đầy đủ class dark:bg-zinc-800/80, dark:border-zinc-700/60, dark:text-white để fix lỗi khớp nền sáng/tối
-    historyContainer.innerHTML = paginatedItems.map(item => {
-        const date = new Date(item.submitted_at).toLocaleString('vi-VN');
-        const totalAns = item.answers ? Object.keys(item.answers).length : 0;
-        const examTitle = item.exams?.title || 'Bài thi Tiếng Anh';
-        const examToken = item.exams?.token || '';
-
-        return `
-      <div class="p-4 bg-gray-50 dark:bg-zinc-800/70 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-xl border border-gray-200 dark:border-zinc-700/60 mb-3 flex justify-between items-center transition-all">
-        <div>
-          <h4 class="font-bold text-gray-800 dark:text-gray-100 text-base">${escapeHtml(examTitle)}</h4>
-          <p class="text-xs text-gray-400 dark:text-gray-400 mt-1"><i class="bi bi-clock"></i> Nộp lúc: ${date}</p>
-        </div>
-        <div class="text-right">
-          <span class="text-lg font-extrabold text-[#cf1717] dark:text-red-400">${item.score} / 10 điểm</span>
-          <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Số câu đã làm: ${totalAns}</p>
-          ${examToken ? `<button onclick="window.location.href='exam.html?token=${encodeURIComponent(examToken)}&result_id=${encodeURIComponent(item.id)}'" class="mt-1.5 text-[10px] font-bold text-white bg-[#cf1717] hover:bg-red-700 px-2.5 py-1 rounded-lg transition"><i class="bi bi-pencil-square"></i> Xem đáp án</button>` : ''}
-        </div>
-      </div>
-    `;
-    }).join('');
-
-    const totalPages = Math.ceil(globalHistoryList.length / HISTORY_PER_PAGE);
-    renderPaginationControls(pagBox, currentHistoryPage, totalPages, 'changeHistoryPage');
-  }
-
-  function changeHistoryPage(page) {
-    currentHistoryPage = page;
-    renderHistoryPage();
-  }
 
   // --- 4. HÀM BỔ TRỢ TẠO NÚT BẤM CHUYỂN TRANG (1, 2, 3... - TRƯỚC / SAU) ---
   function renderPaginationControls(container, currentPage, totalPages, callbackFuncName) {
@@ -584,6 +471,7 @@
     : '';
 
     const parsedHtml = parseAndRenderContent(item.content);
+    window.Campus?.read(item.id);
 
     document.getElementById('modalNewsContent').innerHTML = `
     ${imageHtml}
@@ -591,7 +479,7 @@
       <span class="text-[10px] font-bold uppercase text-[#cf1717] bg-red-50 dark:bg-red-950 px-2 py-0.5 rounded">${date}</span>
       <span class="text-xs text-gray-400">• ReadUp Official</span>
     </div>
-    <h3 class="text-lg sm:text-xl font-extrabold text-gray-900 dark:text-white mb-4">${item.title}</h3>
+    <h3 id="newsHeading" class="text-lg sm:text-xl font-extrabold text-gray-900 dark:text-white mb-4">${item.title}</h3>
     <div class="text-xs sm:text-sm leading-relaxed text-gray-700 dark:text-gray-300">
       ${parsedHtml}
     </div>
