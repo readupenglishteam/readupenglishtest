@@ -1033,6 +1033,8 @@
     if (window.RUClearChoice) RUClearChoice.refresh();
     if (!staff) { try { sessionStorage.removeItem('ru_aflag_' + a.id + '_' + currentUser.id); } catch (e) {} }
     atSetup(a);
+    // giờ bắt đầu: bản nháp giữ giờ cũ (bản nháp cũ chưa có thì để trống), bài mới lấy giờ hiện tại
+    AT.started = draft ? (draft.progress && draft.progress.started) || null : new Date().toISOString();
     if (staff) atStaffSetup();
     if (draft) {
       // cờ + vị trí đang làm
@@ -1116,7 +1118,7 @@
       assignment_id: String(a.id), student_id: currentUser.id, answers,
       remaining_seconds: timerRemain == null ? null : Math.max(0, Math.floor(timerRemain)),
       flags: (AT && AT.flags) || {}, plays: draftReadPlays('ru_pl_' + a.id + '_' + currentUser.id),
-      progress: AT ? { page: AT.page || 0, part: AT.part || 0, cur: AT.cur || 1 } : {},
+      progress: AT ? { page: AT.page || 0, part: AT.part || 0, cur: AT.cur || 1, started: AT.started || null } : {},
       updated_at: new Date().toISOString()
     };
   }
@@ -1839,7 +1841,11 @@
       showResult(currentAssignment, { ...row, manual_scores: {}, manual_comments: {} }, { expired: false, used: 1, staff: true });
       return;
     }
-    const { data: saved, error } = await sbClient.from('assignment_attempts').insert([row]).select().single();
+    const started = (AT && AT.started) || null;
+    const insertRow = r => sbClient.from('assignment_attempts').insert([r]).select().single();
+    let { data: saved, error } = await insertRow(started ? { ...row, started_at: started } : row);
+    if (error && /started_at/.test(error.message || '')) ({ data: saved, error } = await insertRow(row));   // chưa chạy sql/assignment_attempts_started_at.sql
+    if (!error && saved && started) { try { localStorage.setItem('ru_att_start_' + saved.id, started); } catch (e) {} }
     if (error) { notify('❌ Lỗi nộp bài: ' + error.message); resetBtn(); if (currentAssignment.time_limit_minutes && timerRemain > 0) { startTimer(timerRemain); } return; }
     draftState.submitting = false;
     // Nộp xong: xóa bản nháp, ghi lịch sử, đổi sang màn hình kết quả (KHÔNG sửa được nữa)
@@ -1915,9 +1921,34 @@
     const rw = pel('rsRedoWrap'); if (rw) rw.classList.toggle('hidden', !canRedo);
     rvRenderAll();
     wireReviewAudio(pel('reviewArea'));
+    paintAttempts(a, attempt, opts);
     initReadingHighlighting();
     drawerForResult(a, !attempt._empty);
   }
+
+  // ----- Bảng "Các lần làm bài" (mới nhất trước); Xem lại = mở đúng lượt đó
+  let rvList = [], rvOpts = {};
+  const attStart = x => { if (x.started_at) return x.started_at; try { return localStorage.getItem('ru_att_start_' + x.id); } catch (e) { return null; } };
+  function paintAttempts(a, attempt, opts) {
+    const box = pel('rsAttempts'); if (!box || !window.RUAttempts) return;
+    rvOpts = opts; rvList = opts.staff || attempt._empty ? [] : (opts.attempts && opts.attempts.length ? opts.attempts : [attempt]);
+    const hasEssay = x => x.has_essay && (a.questions || []).some(q => q.type === 'essay' && x.manual_scores?.[q.id] === undefined);
+    box.innerHTML = RUAttempts.html(rvList.map((x, i) => ({
+      label: T('Lần ', 'Attempt ') + (rvList.length - i),
+      status: hasEssay(x) ? T('Đã nộp · chờ chấm tự luận', 'Finished · essay not yet graded') : null,
+      started: attStart(x), completed: x.submitted_at,
+      marks: Math.round(((x.auto_score || 0) + sumManualScores(x.manual_scores)) * 100) / 100, total: x.total_points,
+      active: rvList.length > 1 && (x.id != null ? x.id === attempt.id : x === attempt),
+      review: `atReviewAttempt(${i})`
+    })), RL() === 'vi');
+    if (rvList.length) pel('rsHistory')?.classList.add('hidden');   // bảng này thay dòng lịch sử cũ
+  }
+  function atReviewAttempt(i) {
+    if (!rv || !rvList[i]) return;
+    showResult(rv.a, rvList[i], rvOpts);
+    pel('reviewArea').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  window.atReviewAttempt = atReviewAttempt;
 
   function rvRenderAll() {
     const counter = { n: 0 };

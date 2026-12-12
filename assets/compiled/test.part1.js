@@ -220,6 +220,7 @@ function startExam(d,aid,srv){
   restoreAnswers(); buildNav(); applyZoom(); setupPages();
   if(X.parts) showPart(X.parts.of[X.nav.length?0:0]||0,true); else $('exPartBox').innerHTML='';
   if(sv&&X.paged&&+sv.page>0) gotoPage(+sv.page,true);
+  if(!sv) lsSet(timesKey(aid),JSON.stringify({sid:String(d.session_id),started:new Date(nowMs()).toISOString()}));
   persist(); guardStart(); tick(); X.timer=setInterval(tick,500); X.push=setInterval(pushProgress,8000);
   if(sv) toast(`Đã khôi phục bài làm đã lưu. Thời gian còn lại: ${$('exTimer').textContent} (thời gian lúc thoát không bị tính).`,'arrow-counterclockwise');
 }
@@ -555,6 +556,7 @@ async function submit(auto,msg){
     return;
   }
   clearInterval(X.push); clearTimeout(X.pt); try{SB.rpc('test_save_progress',{p_session_id:String(X.sid),p_email:mailKey(me.email),p_state:null}).then(()=>{},()=>{});}catch(e){}
+  { const tm=readTimes(X.aid); if(tm&&tm.sid===String(X.sid)) lsSet(timesKey(X.aid),JSON.stringify({...tm,completed:new Date(nowMs()).toISOString()})); }
   lsDel(SAVE_PREFIX+X.sid); sessionStorage.removeItem(X.key); sessionStorage.removeItem('rt_flag_'+X.sid); X.active=false;
   if(document.fullscreenElement) await document.exitFullscreen().catch(()=>{});
   guardStop(); if(X.io){X.io.disconnect();X.io=null;} toggleNav(false); if(window.RUAudioGuard) RUAudioGuard.stopAll($('exam'),{frames:true}); $('exam').classList.add('hidden'); X=null;
@@ -562,6 +564,15 @@ async function submit(auto,msg){
 }
 
 /* ---------- KẾT QUẢ (chỉ sau giờ đóng) ---------- */
+const timesKey=aid=>'rt_times_'+aid+'_'+mailKey(me&&me.email);
+const readTimes=aid=>{try{return JSON.parse(lsGet(timesKey(aid))||'null');}catch(e){return null;}};
+// Máy chủ hiện chỉ trả điểm cao nhất; giờ làm lấy từ máy này và chỉ khi bài mới làm đúng 1 lần
+function testAttempts(id,data){
+  if(!window.RUAttempts) return '';
+  const n=+data.attempts||1, tm=n===1?readTimes(id):null;
+  return RUAttempts.html([{label:n>1?`Highest of ${n} attempts`:'Attempt 1', started:tm&&tm.started, completed:tm&&tm.completed, marks:data.score, total:data.total,
+    review:data.review&&data.questions?"document.getElementById('rtReview').scrollIntoView({behavior:'smooth'})":''}]);
+}
 async function showResult(id){
   if(window.RUAudioGuard) RUAudioGuard.stopAll(document,{frames:true});   // thoát bài thi -> tắt âm thanh bài nghe
   const {data,error}=await SB.rpc('test_result',{p_assignment_id:id,p_name:me.name,p_email:me.email});
@@ -582,9 +593,9 @@ async function showResult(id){
   };
   $('app').innerHTML=`${logo}<div class="max-w-6xl mx-auto"><button onclick="pickClass(cls)" class="text-xs font-bold text-[#cf1717] mb-3 hover:underline"><i class="bi bi-arrow-left"></i> Danh sách bài thi</button>
     <div class="nrm ${card} p-6 text-center mb-4"><div class="text-sm text-gray-500">Your grade</div><div class="text-5xl font-black text-[#cf1717]">${data.score}<span class="text-xl text-gray-400"> / ${data.total}</span></div>
-    ${(data.attempts||0)>1?`<div class="text-xs text-gray-500 mt-1">Highest of ${data.attempts} attempts</div>`:''}
     <div class="text-xs text-gray-500 mt-2">Warnings: ${data.violations||0} • Essay grade (if any) is marked by the teacher</div></div>
-    <div class="space-y-4">${data.review&&data.questions?RUStudentReview.legend(false)+normQs(data.questions).map(q=>rq(q,false)).join(''):'<p class="nrm text-center text-gray-400 italic">The teacher has not allowed reviewing the detailed answers.</p>'}</div></div>`;
+    <div class="nrm mb-4">${testAttempts(id,data)}</div>
+    <div id="rtReview" class="space-y-4">${data.review&&data.questions?RUStudentReview.legend(false)+normQs(data.questions).map(q=>rq(q,false)).join(''):'<p class="nrm text-center text-gray-400 italic">The teacher has not allowed reviewing the detailed answers.</p>'}</div></div>`;
   initTestReadingSplits($('app'));
   if(window.RUParts) RUParts.wireReview($('app'));
   clearInterval(ticker); scrollTo(0,0); $('exam').classList.remove('reading-mode');
