@@ -1,7 +1,7 @@
 /* Identical primary menu order across ReadUp pages; preserve section links. */
 (function(){
  'use strict';
- const main=[['post.html','bi-book','Bài Học (Post)','post'],['assignment.html','bi-star-fill','Assignment (VIP)','assignment'],['lml.html','bi-collection-fill','Learning Materials Library','lml'],['vocab.html','bi-translate','Vocabulary','vocab']];
+ const main=[['post.html','bi-book','Bài Học (Post)','post'],['assignment.html','bi-star-fill','Assignment (VIP)','assignment'],['lml.html','bi-collection-fill','Learning Materials Library','lml'],['vocab.html','bi-translate','Vocabulary','vocab'],['podcast.html','bi-headphones','Podcast','vocab']];
  const page=location.pathname.split('/').pop().toLowerCase();
  const items=()=>main.map(([url,icon,label,tone])=>`<a class="ru-nav-item ru-nav-${tone}${page===url?' ru-nav-current':''}" href="${url}"${page===url?' aria-current="page"':''}><i class="bi ${icon}" aria-hidden="true"></i><span>${label}</span></a>`).join('');
  const home=()=>page!=='dashboard.html'?'<div class="ru-nav-sep"></div><a class="ru-nav-item ru-nav-home" href="dashboard.html"><i class="bi bi-house-door"></i><span>Trang chủ Dashboard</span></a>':'';

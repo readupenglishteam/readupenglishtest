@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Podcast • ReadUp English</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#292332;background:linear-gradient(135deg,#fff0ef,transparent 55%),#faf8f7;min-height:100vh;font:15px/1.5 system-ui}main,#status{width:min(1180px,93%);margin:auto;padding:24px 0}
+header,.row,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.between{justify-content:space-between}
+a,button{color:#ac3046;text-decoration:none;font-weight:650}button,input,textarea{font:inherit;border:1px solid #ebdfe0;background:white;border-radius:12px;padding:10px 14px}button{cursor:pointer;font-weight:600;font-size:14px}button:hover,.on{background:#ffe7e8;border-color:#efa7ac}button.primary{background:#bf344b;color:white;border-color:transparent}
+.logo{font-size:21px;letter-spacing:-1px;color:#292332}.logo b{color:#c93b50}h1{font-size:clamp(28px,4vw,44px);letter-spacing:-1.6px;margin:24px 0 16px}h2{line-height:1.25;margin:12px 0}small,p{color:#716774}small{font-size:13px}section{display:grid;grid-template-columns:1.65fr 1fr;gap:22px;align-items:start}article,aside,dialog{background:white;border:1px solid #efe4e4;border-radius:22px;overflow:hidden;box-shadow:0 10px 36px #58252708;min-width:0}iframe{width:100%;aspect-ratio:16/9;display:block;border:0;background:#261f29;min-height:200px}footer,aside{padding:20px}strong{color:#b7354a;font-size:12px;letter-spacing:1.2px}nav{gap:4px;border-bottom:1px solid #eee;padding-bottom:14px}nav button{border:none;padding:9px}#cards{max-height:510px;overflow:auto;overflow-wrap:anywhere}.word{padding:16px 2px;border-bottom:1px solid #eee}.word b{font-size:18px}.word p{margin:6px 0 0;font-style:italic}.word button{padding:6px 10px}#rail{display:flex;gap:12px;overflow:auto;padding-bottom:12px}#rail button{display:flex;align-items:center;text-align:left;gap:12px;min-width:260px;max-width:330px;overflow-wrap:anywhere}img{width:86px;border-radius:8px}dialog{width:min(490px,95%);padding:24px;overflow:auto}dialog::backdrop{background:#23172b77}input,textarea{display:block;width:100%;margin:6px 0 16px}progress{accent-color:#c63851;width:100%}#cards>button{display:block;width:100%;margin:10px 0}
+@media(max-width:800px){section{display:block}aside{margin-top:12px;padding:12px}article{position:sticky;top:0;z-index:1}footer{padding:8px 12px}footer p,footer strong{display:none}footer h2{font-size:16px;margin:4px 0}#cards{max-height:45vh}header button{padding:8px}.logo{font-size:18px}}
+@media(max-height:550px){article{position:static}}
+</style>
+<div id="status">Đang kiểm tra đăng nhập…</div>
+<main hidden>
+<header><a class="logo" href="dashboard.html">← Read<b>Up</b> English</a><button class="primary" id="add">＋ Thêm bài nghe</button></header>
+<h1>Luyện nghe Podcast <i class="bi bi-soundwave" style="color:#cf4158"></i></h1>
+<section><article><div id="screen"></div><footer>
+<strong id="series"></strong><h2 id="title"></h2>
+<div class="row between"><small>Bật CC trên video để xem phụ đề nếu có.</small><a id="link" target="_blank" rel="noopener">YouTube ↗</a></div>
+</footer></article>
+<aside><nav><button>Từ vựng</button><button>Đã lưu</button><button>Ôn tập</button></nav><div id="cards"></div></aside></section>
+<h2 style="margin-top:28px">Danh sách bài nghe</h2><div id="rail"></div>
+<small>Bài bạn thêm và từ đã lưu được giữ riêng theo tài khoản trên trình duyệt này.</small>
+</main>
+<dialog><form><h2>Thêm bài nghe cá nhân</h2>
+<label>Liên kết YouTube<input required type="url" placeholder="https://youtu.be/…"></label>
+<label>Tên bài<input required maxlength="100"></label>
+<label>Từ vựng · mỗi dòng một từ<textarea required rows="6" placeholder="take in | tiếp thu | I need time to take it in."></textarea></label>
+<p>Nhập từ | nghĩa tiếng Việt | ví dụ (có thể bỏ ví dụ).</p>
+<div class="row"><button class="primary">Lưu bài</button><button type="button" id="cancel">Hủy</button></div></form></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const $=s=>document.querySelector(s), tabs=[...document.querySelectorAll('nav button')]
+const base=[{id:'j2PdEQpu5js',title:"Why you need a good night’s sleep",words:[
+['catch forty winks','chợp mắt một lát','I caught forty winks on the train.'],
+['take in','tiếp thu, hiểu','I was too tired to take in the lesson.'],
+['sleep on it','suy nghĩ qua đêm trước khi quyết định','Can I sleep on it and call you tomorrow?'],
+['deprivation','sự thiếu thốn','Sleep deprivation made it hard to focus.'],
+['fight-or-flight response','phản ứng chiến đấu hoặc bỏ chạy','The sudden noise triggered my fight-or-flight response.'],
+['knock-on effect','hệ quả dây chuyền','A late bus had a knock-on effect on my whole day.']
+]}]
+let key,state,lesson,mode=0
+function node(parent,tag,label,fn){
+ const el=document.createElement(tag);el.textContent=label;if(fn)el.onclick=fn;parent.append(el);return el
+}
+function save(){try{localStorage.setItem(key,JSON.stringify(state));return true}catch{alert('Không thể lưu. Hãy kiểm tra dung lượng trình duyệt.');return false}}
+function select(item){
+ lesson=item;const rail=$('#rail');rail.replaceChildren()
+ for(const l of [...base,...state.extra]){
+ const b=node(rail,'button',l.title,()=>select(l));b.classList.toggle('on',item===l)
+ const img=new Image();img.alt='';img.src='https://i.ytimg.com/vi/'+l.id+'/mqdefault.jpg';b.prepend(img)
+ }
+ $('#title').textContent=item.title;$('#series').textContent=base.includes(item)?'BBC LEARNING ENGLISH · 6 MINUTE ENGLISH':'YOUTUBE · BÀI CÁ NHÂN'
+ $('#link').href='https://www.youtube.com/watch?v='+item.id
+ const frame=document.createElement('iframe');frame.title=item.title;frame.allowFullscreen=true;frame.allow='encrypted-media; picture-in-picture';frame.src='https://www.youtube.com/embed/'+item.id+'?cc_load_policy=1&cc_lang_pref=en&playsinline=1'
+ $('#screen').replaceChildren(frame);render(0)
+}
+function render(m){
+ mode=m;tabs.forEach((t,i)=>{t.classList.toggle('on',m===i);t.onclick=()=>render(i)})
+ const box=$('#cards');box.replaceChildren();box.scrollTop=0
+ const words=lesson.words,marked=i=>lesson.id+'-'+i
+ if(m===2){
+ let n=0,score=0
+ function ask(){
+ box.replaceChildren()
+ if(n===words.length){node(box,'h2','Đúng '+score+' / '+n+' câu');node(box,'button','Luyện lại',()=>render(2));return}
+ const bar=node(box,'progress','');bar.max=words.length;bar.value=n
+ node(box,'small','Câu '+(n+1)+' / '+words.length+' · Chọn nghĩa đúng')
+ const [w,a]=words[n];node(box,'h2',w)
+ const options=[...new Set(words.map(x=>x[1]))].filter(x=>x!==a).sort(()=>Math.random()-.5).slice(0,2)
+ options.splice(Math.floor(Math.random()*(options.length+1)),0,a)
+ for(const opt of options)node(box,'button',opt,()=>{
+ box.querySelectorAll('button').forEach(b=>b.disabled=true)
+ if(opt===a)score++
+ node(box,'p',opt===a?'Chính xác!':'Đáp án đúng là '+a)
+ node(box,'button',++n===words.length?'Xem điểm':'Câu tiếp theo →',ask).className='primary'
+ })
+ }
+ if(new Set(words.map(x=>x[1])).size<2)node(box,'p','Cần ít nhất hai nghĩa khác nhau để ôn tập.')
+ else ask();return
+ }
+ words.forEach(([word,meaning,example],i)=>{
+ const k=marked(i),saved=state.saved.includes(k);if(m===1&&!saved)return
+ const div=node(box,'div','');div.className='word'
+ const row=node(div,'div','');row.className='row'
+ node(row,'b',word)
+ if(window.speechSynthesis)node(row,'button','▶',()=>{
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(word);u.lang='en-GB';speechSynthesis.speak(u)
+ }).title='Nghe phát âm'
+ const star=node(row,'button',saved?'★':'☆',()=>{
+ state.saved=saved?state.saved.filter(v=>v!==k):[...state.saved,k];save()
+ const y=box.scrollTop;render(mode);box.scrollTop=y
+ });star.title=saved?'Bỏ lưu':'Lưu từ';star.style.marginLeft='auto'
+ node(div,'div',meaning);if(example)node(div,'p',example)
+ })
+ if(!box.children.length)node(box,'p','Nhấn ☆ trong mục Từ vựng để lưu từ của bài này.')
+}
+const dialog=$('dialog')
+$('#add').onclick=()=>dialog.showModal();$('#cancel').onclick=()=>dialog.close()
+$('form').onsubmit=e=>{
+ e.preventDefault()
+ const [link,title,lines]=[...e.target.elements].map(x=>x.value.trim())
+ const url=new URL(link),host=url.hostname.replace(/^(www|m|music)\./,'')
+ const id=host==='youtu.be'?url.pathname.slice(1):host==='youtube.com'?(url.searchParams.get('v')||url.pathname.match(/^\/(?:shorts|embed|live)\/([^/]+)/)?.[1]):''
+ if(!id||!/^[-\w]{11}$/.test(id)||!title)return alert('Kiểm tra tên bài và link video YouTube.')
+ if([...base,...state.extra].some(l=>l.id===id))return alert('Video này đã có trong danh sách.')
+ const words=lines.split('\n').filter(s=>s.trim()).map(s=>s.split('|').map(x=>x.trim()))
+ if(!words.length||words.some(x=>!x[0]||!x[1]||x.length>3))return alert('Mỗi dòng cần có từ | nghĩa | ví dụ.')
+ const item={id,title,words};state.extra.unshift(item);if(!save()){state.extra.shift();return}
+ select(item);dialog.close();e.target.reset();window.scrollTo(0,0)
+}
+async function start(){
+  const SUPABASE_URL = "https://klovtvjfvfenhkvifujy.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_WevQJCkdgfwbgnUoNu1SfA_Ec9hT49-";
+  const sbClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+ const {data:{user}}=await sbClient.auth.getUser()
+ if(!user)return location.replace('index.html')
+ sbClient.auth.onAuthStateChange((event,s)=>{if(event==='SIGNED_OUT'||(s&&s.user.id!==user.id))location.reload()})
+ key='readup.podcast.'+user.id
+ state=JSON.parse(localStorage.getItem(key)||'null')||{extra:[],saved:[]}
+ select(base[0]);$('#status').hidden=true;$('main').hidden=false
+}
+start().catch(()=>$('#status').textContent='Không thể mở bài học. Hãy kiểm tra kết nối và tải lại trang.')
+</script></html>
