@@ -261,7 +261,7 @@ function ruSyncYearSelect(fp) {
   let phoneInputIti;
 document.addEventListener("DOMContentLoaded", () => {
   const phoneInputField = document.getElementById("phone");
-  if (phoneInputField) {
+  if (phoneInputField && window.intlTelInput) {
     phoneInputIti = window.intlTelInput(phoneInputField, {
       initialCountry: "vn",
       separateDialCode: true,
@@ -283,8 +283,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // 2. Khởi tạo Bảng chọn Lịch ngày sinh (Định dạng hiển thị dd/mm/yyyy)
+  if(!window.flatpickr){document.getElementById('dob').type='date';return}
   flatpickr("#dob", {
-    locale: "vn",
+    locale: window.RULang?.current()==='en'?'default':'vn',
     altInput: true,
     altFormat: "d/m/Y",   // Hiển thị cho người dùng xem: DD/MM/YYYY
     dateFormat: "Y-m-d",   // Giá trị thực tế lấy gửi Supabase: YYYY-MM-DD

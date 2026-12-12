@@ -129,13 +129,14 @@ function toggleDarkMode(){
       clearTimeout(tipT); tipT=setTimeout(hideTip,ms||3600);
     }
     function hideTip(){ if(tip)tip.classList.remove('show'); }
-    function randTip(){ return TIPS[Math.floor(Math.random()*TIPS.length)]; }
+    function randTip(){ if(root.lang==="en")return "Ready for a short reading session?"; return TIPS[Math.floor(Math.random()*TIPS.length)]; }
     function hop(){
       if(running||!cat.animate)return;
       cat.animate([{transform:'translateY(0)'},{transform:'translateY(-14px) rotate(-4deg)'},{transform:'translateY(0)'},
                    {transform:'translateY(-6px) rotate(3deg)'},{transform:'translateY(0)'}],{duration:650,easing:'ease-out'});
     }
     function schedule(){
+      if(!slot.closest("header"))return;
       idleT=setTimeout(function(){ if(!running&&!document.hidden){showTip(randTip(),3400);hop();} schedule(); },13000+Math.random()*8000);
     }
     function reset(){
@@ -151,7 +152,7 @@ function toggleDarkMode(){
       if(bub)bub.remove(); if(ov)ov.remove();
       docked=true;
       tip=document.createElement('div'); tip.className='ru-tip'; cat.appendChild(tip);
-      setTimeout(function(){ showTip('Chào bạn! Sẵn sàng luyện Reading chưa? 📖',4200); },1200);
+      cat.tabIndex=0; cat.setAttribute('role','button'); cat.setAttribute('aria-label','ReadUp'); cat.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();cat.click();}});
       schedule();
     }
 
@@ -159,32 +160,6 @@ function toggleDarkMode(){
     cat.addEventListener('click',function(){ if(!docked||running)return; showTip(randTip(),3200); hop(); });
     cat.addEventListener('mouseenter',function(){ if(!docked||running)return; if(!tip.classList.contains('show'))showTip(randTip(),2800); });
 
-    /* Bấm "Vào Luyện Tập": mèo chạy dọc header tới nút rồi mới chuyển trang */
-    var btn=document.querySelector('header a[href="login.html"]');
-    if(btn){
-      btn.addEventListener('click',function(e){
-        if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
-        if(!docked||reduce||!cat.animate)return;
-        e.preventDefault(); if(running)return; running=true;
-        var href=btn.href; clearTimeout(idleT);
-        var go=function(){location.href=href;}; setTimeout(go,3000);
-        try{
-          var cr=cat.getBoundingClientRect(), br=btn.getBoundingClientRect();
-          var dx=Math.max(24,br.left-cr.width-8-cr.left);
-          var n=Math.max(2,Math.min(9,Math.round(dx/80))), kf=[];
-          for(var i=0;i<n;i++){
-            kf.push({transform:'translate('+(dx*i/n)+'px,0)',offset:i/n});
-            kf.push({transform:'translate('+(dx*(i+.5)/n)+'px,-13px)',offset:(i+.5)/n});
-          }
-          kf.push({transform:'translate('+dx+'px,0)',offset:1});
-          showTip('Đi thôi! Mình dẫn bạn vào luyện tập 🚀',2600);
-          cat.animate(kf,{duration:Math.min(1700,550+dx*1.1),easing:'ease-in-out',fill:'forwards'}).finished.then(function(){
-            btn.animate([{transform:'scale(1)'},{transform:'scale(.9)'},{transform:'scale(1.07)'},{transform:'scale(1)'}],{duration:380});
-            setTimeout(go,380);
-          }).catch(go);
-        }catch(err){go();}
-      });
-    }
     /* Quay lại trang bằng nút Back (bfcache): đưa mèo về chỗ cũ */
     window.addEventListener('pageshow',function(ev){ if(ev.persisted&&docked){reset(); hideTip(); schedule();} });
 

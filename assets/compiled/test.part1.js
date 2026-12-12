@@ -49,7 +49,7 @@ const MONTHS=['January','February','March','April','May','June','July','August',
 function fmt(iso){const d=new Date(iso);let h=d.getHours(),ap=h>=12?'PM':'AM';h=h%12||12;return `${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${h}:${String(d.getMinutes()).padStart(2,'0')} ${ap}`;}
 function openModal(h){$('modalBox').innerHTML=h;$('modal').classList.remove('hidden');$('modal').classList.add('flex');}
 function closeModal(){$('modal').classList.add('hidden');$('modal').classList.remove('flex');}
-const logo = `<div class="flex flex-col items-center mb-6"><div class="w-20 h-20 rounded-full bg-[#cf1717] flex items-center justify-center shadow-lg"><img src="https://i.ibb.co/9m1LMnz3/Xanh-Tr-ng-n-Gi-n-Bi-u-T-ng-Logo-1.png" class="h-14"></div><div class="mt-3 text-3xl font-black text-[#cf1717]">ReadUp <span class="text-xs font-bold text-white bg-[#cf1717] px-2 py-0.5 rounded-full align-middle">Test</span></div></div>`;
+const logo = `<div class="flex flex-col items-center mb-6"><div class="w-20 h-20 rounded-full bg-[#cf1717] flex items-center justify-center shadow-lg"><img src="image/logo.png" class="h-14"></div><div class="mt-3 text-3xl font-black text-[#cf1717]">ReadUp <span class="text-xs font-bold text-white bg-[#cf1717] px-2 py-0.5 rounded-full align-middle">Test</span></div></div>`;
 const card = 'bg-white/80 dark:bg-zinc-900/80 backdrop-blur border border-gray-200 dark:border-zinc-800 rounded-3xl shadow-xl';
 const inp = 'w-full p-3 rounded-xl border dark:bg-zinc-800 dark:border-zinc-700 text-sm focus:outline-none focus:ring-2 focus:ring-[#cf1717]';
 
@@ -78,7 +78,7 @@ function screenInfo(){
   clearInterval(ticker); hideDrawer();
   $('app').classList.add('info-wide');
   $('app').innerHTML = `<div class="lg:grid lg:grid-cols-2 lg:gap-10 lg:items-center">
-    <div class="hidden lg:flex justify-center items-center"><img src="https://i.ibb.co/YFwT790Y/Nh-m-h-c-ti-ng-Anh-Read-Up-n-ng-ng.png" alt="Học tiếng Anh cùng Read Up English" loading="lazy" draggable="false" class="w-full max-w-[34rem] max-h-[80vh] object-contain pointer-events-none select-none drop-shadow-2xl"></div>
+    <div class="hidden lg:flex justify-center items-center"><img src="image/exam.png" alt="Học tiếng Anh cùng Read Up English" loading="lazy" draggable="false" class="w-full max-w-[34rem] max-h-[80vh] object-contain pointer-events-none select-none drop-shadow-2xl"></div>
     <div class="lg:pl-6">${logo}<div class="${card} p-6 sm:p-8 max-w-md mx-auto">
     <h1 class="text-center text-xl sm:text-2xl font-black text-[#cf1717] uppercase tracking-wide leading-snug mb-4">HỆ THỐNG PHÒNG LÀM BÀI KIỂM TRA</h1>
     <h2 class="text-base font-extrabold mb-1">Thông tin thí sinh</h2>

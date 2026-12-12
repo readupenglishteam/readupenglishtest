@@ -231,6 +231,8 @@
       const { data: exam } = await sbClient.from('exams').select('*').eq('token', token).single();
       if (!exam) { window.location.href = 'dashboard.html'; return; }
 
+      window.testHome='dashboard.html#'+Tests.hash(Tests.skill(exam));
+      document.querySelectorAll('header a[href="dashboard.html"]').forEach(a=>a.href=window.testHome);
       exam.questions = exPrepare(exam);
       currentExam = exam;
       renderExamData();
@@ -246,6 +248,8 @@
       if (resultId) {
         const reviewedById = await renderReviewByResultId(resultId, exam);
         if (reviewedById) return;
+        alert(Tests.t('Không thể mở lần làm này.','This attempt could not be loaded.'));
+        location.replace(window.testHome); return;
       }
 
       // Mở từ "Lịch sử phòng thi" (?room_code=...) -> xem lại bài đã nộp trong phòng
@@ -625,7 +629,7 @@
       const { data, error } = IS_PREVIEW ? { data: null, error: null } : await sbClient.from('exam_results').insert([payload]);
 
       if (error) {
-        alert("Error saving result: " + error.message);
+        alert(Tests.t("Lỗi lưu kết quả: ","Error saving result: ") + error.message);
         return;
       }
       const urlParams = new URLSearchParams(window.location.search);
@@ -840,7 +844,7 @@ function triggerPDFPrint() {
   printArea.innerHTML = `
     <div class="pdf-header">
       <div class="pdf-brand">
-        <img src="https://i.ibb.co/wrPLDMMH/Xanh-Tr-ng-n-Gi-n-Bi-u-T-ng-Logo.png" alt="ReadUp Logo">
+        <img src="image/favicon.png" alt="ReadUp Logo">
         <div class="pdf-brand-text">READ UP<br><span style="color:#000">ENGLISH</span></div>
       </div>
       <div class="pdf-header-title">${title}</div>
@@ -908,7 +912,7 @@ function triggerPDFPrint() {
     }
 
     function confirmSubmitExam() {
-      if (confirm("Are you sure you want to submit the exam?")) {
+      if (confirm(Tests.t('Bạn có chắc muốn nộp bài?','Are you sure you want to submit the exam?'))) {
         submitExam();
       }
     }
@@ -1020,7 +1024,7 @@ function exitToDashboard() {
     window.location.href = `dashboard.html?active_room=${roomCode}`;
   } else {
     window.__exDone = true;
-    window.location.href = `dashboard.html`;
+    window.location.href = window.testHome||'dashboard.html';
   }
 }
 
@@ -1385,7 +1389,7 @@ function exAudioHTML(s, i) {
   const title = escHTML(s.title || 'Listening'), note = s.note ? `<p class="ex-anote">${escHTML(s.note)}</p>` : '';
   if (!s.max_plays) {
     return `<div class="ex-audio hidden" data-sec="${i}"><div class="ex-atitle"><i class="bi bi-headphones"></i> ${title}</div>${note}
-      <audio controls controlsList="nodownload noplaybackrate" preload="auto" src="${escHTML(s.audio_url)}" class="w-full mt-2"></audio></div>`;
+      <audio controls controlsList="nodownload noplaybackrate" preload="metadata" src="${escHTML(s.audio_url)}" class="w-full mt-2"></audio></div>`;
   }
   return `<div class="ex-audio hidden" data-sec="${i}" data-max="${s.max_plays}">
     <div class="flex items-center gap-3">
@@ -1396,7 +1400,7 @@ function exAudioHTML(s, i) {
         <div class="ex-ameta"><span id="exATime_${i}">0:00</span><span id="exALeft_${i}"></span></div>
       </div>
     </div>${note}
-    <audio preload="auto" id="exAud_${i}" src="${escHTML(s.audio_url)}" oncontextmenu="return false"></audio></div>`;
+    <audio preload="metadata" id="exAud_${i}" src="${escHTML(s.audio_url)}" oncontextmenu="return false"></audio></div>`;
 }
 function exPlayKey(i) { return 'ru_explays_' + (currentExam && currentExam.id) + '_' + (currentUser ? currentUser.id : '') + '_' + EXS.secs[i].id; }
 function exAudioWire(i) {
@@ -1587,7 +1591,7 @@ function exInitProgress() {
   if (f) f.addEventListener('input', () => { clearTimeout(h); h = setTimeout(() => exSaveProgress(false), 2500); });
 }
 function exResetExam() {
-  if (!confirm('Reset this exam? All your answers will be cleared and the timer will start over.')) return;
+  if (!confirm(Tests.t('Làm lại từ đầu? Toàn bộ câu trả lời sẽ bị xóa và đồng hồ bắt đầu lại.','Reset this exam? All your answers will be cleared and the timer will start over.'))) return;
   exDone = true; exClearProgress();
   try { Object.keys(localStorage).filter(k => k.startsWith('ru_explays_' + currentExam.id + '_')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
   location.reload();
@@ -1665,20 +1669,10 @@ function exPlayResult() {
   // icon: nhảy vào + vòng sóng
   icon.classList.remove('ex-bounce'); void icon.offsetWidth; icon.classList.add('ex-bounce');
   card.classList.remove('ex-rise'); void card.offsetWidth; card.classList.add('ex-rise');
-  // điểm: quay số
-  const total = 2300, t0 = performance.now(); let last = 0, gap = 50;
-  scoreEl.classList.add('ex-rolling');
-  const rnd = () => (Math.random() * 10).toFixed(decimals);
-  const tick = now => {
-    const el = now - t0;
-    if (el >= total) { scoreEl.innerText = text; scoreEl.classList.remove('ex-rolling'); scoreEl.classList.add('ex-landed'); setTimeout(() => scoreEl.classList.remove('ex-landed'), 700); if (tier !== 'low') exConfetti(card, tier === 'top' ? 56 : 30); return; }
-    gap = 45 + 190 * Math.pow(el / total, 3);           // càng về cuối càng chậm
-    if (now - last >= gap) { last = now; scoreEl.innerText = rnd() + suffix; }
-    requestAnimationFrame(tick);
-  };
-  scoreEl.innerText = rnd() + suffix; requestAnimationFrame(tick);
-  // thời gian & điểm từng phần hiện dần
-  card.querySelectorAll('#finalTime,#finalSections').forEach((n, i) => { n.classList.remove('ex-fadein'); void n.offsetWidth; n.style.animationDelay = (1.9 + i * .25) + 's'; n.classList.add('ex-fadein'); });
+  // Reveal only the grade that was actually saved.
+  scoreEl.classList.add('ex-landed');
+  setTimeout(()=>scoreEl.classList.remove('ex-landed'),450);
+  if(tier!=='low')exConfetti(card,tier==='top'?36:18);
 }
 function exConfetti(card, n) {
   const colors = ['#cf1717', '#f59e0b', '#16a34a', '#2563eb', '#a855f7', '#ec4899'];

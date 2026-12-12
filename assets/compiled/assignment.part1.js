@@ -920,10 +920,11 @@
   }
 
   function renderPage() {
-    const totalPages = Math.max(1, Math.ceil(allAssignments.length / PAGE_SIZE));
+    const shownAssignments = window.readUpCollection?.(allAssignments) ?? allAssignments;
+    const totalPages = Math.max(1, Math.ceil(shownAssignments.length / PAGE_SIZE));
     if (currentPage > totalPages) currentPage = totalPages;
     const start = (currentPage - 1) * PAGE_SIZE;
-    const pageItems = allAssignments.slice(start, start + PAGE_SIZE);
+    const pageItems = shownAssignments.slice(start, start + PAGE_SIZE);
 
     pel('assignGrid').innerHTML = pageItems.map(a => `
       <a href="assignment.html?courses=${encodeURIComponent(a.token)}" class="block bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl p-4 space-y-2 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition">
