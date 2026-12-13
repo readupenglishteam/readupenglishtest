@@ -65,7 +65,7 @@ function nav(profile,account){
  $('#logout').onclick=async e=>{
   if(!leaveOK())return;
   const b=e.currentTarget;b.disabled=true;
-  try{const {error}=await db.auth.signOut();if(error)throw error;location.replace('login.html')}
+  try{const {error}=await db.auth.signOut();if(error)throw error;location.replace('login.html?next=adventure.html')}
   catch{b.disabled=false;b.textContent=t('Thử đăng xuất lại','Retry sign out')}
  };
  $('#theme').onclick=()=>localStorage.theme=document.documentElement.classList.toggle('dark')?'dark':'light';
@@ -224,7 +224,7 @@ async function route(){
 }
 async function boot(){
  try{
-  const {data:{session:account}}=await db.auth.getSession();if(!account?.user){location.replace('login.html');return}
+  const {data:{session:account}}=await db.auth.getSession();if(!account?.user){location.replace('login.html?next=adventure.html');return}
   uid=account.user.id;
   const [profile]=await Promise.all([db.from('profiles').select('role,full_name,avatar_url').eq('id',uid).maybeSingle(),refresh()]);admin=profile.data?.role==='admin';
   nav(profile.data,account.user);addEventListener('hashchange',route);

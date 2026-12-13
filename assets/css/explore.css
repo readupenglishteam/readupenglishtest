@@ -1,0 +1,37 @@
+#adventure{scroll-margin-top:86px;padding-block:24px}
+.explore-panel{display:grid;grid-template-columns:1fr 1.13fr;align-items:center;gap:4%;border-radius:32px;padding:34px 5%;color:#fff;background-color:#132f59;background-image:radial-gradient(ellipse at 75% 45%,#2293aa64,transparent 49%),linear-gradient(#ffffff0a 1px,transparent 1px),linear-gradient(90deg,#ffffff0a 1px,transparent 1px);background-size:auto,38px 38px,38px 38px}
+.explore-kicker,.explore-copy a{display:inline-flex;align-items:center;gap:10px;color:#ffdc75;font-size:13px;font-weight:750;text-transform:uppercase;letter-spacing:.09em}
+.explore-kicker i{font-size:23px}
+#explore-title{font-size:clamp(46px,5vw,72px);font-weight:800;color:white;letter-spacing:-.055em;line-height:1.04;margin:14px 0 18px}
+#explore-title em{display:block;font-style:normal;color:#94ebdc}
+.explore-copy p{color:#e0ecfc;font-size:16px;line-height:1.75;max-width:410px;margin:0 0 25px}
+.explore-copy a{padding:14px 21px;background:#ffdc75;box-shadow:0 4px #c58c32;color:#102e55;border-radius:14px;text-transform:none;letter-spacing:0;font-size:16px;text-decoration:none;gap:17px}
+.explore-copy a:hover{background:#ffe99f}
+.explore-demo{min-width:0;text-align:center}
+.explore-scene{position:relative;isolation:isolate}
+.explore-scene:before{content:"";position:absolute;inset:2% 0;margin:auto;height:96%;aspect-ratio:1;background:#a2f6eb22;border:1px solid #ccfff826;border-radius:50%;z-index:-1}
+.explore-scene img{display:block;width:100%;height:clamp(215px,23vw,300px);object-fit:contain;filter:drop-shadow(0 13px 10px #0a1b3733)}
+.explore-caption{font-size:16px;font-weight:650;line-height:1.55;margin:12px 0 18px;color:white}
+.explore-picker{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.explore-picker button{cursor:pointer;border:2px solid #ffffff30;border-radius:13px;background:#ffffff16;padding:3px;aspect-ratio:1.15;min-height:44px}
+.explore-picker img{display:block;width:100%;height:100%;object-fit:contain}
+.explore-picker button:hover{background:#ffffff39}
+.explore-picker button[aria-pressed=true]{background:#fff5d4;border-color:#ffda64;box-shadow:0 0 0 2px #ffda6444}
+.explore-panel :focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(min-width:961px) and (max-width:1170px){.studio .ri-nav{gap:15px;font-size:14px}}
+@media(max-width:760px){
+ .explore-panel{grid-template-columns:100%;gap:24px;padding:28px 16px 19px;border-radius:24px;text-align:center}
+ .explore-copy p{font-size:15px;line-height:1.6;margin:0 auto 16px}
+ #explore-title{font-size:clamp(38px,10vw,49px);margin:9px auto 12px}
+ .explore-copy a{font-size:15px;padding:12px 18px}
+ .explore-scene img{height:clamp(150px,47vw,240px)}
+ .explore-caption{font-size:14px;margin:8px 0 12px}
+ .explore-picker{gap:5px;max-width:430px;margin:auto}
+ .explore-picker button{border-radius:10px;padding:1px;aspect-ratio:1}
+}
+@media(max-width:370px){.explore-picker{grid-template-columns:repeat(3,1fr)}.explore-picker button{aspect-ratio:1.55}}
+@media(max-width:760px){
+ .explore-demo{display:flex;flex-direction:column}
+ .explore-picker{order:-1;width:100%;margin-bottom:14px;scroll-margin-block:100px 160px}
+ .explore-caption{margin-bottom:0}
+}

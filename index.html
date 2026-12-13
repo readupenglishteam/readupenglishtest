@@ -23,6 +23,8 @@
 <script defer src="assets/js/desk.js"></script>
 <link rel="stylesheet" href="assets/css/sets.css"><link rel="stylesheet" href="assets/css/buddy.css">
 <link rel="stylesheet" href="assets/css/circles.css?v=45">
+<link rel="stylesheet" href="assets/css/explore.css?v=46">
+<script defer src="assets/js/explore.js?v=46"></script>
 </head>
 <body data-campus="index" class="studio">
 <!-- Màn hình chờ -->
@@ -54,6 +56,7 @@
     </div>
     <nav id="topNav" class="ri-nav" aria-label="Điều hướng">
       <a href="#tra-tu">Trải nghiệm</a>
+      <a href="#adventure" data-ru-i18n-skip>Adventure</a>
       <a href="#dashboard">Dashboard</a>
       <a href="post.html">Bài đăng</a>
       <a href="#faq">Hỏi đáp</a>
@@ -197,6 +200,24 @@
     </div>
   </section>
 
+  <section id="adventure" data-ru-i18n-skip aria-labelledby="explore-title">
+    <div class="ri-wrap">
+      <div class="explore-panel">
+        <div class="explore-copy">
+          <div class="explore-kicker"><i class="bi bi-controller" aria-hidden="true"></i> <span>Ngữ pháp &amp; Từ vựng</span></div>
+          <h2 id="explore-title">ReadUp <em>Adventure</em></h2>
+          <p>Đọc bài học, chọn một trong sáu sân chơi rồi trả lời từng câu hỏi. Mỗi đáp án đúng giúp bạn tiến xa hơn trong trò chơi.</p>
+          <a href="adventure.html"><span>Vào học ngay</span> <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        </div>
+        <div class="explore-demo">
+          <div class="explore-scene"><img loading="lazy" decoding="async" width="800" height="520" src="image/adventure/0.webp" alt=""></div>
+          <div class="explore-caption" aria-live="polite" aria-atomic="true"></div>
+          <div class="explore-picker" role="group"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ============ DASHBOARD ============ -->
   <section class="ri-section reveal" id="dashboard">
     <div class="ri-wrap ri-dash">
@@ -274,7 +295,8 @@
         <h4>Khám phá</h4>
         <ul>
           <li><a href="#tra-tu">Trải nghiệm</a></li>
-          <li><a href="#dashboard">Dashboard</a></li>
+          <li><a href="#adventure" data-ru-i18n-skip>Adventure</a>
+      <a href="#dashboard">Dashboard</a></li>
           <li><a href="post.html">Bài đăng</a></li>
           <li><a href="login.html">Giáo viên / Admin</a></li>
         </ul>

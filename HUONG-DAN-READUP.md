@@ -1,8 +1,14 @@
-# ReadUp Campus 4.5
+# ReadUp Campus 4.6
 
 ## Cập nhật
 
-Sao lưu website. Nếu đang chạy bản 4.4, giải nén gói patch vào thư mục có index.html và ghi đè các tệp trùng tên. Nếu cần bộ mã nguồn đầy đủ, dùng gói full. Giữ nguyên các biến môi trường và cấu hình triển khai. Chạy qua HTTPS, không mở bằng cách bấm đúp tệp HTML. Máy chủ cần phục vụ .mjs với kiểu text/javascript cho PDF.js. Tải lại bằng Ctrl + F5.
+Sao lưu website. Nếu đang chạy bản 4.5, giải nén gói patch vào thư mục có index.html và ghi đè các tệp trùng tên. Nếu cần bộ mã nguồn đầy đủ, dùng gói full. Giữ nguyên các biến môi trường và cấu hình triển khai. Chạy qua HTTPS, không mở bằng cách bấm đúp tệp HTML. Máy chủ cần phục vụ .mjs với kiểu text/javascript cho PDF.js. Tải lại bằng Ctrl + F5.
+
+## Thay đổi ở bản 4.6
+
+Thanh Góc học tập trên cả 7 trang có mục Ngữ pháp & Từ vựng nằm sau Từ vựng. Trên điện thoại, vuốt ngang thanh menu để xem các mục ở bên phải.
+
+Trên trang chủ, chọn Adventure để xem trước 6 sân chơi. Bấm vào hình nhỏ để đổi cảnh, chọn Vào học ngay để mở danh sách bài. Hình minh họa dùng chung với trò chơi trong image/adventure/0.webp đến 5.webp. Bản vá từ 4.5 giữ nguyên thư mục ảnh, không cần chạy thêm SQL.
 
 ## Thay đổi ở bản 4.5
 

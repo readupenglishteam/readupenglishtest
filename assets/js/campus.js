@@ -71,6 +71,7 @@ const routes=[
  ['today','grid','Hôm nay','Today'],['section-lich-hoc','calendar3','Lịch học','Calendar'],
  ['assignment.html','journal-check','Bài tập lớp','Classwork'],['section-bai-thi','file-earmark-text','Kiểm tra Đọc','Reading test'],['section-listening','headphones','Kiểm tra Nghe','Listening test'],['section-vocabulary','alphabet','Kiểm tra Từ vựng','Vocabulary test'],
  ['post.html','newspaper','Bài đọc','Articles'],['vocab.html','collection','Từ vựng','Vocabulary'],
+ ['adventure.html','trophy','Ngữ pháp & Từ vựng','Grammar & Vocabulary'],
  ['section-speaking','mic','Luyện nói AI','AI speaking'],['section-luyen-am','soundwave','Phát âm','Pronunciation'],
  ['lml.html','bookshelf','Học liệu','Library'],['section-nhom','people','Học nhóm','Study room'],
  ['section-tin-tuc','bell','Thông báo','Updates']
@@ -107,7 +108,7 @@ if(!main||!['dashboard','post','vocab','assignment','lml','profile','room'].incl
 const frame=make('div','cu-frame');
 frame.removeAttribute('data-ru-i18n-skip');
 main.before(frame);
-const rail=make('nav','cu-rail',routes.map((r,i)=>([0,3,11].includes(i)?'<strong>'+[pair('Góc học tập','My desk'),pair('Rèn kỹ năng','Practice'),pair('Cộng đồng','Community')][[0,3,11].indexOf(i)]+'</strong>':'')+link(r)).join(''));
+const rail=make('nav','cu-rail',routes.map((r,i)=>([0,3,12].includes(i)?'<strong>'+[pair('Góc học tập','My desk'),pair('Rèn kỹ năng','Practice'),pair('Cộng đồng','Community')][[0,3,12].indexOf(i)]+'</strong>':'')+link(r)).join(''));
 rail.setAttribute('aria-label','ReadUp');
 frame.append(rail,main);
 const bell=make('a','cu-bell',icon('bell')+'<b hidden></b>');
@@ -156,7 +157,7 @@ const desc=make('p','cu-desc');heading.after(desc);
 const resume=make('a','cu-resume');heroText.append(resume);
 hero.append(make('span','cu-star','✦'));
 shelf.dataset.ruI18nSkip='';
-shelf.innerHTML=[2,3,4,5,7,8].map(i=>link(routes[i])).join('');
+shelf.innerHTML=[2,3,4,5,7,9].map(i=>link(routes[i])).join('');
 shelf.querySelectorAll('a').forEach(a=>a.insertAdjacentHTML('beforeend',icon('arrow-up-right')));
 const panels=[hero,shelf,lookup,slider,...main.querySelectorAll(':scope>section')];
 const home=[hero,shelf,lookup,slider,$('#section-lml'),$('#section-vocab-room'),$('#achievements')];
