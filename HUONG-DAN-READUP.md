@@ -1,4 +1,11 @@
-# ReadUp Campus 5.0
+# ReadUp Campus 5.0.1
+
+## Cập nhật từ bản 5.0 đã cài Pet
+
+Giải nén gói vá vào thư mục chứa index.html, giữ đường dẫn và ghi đè các tệp trùng tên. Tải lại bằng Ctrl + F5. Không cần chạy SQL mới. Gói cập nhật có thêm image/pet-snack.webp, gồm 9 dáng mèo xếp thành 3 hàng, mỗi hàng 3 ô. Giữ cả image/mascot-support.png cũ. Nếu đã tự chỉnh cấu hình Supabase trong assets/js/pet.js, hãy giữ các giá trị riêng đó.
+
+Chọn Cho ăn để dùng một cá và nhận 5 XP khi máy chủ xác nhận. Sau bữa ăn, nút Xem lại trong phòng phát lại cảnh mà không thay đổi tài khoản. Nút này xuất hiện trong ngày đã cho ăn. Chạm lên mèo để lần lượt thấy bé được cưng, háo hức và ngủ. Tùy chọn giảm chuyển động của thiết bị sẽ rút ngắn cảnh và tắt hiệu ứng vụn cá. Khi ăn, một số phụ kiện tạm ẩn để không che thức ăn.
+
 
 ## ReadUp Pet 5.0
 

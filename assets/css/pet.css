@@ -59,3 +59,19 @@ dialog,#status{width:min(390px,92%);padding:24px;color:var(--ink);margin:auto}di
 #endPreview{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);background:#142e50;color:white;white-space:nowrap;min-height:36px;font-size:13px}
 #ru-page-loader .ru-page-loader__brand img{border-radius:50%;padding:4px}
 @media(min-width:650px) and (max-width:760px){.scene{max-height:none}}
+/* Sprite cells are separate poses, read left to right across three rows. */
+#cat[data-pose]{animation:none}
+#cat:disabled{opacity:1}
+#cat[data-pose] .fur{background-image:url('../../image/pet-snack.webp');background-size:300% 300%;background-position:var(--tile-x) var(--tile-y)}
+#cat[data-pose] .wear .bow,#cat[data-pose="7"] .wear .specs{display:none}
+#cat[data-pose] .wear .specs{left:52%;top:30%}
+#effects{pointer-events:none;position:absolute;width:47%;aspect-ratio:1;left:26.5%;bottom:16%}
+#effects i{position:absolute;left:50%;top:64%;opacity:0;line-height:1;font-style:normal;filter:drop-shadow(0 2px 1px #723a2926)}
+#effects .crumb{width:1em;height:.8em;border-radius:55% 30% 45% 30%;border:1px solid #b25b193d}
+#effects .love{color:#f53f62;top:48%}
+#effects .spark{color:#ffdd51;top:53%}
+#replay{position:absolute;bottom:3%;right:3%;background:#fffef5ed;color:#153555;box-shadow:0 2px 7px #42200522;padding:0 12px;min-height:38px;font-size:13px;border-radius:30px}
+.scene:has(#endPreview:not([hidden])) #replay{display:none}
+.scene:has(#cat[data-pose]) #bubble{left:4%;transform:none;top:5%;max-width:33%;padding:6px 9px}
+@media(max-width:600px){#replay{min-height:36px;font-size:12px;padding:0 10px}}
+@media(prefers-reduced-motion:reduce){#cat{animation:none!important}}

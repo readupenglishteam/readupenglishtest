@@ -18,13 +18,110 @@ const art=id=>'<svg aria-hidden="true" viewBox="0 0 100 66" class="'+id+'">'+par
 const goods={fish:['Cá ngon','Fish'],bow:['Nơ dâu','Berry bow'],specs:['Kính vàng','Gold glasses'],cap:['Mũ xanh','Blue cap'],crown:['Vương miện','Crown'],lights:['Đèn sao','Fairy lights'],berry:['Phòng đào','Peach room'],lagoon:['Phòng biển','Ocean room'],night:['Phòng trăng','Moon room']};
 const name=id=>t(...goods[id]);
 function notify(msg){clearTimeout(timer);$('#toast').textContent=msg;timer=setTimeout(()=>$('#toast').textContent='',3400)}
+// The feeding animation is a view of an already saved meal. It never writes to Supabase.
+const cat=$('#cat'),bubble=$('#bubble'),effects=$('#effects'),replay=$('#replay');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const sprites=new Image();
+sprites.src='image/pet-snack.webp';
+let eating=false,petCount=0,sequence=0;
+function resetPose(){
+ clearTimeout(mood);
+ cat.classList.remove('jump');delete cat.dataset.pose;cat.dataset.face=0;
+ cat.getAnimations().filter(a=>!a.animationName).forEach(a=>a.cancel());
+ effects.replaceChildren();bubble.textContent='';
+}
+function pose(i){
+ if(!sprites.naturalWidth){cat.dataset.face=i===7?3:i===8?2:0;return}
+ cat.dataset.pose=i;
+ cat.style.setProperty('--tile-x',i%3*50+'%');
+ cat.style.setProperty('--tile-y',Math.floor(i/3)*50+'%');
+}
+function nod(bites=1){
+ if(reduced.matches||!cat.animate)return;
+ cat.animate([{transform:'translateY(0)'},{transform:'translateY(-1.6%) rotate(-1deg)',offset:.3},
+ {transform:'translateY(1.8%) rotate(.7deg)',offset:.65},{transform:'translateY(0)'}],
+ {duration:bites===1?390:245,iterations:bites,easing:'ease-in-out'});
+}
+function scatter(kind,count){
+ if(reduced.matches||!cat.animate)return;
+ const unit=cat.offsetWidth,crumb=kind==='crumb';
+ for(let i=0;i<count;i++){
+  const dot=document.createElement('i'),side=i%2?1:-1;
+  dot.className=kind;dot.textContent=crumb?'':kind==='love'?'♥':'✦';
+  const vx=side*(.16+Math.random()*.32),vy=-.18-Math.random()*.35;
+  const size=crumb ? .017+Math.random()*.022 : .07+Math.random()*.04;
+  dot.style.fontSize=size*unit+'px';
+  if(crumb)dot.style.background=['#f0a13c','#ffcf6a','#e58a29'][i%3];
+  effects.append(dot);
+  const frames=Array.from({length:17},(_,j)=>{
+   const f=j/16,x=crumb?vx*f:side*(.24+f*.23),y=crumb?vy*f+.83*f*f:-.12-f*.55;
+   return {transform:'translate('+unit*x+'px,'+unit*y+'px) rotate('+(crumb?480:24)*side*f+'deg)',opacity:Math.min(1,(1-f)*4,f*10)};
+  });
+  const anim=dot.animate(frames,{duration:crumb?620:990,delay:Math.random()*140});
+  anim.onfinish=()=>dot.remove();
+ }
+}
 function react(face,text){
- clearTimeout(mood);const cat=$('#cat');cat.dataset.face=face;cat.classList.remove('jump');
- requestAnimationFrame(()=>requestAnimationFrame(()=>cat.classList.add('jump')));
- $('#bubble').textContent=text;
- mood=setTimeout(()=>{cat.dataset.face=0;$('#bubble').textContent=''},2400);
+ if(eating)return;
+ resetPose();
+ if(face>3)pose(face);else cat.dataset.face=face;
+ bubble.textContent=text;nod();
+ if(face===3||face===6)scatter('love',6);
+ if(face===2||face===8)scatter('spark',7);
+ mood=setTimeout(resetPose,2400);
 }
 function hugs(){react(3,t('Thương bạn!','Love you!'))}
+function petMe(){
+ const reactions=[[6,t('Mê quá đi!','More cuddles!')],[8,t('Chơi với tớ nhé!','Play with me!')],[7,t('Khò khò…','Zzz…')]];
+ if(!eating)react(...reactions[petCount++%reactions.length]);
+}
+function mealControls(){
+ $('#feed').disabled=eating||p.meals>=3;
+ $('#hug').disabled=cat.disabled=eating;
+ $('#feed').innerHTML=ico('cup-hot-fill')+(eating?t('Đang ăn…','Eating…'):p.meals>=3?t('Đã no','Full'):p.food?t('Cho ăn','Feed')+' · '+p.food:t('Mua cá','Get fish'));
+ replay.hidden=eating||!p.meals;
+ replay.innerHTML=ico('arrow-counterclockwise')+t('Xem lại','Replay');
+ replay.title=t('Xem lại cảnh ăn, không tốn cá','Replay without using fish');
+}
+function finishMeal(){
+ if(!eating)return;
+ sequence++;resetPose();eating=false;mealControls();
+}
+function meal(repeat=false){
+ if(eating||!p.meals)return;
+ resetPose();eating=true;mealControls();
+ const run=++sequence;
+ const later=(ms,fn)=>setTimeout(()=>{if(run===sequence)fn()},ms);
+ const box=$('.scene').getBoundingClientRect();
+ if(box.top<0||box.bottom>innerHeight) $('.home').scrollIntoView({block:'center',behavior:reduced.matches?'instant':'smooth'});
+ const full=p.meals===3;
+ const bite=(frame,vi,eng,chews,crumbs)=>{
+  pose(frame);bubble.textContent=t(vi,eng);
+  if(chews)nod(chews);
+  if(crumbs)scatter('crumb',crumbs);
+ };
+ const yum=()=>bite(5,full?'No căng rồi!':'Ngon quá!',full?'So full!':'Yummy!',1,0);
+ function start(){
+  if(run!==sequence)return;
+  if(reduced.matches){
+   bite(0,'Cá của tớ!','My fish!',0,0);
+   later(880,yum);later(2000,finishMeal);return;
+  }
+  bite(0,repeat?'Ăn lại nè!':'Cá của tớ!',repeat?'Replay!':'My fish!',1,0);
+  later(700,()=>bite(1,'Ngoạm!','Chomp!',1,0));
+  later(1030,()=>bite(2,'Nhom nhom…','Munch munch…',3,8));
+  later(1860,()=>bite(3,'Ngoạm!','Chomp!',1,8));
+  later(2330,()=>bite(4,'Nhăm nhăm…','Nom nom…',3,7));
+  later(3060,()=>scatter('crumb',5));
+  later(3220,yum);
+  later(3920,()=>{pose(full?7:6);bubble.textContent=full?t('Ngủ một chút…','Nap time…'):t('Cảm ơn bạn!','Thank you!');scatter('love',5)});
+  later(5150,finishMeal);
+ }
+ if(sprites.complete)start();
+ else Promise.race([sprites.decode().catch(()=>{}),new Promise(ok=>setTimeout(ok,1000))]).then(start);
+}
+replay.onclick=()=>meal(true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)finishMeal()});
 function outfitView(preview){
  const style={...p.outfit};
  if(preview){
@@ -48,8 +145,7 @@ function draw(){
  $('progress').value=p.xp%100;$('progress').ariaLabel=$('#level').textContent;
  $('#hug').innerHTML=ico('heart-fill')+t('Ôm mèo','Hug');
  $('#cat').ariaLabel=t('Vuốt ve ','Pet ')+p.nickname;
- $('#feed').disabled=p.meals>=3;
- $('#feed').innerHTML=ico('cup-hot-fill')+(p.meals>=3?t('Đã no','Full'):p.food?t('Cho ăn','Feed')+' · '+p.food:t('Mua cá','Get fish'));
+ mealControls();
  const outfit=Object.values(p.outfit);
  outfitView();
  $('nav').innerHTML=[t('Nhiệm vụ','Daily quests'),t('Cửa hàng','Shop'),t('Tủ đồ','Closet')].map((s,i)=>'<button data-tab="'+i+'" aria-pressed="'+(i===tab)+'">'+s+'</button>').join('');
@@ -87,6 +183,7 @@ const errText=e=>{
 };
 async function sync(action='state',item=''){
  if(busy)return;busy=true;
+ if(action!=='state'&&action!=='feed')finishMeal();
  const root=$('main');root.setAttribute('aria-busy','true');
  try{
   const {data:{session}}=await db.auth.getSession();
@@ -103,10 +200,10 @@ async function sync(action='state',item=''){
   p=data;draw();root.hidden=false;$('#status').hidden=true;
   if(action==='claim'){
    react(2,t('Giỏi quá!','Well done!'));notify('+'+(p.rewards[item]+p.bonus)+t(' xu',' coins')+(item==='visit'?t(' · +1 cá',' · +1 fish'):''));
-  }else if(action==='feed'){react(3,t('Ngon quá!','Yummy!'));notify('+5 XP · '+p.meals+'/3')}
-  else if(action==='buy'){notify(name(item)+' · −'+p.prices[item]+t(' xu',' coins'));react(1,t('Quà mới!','New gift!'))}
+  }else if(action==='feed'){meal();notify('+5 XP · '+p.meals+'/3')}
+  else if(action==='buy'){notify(name(item)+' · −'+p.prices[item]+t(' xu',' coins'));react(8,t('Quà mới!','New gift!'))}
   else if(action==='rename')react(0,p.nickname+' ♥');
-  else if(action==='equip'){react(0,t('Đẹp quá!','Looking good!'));if(innerWidth<=760)$('.home').scrollIntoView({block:'center'})}
+  else if(action==='equip'){react(6,t('Đẹp quá!','Looking good!'));if(innerWidth<=760)$('.home').scrollIntoView({block:'center'})}
  }catch(e){
   if(!p){
    $('#status').hidden=false;$('#status').textContent=errText(e);
@@ -129,14 +226,14 @@ function ask(action,id){
  $('form').onsubmit=e=>{e.preventDefault();if(rename&&!field.value.trim()){field.focus();return}modal.close();sync(action,rename?field.value.trim():id)};
  modal.showModal();if(rename)field.select();
 }
-function feed(){if(!p.food){changeTab(1);$('.tasks').scrollIntoView({block:'nearest'});return}sync('feed')}
+function feed(){if(eating||busy||p.meals>=3)return;if(!p.food){changeTab(1);$('.tasks').scrollIntoView({block:'nearest'});return}sync('feed')}
 $('#cancel').onclick=()=>modal.close();
-$('#cat').onclick=$('#hug').onclick=hugs;$('#rename').onclick=()=>ask('rename');$('#feed').onclick=feed;
+cat.onclick=petMe;$('#hug').onclick=hugs;$('#rename').onclick=()=>ask('rename');$('#feed').onclick=feed;
 $('nav').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){changeTab(+b.dataset.tab);$('nav').children[tab].focus({preventScroll:true})}};
 $('#panel').onclick=e=>{
  const b=e.target.closest('button');if(!b||busy)return;
  const {claim,act,id,meal,see}=b.dataset;
- if(see){outfitView(see);if(innerWidth<=760)$('.home').scrollIntoView({block:'center'});return}
+ if(see){finishMeal();outfitView(see);if(innerWidth<=760)$('.home').scrollIntoView({block:'center'});return}
  if(claim)sync('claim',claim);else if(meal!==undefined)feed();else if(act==='buy')ask(act,id);else if(act)sync(act,id)
 };
 $('#theme').onclick=()=>localStorage.theme=document.documentElement.classList.toggle('dark')?'dark':'light';
