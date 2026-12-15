@@ -201,6 +201,22 @@ function finish(){
  const id=key(row.id,row.updated_at);
  if(!s.retry&&!row.id.startsWith('own-')&&score>=(read(id)?.score||0))try{localStorage.setItem(id,JSON.stringify({score,total:qs.length}))}catch{}
  app.innerHTML='<section class="summary result c'+k+'"><div class="tile">'+art(k)+'</div><small>'+esc(row.title)+'</small><h1>'+score+' / '+qs.length+'</h1><p>'+t('Số câu đúng','Correct answers')+'</p><div class="tools">'+(misses.length?'<button class="primary" id="retry">'+t('Ôn câu sai','Retry mistakes')+'</button>':'')+btn('choose/'+row.id,t('Chơi lại','Play again'),'plain')+btn('home',t('Bài học','Lessons'),'plain')+'</div></section>'+misses.map(q=>'<article class="paper"><h3>'+esc(q.text)+'</h3><p>'+t('Bạn chọn','Your answer')+' · '+esc(q.values.join(', '))+'</p><b>'+esc(q.answers.join(' / '))+'</b><p>'+esc(q.why)+'</p></article>').join('');
+ if(!s.retry){
+  const pet=document.createElement('a');pet.className='plain';pet.href='pet.html';pet.textContent='♡ ReadUp Pet';
+  $('.result .tools').append(pet);
+  async function record(){
+   pet.removeAttribute('href');pet.textContent=t('Đang lưu nhiệm vụ…','Saving quest…');pet.onclick=null;
+   try{
+    const {data,error}=await db.rpc('readup_pet',{action:'finish_game',item:''});
+    if(error||!data)throw Error();
+    pet.href='pet.html';pet.textContent=data.claimed.includes('game')?'♡ ReadUp Pet':t('Nhận xu Pet','Claim Pet coins')+' →';
+   }catch{
+    pet.textContent=t('Lưu lại nhiệm vụ Pet','Retry Pet quest');pet.href='#';
+    pet.onclick=e=>{e.preventDefault();record()};
+   }
+  }
+  record();
+ }
  if($('#retry'))$('#retry').onclick=()=>{session={row,k,qs:misses,i:0,misses:[],score:0,retry:true};viewRound();scrollTo(0,0)}
 }
 async function route(){

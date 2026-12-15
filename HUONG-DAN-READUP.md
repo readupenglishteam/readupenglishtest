@@ -1,8 +1,27 @@
-# ReadUp Campus 4.6
+# ReadUp Campus 5.0
+
+## ReadUp Pet 5.0
+
+### Cài đặt trên Supabase đang dùng
+
+1. Sao lưu bản web đang chạy. Mở đúng dự án Supabase mà ReadUp 4.6 đang kết nối. Không tạo dự án mới, không nhập khóa quản trị vào website.
+2. Trong SQL Editor chọn New query. Sao chép toàn bộ SETUP-PET.sql, chạy Run một lần và kiểm tra không có lỗi. Tệp này chỉ tạo bảng public.readup_pet_v5 và hàm public.readup_pet cùng các quyền liên quan. Không chạy lại SQL các phiên bản trước nếu chúng đã được thiết lập.
+3. Giải nén bản vá vào thư mục web 4.6, giữ đúng đường dẫn assets và ghi đè các tệp trùng tên. Đưa web lên máy chủ HTTPS rồi tải lại bằng Ctrl + F5. Nếu đã đổi dự án so với bản 4.6 gốc, đối chiếu URL và khóa công khai trong assets/js/pet.js cùng assets/js/adventure.js với cấu hình đăng nhập trước khi triển khai.
+4. Đăng nhập bằng tài khoản học sinh. Trong Góc học tập, chọn ReadUp Pet ngay cạnh Hôm nay. Thử nhận thưởng, đổi tên, mua nơ, chọn Dùng rồi tải lại. Kiểm tra thêm bằng tài khoản thứ hai. Nếu cần quay về 4.6, khôi phục bộ mã cũ và gỡ trang pet.html, giữ nguyên bảng để bảo toàn dữ liệu.
+
+### Chơi và học
+
+- Mèo mặc định tên Mochi, có 50 xu và 3 cá. Chạm tên để đổi. Ôm không giới hạn, cho ăn tối đa 3 lần mỗi ngày, mỗi lần tốn 1 cá và tăng 5 XP. Mỗi 100 XP lên một cấp. Nghỉ học không mất đồ, xu hay cấp độ.
+- Chạm hình món đồ để xem thử miễn phí. Chọn giá để mua, xác nhận rồi bấm Dùng. Tủ đồ giữ phụ kiện và đồ phòng. Chỉ mặc một mũ và dùng một màu phòng mỗi lần. Cá là vật phẩm tiêu hao. Xu không có giá trị tiền tệ.
+- Mỗi ngày theo giờ Việt Nam, bấm Nhận cho từng nhiệm vụ. Điểm danh nhận 10 xu và 1 cá, cho ăn nhận 5 xu, ôn 10 từ cá nhân nhận 20 xu, hoàn thành một lượt Adventure nhận 25 xu, nộp bài kiểm tra nhận 30 xu. Số XP bằng số xu nhiệm vụ, không gồm thưởng chuỗi. Điểm danh đủ mỗi 7 ngày liên tục nhận thêm 150 xu. Phần chưa nhận sẽ hết hạn lúc 0h.
+- Ôn từ được tính theo 10 bản ghi khác nhau trong vocab_words có last_reviewed trong ngày. Bài kiểm tra đọc exam_results.submitted_at của chính học sinh, không tính bài Classroom lưu ở bảng khác. Hai bảng này cần có user_id kiểu UUID và thời gian như ở bản 4.6. Làm mới trang nếu vừa học trên thiết bị khác.
+- Adventure ghi nhận khi đến kết quả lượt chơi chính. Nếu mất kết nối, bấm lưu lại nhiệm vụ trước khi rời màn hình. Việc hoàn tất trò chơi do trình duyệt báo, giới hạn thưởng một lần mỗi ngày. Không dùng làm minh chứng thi cử, đổi tiền hoặc xếp hạng chính thức.
+- Giá, số dư, quyền sở hữu, hạn mức thưởng và chuỗi ngày do hàm SQL xử lý theo auth.uid(). Bảng bật RLS và chặn đọc ghi trực tiếp từ ứng dụng. Việc xóa tài khoản trong auth.users cũng xóa hồ sơ Pet tương ứng. Hoạt động cần mạng.
+- Ảnh image/mascot-support.png dùng chung với phần hỗ trợ, cần giữ bố cục 2 × 2 và vị trí khuôn mặt để phụ kiện khớp. Phòng và vật phẩm được vẽ trong pet.html và assets/js/pet.js.
 
 ## Cập nhật
 
-Sao lưu website. Nếu đang chạy bản 4.5, giải nén gói patch vào thư mục có index.html và ghi đè các tệp trùng tên. Nếu cần bộ mã nguồn đầy đủ, dùng gói full. Giữ nguyên các biến môi trường và cấu hình triển khai. Chạy qua HTTPS, không mở bằng cách bấm đúp tệp HTML. Máy chủ cần phục vụ .mjs với kiểu text/javascript cho PDF.js. Tải lại bằng Ctrl + F5.
+Sao lưu website. Nếu đang chạy bản 4.6, giải nén gói patch vào thư mục có index.html và ghi đè các tệp trùng tên. Nếu cần bộ mã nguồn đầy đủ, dùng gói full. Giữ nguyên các biến môi trường và cấu hình triển khai. Chạy qua HTTPS, không mở bằng cách bấm đúp tệp HTML. Máy chủ cần phục vụ .mjs với kiểu text/javascript cho PDF.js. Tải lại bằng Ctrl + F5.
 
 ## Thay đổi ở bản 4.6
 

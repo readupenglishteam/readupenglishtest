@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preload" as="image" href="image/logo.png">
+<link rel="stylesheet" href="assets/css/page-loader.css">
+<script>document.documentElement.classList.toggle('dark',localStorage.theme==='dark'||(!localStorage.theme&&matchMedia('(prefers-color-scheme: dark)').matches));</script>
+<title>ReadUp Pet</title>
+<link rel="icon" href="image/favicon.png">
+<link rel="stylesheet" href="assets/css/icons.css">
+<link rel="stylesheet" href="assets/css/pet.css?v=50">
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="assets/js/pet.js?v=50"></script>
+</head><body>
+<div id="ru-page-loader" class="ru-page-loader" role="status" aria-live="polite" aria-label="Đang kiểm tra phiên đăng nhập">
+  <div class="ru-page-loader__center">
+    <div class="ru-page-loader__brand">
+      <img src="image/logo.png" alt="ReadUp English Logo" width="64" height="64">
+      <div class="ru-page-loader__name"><strong>ReadUp</strong><span>English</span></div>
+    </div>
+    <div class="ru-page-loader__track" aria-hidden="true"><span class="ru-page-loader__bar"></span></div>
+    <span class="ru-page-loader__sr">Đang kiểm tra phiên đăng nhập...</span>
+  </div>
+</div><header><div class="bar"><a class="brand" href="dashboard.html"><img src="image/logo.png" alt="">ReadUp <span>Pet</span></a>
+<a id="desk" href="dashboard.html#today"><i class="bi bi-arrow-left"></i> <span>My desk</span></a>
+<button id="lang">EN</button><button id="theme"><i class="bi bi-moon-stars"></i></button>
+<a id="account" href="profile.html"><i class="bi bi-person-circle"></i></a></div></header>
+<main hidden>
+<div class="top"><h1></h1><div class="wallet"><span class="coin">★</span> <strong id="balance"></strong></div></div>
+<div class="layout">
+<section class="home">
+<div class="scene">
+<svg viewBox="0 0 700 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs>
+<linearGradient id="wall" x2="0" y2="1"><stop stop-color="var(--wall)"/><stop offset="1" stop-color="var(--shade)"/></linearGradient>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="var(--sky)"/><stop offset="1" stop-color="var(--cloud)"/></linearGradient>
+<pattern id="wallpaper" width="46" height="46" patternUnits="userSpaceOnUse"><path d="M0 46V0H46" stroke="white" fill="none" opacity=".32"/><circle cx="23" cy="23" r="2" fill="white" opacity=".4"/></pattern>
+<pattern id="wood" width="180" height="68" patternUnits="userSpaceOnUse"><path d="M0 0H180M0 34H180M30 0V34M120 34V68" stroke="#ac6244" stroke-width="2" opacity=".18"/></pattern>
+<clipPath id="window"><rect x="432" y="65" width="207" height="208" rx="74"/></clipPath>
+<g id="book"><rect width="22" height="79" rx="4"/><path stroke="#fff4cb" d="M4 10H18M4 15H18M4 66H18" stroke-width="3"/></g>
+<g id="plant"><path fill="#318c76" d="M0 0Q-72 -2 -63 -67Q-14 -61 0 0M0 0Q-28 -68 5 -104Q44 -78 0 0"/>
+<path fill="#69b58a" d="M0 0Q6 -61 58 -65Q70 -10 0 0M0 0Q-35 -56 -53 -22Q-56 3 0 0"/>
+<path fill="#fff4dc" d="M-43 -6H43L32 49Q0 61 -32 49Z"/><rect x="-46" y="-9" width="92" height="14" rx="6" fill="#ffab69"/></g>
+</defs>
+<rect width="700" height="500" fill="url(#wall)"/><rect width="700" height="350" fill="url(#wallpaper)"/>
+<rect y="350" width="700" height="150" fill="var(--floor)"/><rect y="350" width="700" height="150" fill="url(#wood)"/>
+<path d="M0 349H700" stroke="#ffefda" stroke-width="13"/>
+<g clip-path="url(#window)">
+<rect x="432" y="60" width="210" height="220" fill="url(#sky)"/>
+<circle cx="575" cy="123" r="30" fill="#ffed9f"/>
+<path d="M418 164q5 -19 27 -15q26 -49 61 0q26 -4 28 15" fill="#fff" opacity=".83"/>
+<path d="M417 232Q498 140 635 255V290H420" fill="#82c6a1"/><path d="M419 271Q574 201 660 219V290H420" fill="#57ab96"/>
+</g>
+<g stroke="#fff9e8" fill="none"><rect x="432" y="65" width="207" height="208" rx="74" stroke-width="12"/><path d="M536 67V271M430 177H640" stroke-width="8"/></g>
+<rect x="421" y="267" width="232" height="15" rx="7" fill="#fff4d7"/>
+<rect x="38" y="167" width="197" height="17" rx="7" fill="#af6541" opacity=".24"/>
+<rect x="35" y="157" width="199" height="16" rx="6" fill="#cd8057"/>
+<use href="#book" x="57" y="78" fill="#e85b4e"/><use href="#book" x="80" y="78" fill="#378cba"/><use href="#book" x="103" y="78" fill="#f8b331" transform="rotate(-8 103 157)"/>
+<use href="#plant" transform="translate(179 129) scale(.53)"/>
+<rect x="34" y="271" width="119" height="108" rx="14" fill="#b86f50"/><rect x="41" y="278" width="105" height="88" rx="9" fill="#f4b67d"/>
+<path d="M41 322H146" stroke="#b86f50" stroke-width="4"/><g fill="#fff2ca"><circle cx="94" cy="300" r="8"/><circle cx="94" cy="344" r="8"/></g>
+<g transform="translate(90 234)"><path d="M0 0V34M-22 34H22" stroke="#8f6044" stroke-width="7" stroke-linecap="round"/><path d="M-40 7L-24 -35H24L40 7Z" fill="#ffd367"/></g>
+<use href="#plant" transform="translate(612 350)"/>
+<ellipse cx="350" cy="422" rx="243" ry="59" fill="#a66850" opacity=".26"/><ellipse cx="350" cy="412" rx="247" ry="59" fill="var(--rug)" stroke="#fffbeb" stroke-width="8"/><ellipse cx="350" cy="412" rx="219" ry="46" stroke="white" stroke-width="3" fill="none" stroke-dasharray="9 8" opacity=".8"/>
+<ellipse cx="350" cy="407" rx="132" ry="24" fill="#613e39" opacity=".22"/>
+<g class="lights"><path d="M0 0Q350 105 700 0" fill="none" stroke="#875243" stroke-width="3"/><g fill="#fff4b7">
+<circle cx="50" cy="18" r="9"/><circle cx="150" cy="39" r="9"/><circle cx="250" cy="52" r="9"/><circle cx="350" cy="56" r="9"/><circle cx="450" cy="52" r="9"/><circle cx="550" cy="39" r="9"/><circle cx="650" cy="18" r="9"/></g></g>
+</svg>
+<button id="cat"><span class="fur"></span><span class="wear"></span></button>
+<div id="bubble"></div><button id="endPreview" hidden></button>
+</div>
+<div class="care"><div class="identity"><button id="rename"><b></b> <i class="bi bi-pencil"></i></button><small id="level"></small></div><progress max="100"></progress><div class="actions"><button id="hug"></button><button id="feed"></button></div></div>
+</section>
+<section class="tasks"><nav></nav><div id="panel"></div></section>
+</div>
+</main>
+<div id="status" hidden role="alert"></div><div id="toast" role="status"></div>
+<dialog><form><h2></h2><p></p><input maxlength="20" autocomplete="off"><div class="actions"><button type="button" id="cancel"></button><button id="ok"></button></div></form></dialog>
+</body></html>
