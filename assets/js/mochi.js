@@ -53,7 +53,7 @@ function listen(db,id,callback){
   if(reading||document.hidden)return;
   reading=true;
   try{
-   const {data,error}=await db.from('readup_pet_v5').select('nickname,xp,outfit,sleeping,activity,changed_at,meals').eq('owner',id).maybeSingle();
+   const {data,error}=await db.from('readup_pet_v5').select('nickname,coins,xp,outfit,sleeping,activity,changed_at,meals').eq('owner',id).maybeSingle();
    if(!error)callback(data||{nickname:'Mochi',xp:0,outfit:{},sleeping:false,activity:'idle'});
    else if(live)callback(null);
   }catch{if(live)callback(null)}finally{reading=false}
@@ -90,12 +90,17 @@ function render(){
  const age=()=>Math.max(0,Date.now()-(Date.parse(state?.changed_at)||0));
  const set=(label,kind='idle',i=0)=>{
   live.dataset.action=label;
-  live.dataset.room=style.room||'';
+  const scene=art.closest('.scene');
+  scene.className='scene '+(style.room||'')+(style.lights?' lit':'');
+  scene.dataset.sleep=String(label==='sleep'||label==='sleepy');
+  live.querySelector('.room-cash').hidden=state?.coins==null;
+  live.querySelector('.room-cash span').textContent=state?.coins??'';
+  live.querySelector('.room-cash').ariaLabel=(state?.coins??0)+(lang?' coins':' xu');
   live.querySelector('.pet-action').textContent=phrases[label][lang];
   paint(art,style,kind,i);
  };
  live.querySelector('strong').textContent=state?state.nickname+' · '+(lang?'Lv. ':'Cấp ')+(1+Math.floor(state.xp/100)):'ReadUp Pet';
- live.querySelector('.pet-open span').textContent=lang?'Pet room':'Phòng mèo';
+ live.querySelector('.pet-open span').textContent=lang?'Pet room':'Phòng của mèo';
  live.hidden=false;
  if(!state)return set('unknown');
  if(state.sleeping||state.activity==='wake'&&age()<2790){

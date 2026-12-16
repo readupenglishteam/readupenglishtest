@@ -1,4 +1,14 @@
-# ReadUp Campus 5.0.2
+# ReadUp Campus 5.0.3
+
+## Cập nhật từ 5.0.2
+
+Giải nén gói patch vào thư mục chứa index.html, giữ đường dẫn gồm cả audio/pet và ghi đè các tệp trùng tên. Tải lại bằng Ctrl + F5. Nếu đã cài SQL 5.0.2 thì không cần chạy thêm SQL. Với bản cũ hơn, dùng gói full và chạy SETUP-PET.sql như hướng dẫn bên dưới.
+
+Ở Hôm nay, chạm ô vuông Phòng của mèo để vào phòng. Âm thanh mặc định tắt. Khi bé đang thức, nhấn loa để nghe thử rồi chạm bé hoặc Ôm mèo để nghe lại. Trình duyệt ghi nhớ lựa chọn. Dashboard không phát tiếng.
+
+Bản thu Meow.ogg của Dan Crosby được chuyển sang MP3. Giữ ghi công và giấy phép CC BY-SA 3.0 trong audio/pet/CREDIT.txt và liên kết cuối trang pet.html khi sử dụng bản thu.
+
+## Hướng dẫn phiên bản 5.0.2
 
 ## Cập nhật từ 5.0 hoặc 5.0.1
 
