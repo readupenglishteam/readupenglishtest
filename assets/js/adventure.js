@@ -159,6 +159,12 @@ function viewRound(){
  if(!$('.stage'))app.innerHTML='<div class="roundtop">'+back('choose/'+row.id,t('Đổi sân','Worlds'))+'<strong>'+esc(row.title)+'</strong><button id="hint">'+icon('book')+' '+t('Xem bài','Lesson')+'</button></div><div id="notes" class="paper prose" hidden></div><div class="round c'+k+'"><section class="scene"><div class="hud"><b>'+worldNames[k]+'</b><strong>'+icon('star-fill')+' '+score+' / '+qs.length+'</strong></div><div class="stage">'+art(k)+'</div><div class="goaltext">'+goal[k]+'</div></section></div>';
  else {$('.quiz')?.remove();$('#notes').hidden=true;$('#notes').replaceChildren()}
  $('.round').insertAdjacentHTML('beforeend','<form class="quiz"><div class="meter"><span style="width:'+100*i/qs.length+'%"></span></div><small>'+t('Câu ','Question ')+(i+1)+' / '+qs.length+' · '+t(({multi:'Chọn nhiều đáp án',type:'Điền từ',dropdown:'Chọn trong ô',choice:'Chọn một đáp án',tf:'Đúng hoặc sai'})[q.type],({multi:'Select all that apply',type:'Type your answer',dropdown:'Choose an option',choice:'Choose one',tf:'True or false'})[q.type])+'</small><h2>'+(inline?prompt.replace(/_{2,}/,()=>dropdown):prompt)+'</h2><div class="opts">'+(q.type==='type'?typed:q.type==='dropdown'?inline?'':dropdown:options)+'</div><div class="feedback" aria-live="polite"></div><button class="primary check">'+t('Kiểm tra','Check answer')+' →</button></form>');
+ if(!$('#worldSound')){
+  const toggle=document.createElement('button');toggle.id='worldSound';toggle.type='button';
+  $('.roundtop').insertBefore(toggle,$('#hint'));
+  RUSound.setTrack(['stadium','arena','garden','islands','castle','space'][k]);
+  RUSound.mount(toggle,en);
+ }
  const stage=$('.stage');
  function progress(value){
   const ratio=value/qs.length, captions=[
@@ -197,7 +203,7 @@ function viewRound(){
  }
 }
 function finish(){
- const s=session,{row,score,qs,misses,k}=s;s.ended=true;window.Stage?.stop();
+ const s=session,{row,score,qs,misses,k}=s;s.ended=true;RUSound.setTrack('');RUSound.fx('reward');window.Stage?.stop();
  const id=key(row.id,row.updated_at);
  if(!s.retry&&!row.id.startsWith('own-')&&score>=(read(id)?.score||0))try{localStorage.setItem(id,JSON.stringify({score,total:qs.length}))}catch{}
  app.innerHTML='<section class="summary result c'+k+'"><div class="tile">'+art(k)+'</div><small>'+esc(row.title)+'</small><h1>'+score+' / '+qs.length+'</h1><p>'+t('Số câu đúng','Correct answers')+'</p><div class="tools">'+(misses.length?'<button class="primary" id="retry">'+t('Ôn câu sai','Retry mistakes')+'</button>':'')+btn('choose/'+row.id,t('Chơi lại','Play again'),'plain')+btn('home',t('Bài học','Lessons'),'plain')+'</div></section>'+misses.map(q=>'<article class="paper"><h3>'+esc(q.text)+'</h3><p>'+t('Bạn chọn','Your answer')+' · '+esc(q.values.join(', '))+'</p><b>'+esc(q.answers.join(' / '))+'</b><p>'+esc(q.why)+'</p></article>').join('');
@@ -221,7 +227,7 @@ function finish(){
 }
 async function route(){
  const id=++epoch;
- window.Stage?.stop();session=null;scrollTo(0,0);
+ RUSound.setTrack('');window.Stage?.stop();session=null;scrollTo(0,0);
  const [page,arg,mode]=location.hash.slice(1).split('/');
  document.body.classList.toggle('playing',page==='play');
  loading(true);

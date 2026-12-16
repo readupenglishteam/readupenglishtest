@@ -78,3 +78,9 @@ body.ru-dash .desk-pair .study-banner{margin:0!important;height:100%;min-width:0
  #petLive .room-bottom{padding-right:17cqw}
  #petLive .room-bottom i{display:none}
 }
+#mix54{padding:11px 18px 0;font-size:14px}
+#mix54 summary{cursor:pointer;font-weight:700}
+#mix54 label{display:grid;grid-template-columns:1fr 42% 44px;gap:6px;align-items:center;margin-top:10px}
+#mix54 input{width:100%;min-width:0;accent-color:#cb233d;cursor:pointer}
+#mix54 output{text-align:right;font-variant-numeric:tabular-nums}
+#mix54 input{margin:0;padding:0;min-height:28px}

@@ -1,4 +1,15 @@
-# ReadUp Campus 5.0.3
+# ReadUp Campus 5.0.4
+
+## Âm thanh cho Mochi và Adventure
+
+Nếu web đang ở 5.0.3, giải nén patch vào thư mục có index.html, giữ cấu trúc audio và assets. Đăng lên hosting rồi tải lại bằng Ctrl + F5. Không cần thêm SQL. Với web cũ hơn, dùng full và xem hướng dẫn SQL 5.0.2 bên dưới. Chạy web qua HTTP hoặc HTTPS để tải âm thanh. Trang Nghe-thu.html có thể mở trực tiếp sau khi giải nén.
+
+- Bấm loa trong Phòng của mèo để bật tiếng. Bấm lại để tắt. Mở Chỉnh âm lượng dưới hình mèo để thay đổi âm lượng tổng, tiếng bé, hiệu ứng và nhạc. Thiết lập lưu trên trình duyệt, áp dụng cho cả Adventure. Sau khi tải lại, có thể phải chạm trang lần đầu để trình duyệt cho phát nhạc.
+- Chạm bé nhiều lần để nghe luân phiên. Ôm để nghe gừ. Hai nhịp nhai theo cảnh ăn, tiếp đó là tiếng vui. Khi ngủ, bé thở khẽ khoảng 26 giây một lần. Tiếng ngáp và ngủ được tạo từ bản thu gừ đã xử lý. Âm thanh tạm dừng khi tab bị ẩn.
+- Mặc đồ, mua hàng, nhận nhiệm vụ, quà chuỗi ngày và lên cấp có tiếng riêng. Nhạc thay đổi theo ngày đêm của căn phòng, cửa hàng và sáu sân chơi. Khi đang chơi Adventure có thể tắt bật loa ngay trên thanh câu hỏi.
+- Thay file MP3 cùng tên trong audio/pet, audio/effects hoặc audio/music. Giữ ghi công trong audio/pet/CREDIT.txt và cuối trang nếu sử dụng các bản thu mèo. Không dùng âm thanh từ xa. Các trang bài thi và Dashboard không tự phát âm thanh Pet.
+
+## Lịch sử 5.0.3
 
 ## Cập nhật từ 5.0.2
 

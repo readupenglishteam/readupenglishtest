@@ -152,6 +152,8 @@ function meal(repeat=false){
  if(box.top<0||box.bottom>innerHeight) $('.home').scrollIntoView({block:'center',behavior:reduced.matches?'instant':'smooth'});
  const full=p.meals===3;
  const bite=(frame,vi,eng,chews,crumbs)=>{
+  if([2,4].includes(frame)||reduced.matches&&frame===0)sound.play('eating');
+  if(frame===5)sound.play('happy');
   pose(frame);bubble.textContent=t(vi,eng);
   if(chews)nod(chews);
   if(crumbs)scatter('crumb',crumbs);
@@ -192,25 +194,16 @@ function outfitView(preview){
  if(preview)$('#endPreview').textContent=t('Thử ','Preview: ')+name(preview)+'  ×';
 }
 $('#endPreview').onclick=()=>outfitView();
-const voice=$('#voice'), sound=new Audio();
-sound.preload='none';sound.src='audio/pet/meow.mp3';sound.volume=.52;
-let audible=localStorage.getItem('ru-meow')==='on';
+const sound=window.RUSound;
+let snooze,resting=false;
 function soundLabel(){
- voice.innerHTML=ico(audible?'volume-up-fill':'volume-mute-fill');
- voice.setAttribute('aria-pressed',String(audible));
- voice.title=voice.ariaLabel=audible?t('Tắt tiếng mèo','Mute meow'):t('Bật tiếng mèo','Enable meow');
-}
-function meow(){
- if(audible&&p&&!p.sleeping&&!transitioning&&!eating&&!document.hidden&&sound.paused){
-  sound.currentTime=0;sound.play().catch(()=>notify(t('Không phát được tiếng mèo','Could not play meow')));
+ sound.mount($('#voice'),en,()=>sound.play(p.sleeping?'sleeping':'hello'));
+ sound.setTrack(p.sleeping||p.outfit.room==='night'&&tab!==1?'night':tab===1?'shop':'morning');
+ if(resting!==p.sleeping){
+  resting=p.sleeping;clearInterval(snooze);
+  if(resting)snooze=setInterval(()=>{if(p.sleeping)sound.play('sleeping')},26000)
  }
 }
-voice.onclick=()=>{
- audible=!audible;soundLabel();
- if(audible)meow();else sound.pause();
- localStorage.setItem('ru-meow',audible?'on':'off');
-};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)sound.pause()});
 function draw(){
  soundLabel();
  document.documentElement.lang=en?'en':'vi';$('#lang').textContent=en?'VI':'EN';
@@ -276,7 +269,15 @@ async function sync(action='state',item=''){
   }
   const {data,error}=await db.rpc('readup_pet',{action,item});
   if(error||!data)throw error||new Error();
-  p=data;draw();connectPet();root.hidden=false;
+  const gained=p&&Math.floor(data.xp/100)>Math.floor(p.xp/100);
+  p=data;draw();connectPet();
+  if(action==='sleep'){sound.play('yawn');setTimeout(()=>{if(p.sleeping)sound.play('sleeping')},2830)}
+  if(action==='wake')sound.play('wake-up');
+  if(action==='buy')sound.fx('coin');
+  if(action==='equip'||action==='remove')sound.fx('dress');
+  if(action==='claim')sound.fx(p.bonus?'reward':'quest');
+  if(gained)setTimeout(()=>sound.fx('level-up'),action==='feed'?4150:1050);
+  root.hidden=false;
   if(action!=='state'){
    const {nickname,coins,outfit,xp,sleeping,activity,changed_at,meals}=p;
    mirror('state',0,10000,{value:{nickname,coins,outfit,xp,sleeping,activity,changed_at,meals}});
@@ -300,7 +301,7 @@ async function sync(action='state',item=''){
   busy=false;if(p)restControls();root.removeAttribute('aria-busy');$('#ru-page-loader').classList.add('ru-page-loader--done');setTimeout(()=>$('#ru-page-loader').hidden=true,250)
  }
 }
-const modal=$('dialog'),field=$('input');
+const modal=$('dialog'),field=$('dialog input');
 function ask(action,id){
  const rename=action==='rename';
  if(!rename&&p.prices[id]>p.coins){notify(t('Chưa đủ xu. Hãy làm thêm nhiệm vụ nhé!','Complete more quests to earn coins.'));return}
@@ -313,13 +314,13 @@ function ask(action,id){
 }
 function feed(){if(p.sleeping||transitioning){notify(t('Hãy gọi bé dậy trước nhé!','Wake your pet first!'));return}if(eating||busy||p.meals>=3)return;if(!p.food){changeTab(1);$('.tasks').scrollIntoView({block:'nearest'});return}sync('feed')}
 $('#cancel').onclick=()=>modal.close();
-cat.onclick=()=>{meow();petMe()};$('#hug').onclick=()=>{meow();hugs()};$('#rename').onclick=()=>ask('rename');$('#feed').onclick=feed;
+cat.onclick=()=>{sound.cat();petMe()};$('#hug').onclick=()=>{sound.play('purring');hugs()};$('#rename').onclick=()=>ask('rename');$('#feed').onclick=feed;
 $('nav').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){changeTab(+b.dataset.tab);$('nav').children[tab].focus({preventScroll:true})}};
 $('#panel').onclick=e=>{
  const b=e.target.closest('button');if(!b||busy)return;
  const {claim,act,id,meal,see}=b.dataset;
  if((see||act==='equip'||act==='remove')&&(p.sleeping||transitioning)){notify(t('Gọi bé dậy để thử đồ nhé!','Wake your pet to try on items!'));return}
- if(see){finishMeal();outfitView(see);if(innerWidth<=760)$('.home').scrollIntoView({block:'center'});return}
+ if(see){sound.fx('dress');finishMeal();outfitView(see);if(innerWidth<=760)$('.home').scrollIntoView({block:'center'});return}
  if(claim)sync('claim',claim);else if(meal!==undefined)feed();else if(act==='buy')ask(act,id);else if(act)sync(act,id)
 };
 $('#theme').onclick=()=>localStorage.theme=document.documentElement.classList.toggle('dark')?'dark':'light';
