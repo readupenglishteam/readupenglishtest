@@ -34,11 +34,13 @@
 <link rel="stylesheet" href="assets/css/campus.css">
 <link rel="stylesheet" href="assets/css/learn.css?v=42">
 <script defer src="assets/js/tests.js?v=42"></script>
-<script defer src="assets/js/campus.js?v=50"></script>
+<script defer src="assets/js/campus.js?v=502"></script>
 <link rel="stylesheet" href="assets/css/buddy.css">
 <script defer src="assets/js/desk.js"></script>
 <link rel="stylesheet" href="assets/css/sets.css">
 <link rel="stylesheet" href="assets/css/circles.css?v=45">
+<link rel="stylesheet" href="assets/css/mochi.css?v=502">
+<script defer src="assets/js/mochi.js?v=502"></script>
 </head>
   <body data-campus="dashboard" class="ru-dash dark:text-gray-100 min-h-screen transition-colors duration-300">
 <!-- Màn hình chờ: kiểm tra phiên trước khi hiển thị giao diện -->
@@ -195,7 +197,12 @@
 
       
 
-      <nav class="study-links" aria-label="Điều hướng chính">
+      <a id="petLive" data-ru-i18n-skip href="pet.html" hidden>
+ <span class="pet-window" aria-hidden="true"><span class="mochi-art"></span><span class="dream">z Z</span></span>
+ <span class="pet-copy"><small>READUP PET</small><strong></strong><span class="pet-action"></span></span>
+ <span class="pet-open"><span></span><i class="bi bi-arrow-right"></i></span>
+</a>
+<nav class="study-links" aria-label="Điều hướng chính">
 <a href="post.html"><i class="bi bi-newspaper"></i>Bài đọc</a>
 <a href="vocab.html"><i class="bi bi-translate"></i>Từ vựng</a>
 <a href="lml.html"><i class="bi bi-journals"></i>Học liệu</a>

@@ -159,8 +159,8 @@ hero.append(make('span','cu-star','✦'));
 shelf.dataset.ruI18nSkip='';
 shelf.innerHTML=['assignment.html','section-bai-thi','section-listening','section-vocabulary','vocab.html','section-speaking'].map(key=>link(routes.find(r=>r[0]===key))).join('');
 shelf.querySelectorAll('a').forEach(a=>a.insertAdjacentHTML('beforeend',icon('arrow-up-right')));
-const panels=[hero,shelf,lookup,slider,...main.querySelectorAll(':scope>section')];
-const home=[hero,shelf,lookup,slider,$('#section-lml'),$('#section-vocab-room'),$('#achievements')];
+const panels=[hero,$('#petLive'),shelf,lookup,slider,...main.querySelectorAll(':scope>section')];
+const home=[hero,$('#petLive'),shelf,lookup,slider,$('#section-lml'),$('#section-vocab-room'),$('#achievements')];
 const roomHint=make('a','cu-room-hint',icon('people')+pair('Trở lại phòng học đang mở','Return to active room')+icon('arrow-right'));
 roomHint.href='#section-nhom';shelf.before(roomHint);
 function roomState(){roomHint.hidden=$('#sectionActiveRoomContainer').classList.contains('hidden')||location.hash==='#section-nhom'}

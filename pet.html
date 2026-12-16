@@ -8,9 +8,12 @@
 <title>ReadUp Pet</title>
 <link rel="icon" href="image/favicon.png">
 <link rel="stylesheet" href="assets/css/icons.css">
-<link rel="stylesheet" href="assets/css/pet.css?v=501">
+<link rel="stylesheet" href="assets/css/pet.css?v=502">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script defer src="assets/js/pet.js?v=501"></script>
+
+<link rel="stylesheet" href="assets/css/mochi.css?v=502">
+<script defer src="assets/js/mochi.js?v=502"></script>
+<script defer src="assets/js/pet.js?v=502"></script>
 </head><body>
 <div id="ru-page-loader" class="ru-page-loader" role="status" aria-live="polite" aria-label="Đang kiểm tra phiên đăng nhập">
   <div class="ru-page-loader__center">
@@ -66,10 +69,10 @@
 <g class="lights"><path d="M0 0Q350 105 700 0" fill="none" stroke="#875243" stroke-width="3"/><g fill="#fff4b7">
 <circle cx="50" cy="18" r="9"/><circle cx="150" cy="39" r="9"/><circle cx="250" cy="52" r="9"/><circle cx="350" cy="56" r="9"/><circle cx="450" cy="52" r="9"/><circle cx="550" cy="39" r="9"/><circle cx="650" cy="18" r="9"/></g></g>
 </svg>
-<button id="cat"><span class="fur"></span><span class="wear"></span></button>
-<span id="effects" aria-hidden="true"></span><button id="replay" hidden></button><div id="bubble"></div><button id="endPreview" hidden></button>
+<span class="moonlit" aria-hidden="true"></span><span class="dream" aria-hidden="true">z Z</span><button id="cat"><span class="fur mochi-art"></span></button>
+<span id="effects" aria-hidden="true"></span><button id="replay" hidden></button><div role="status" id="bubble"></div><button id="endPreview" hidden></button>
 </div>
-<div class="care"><div class="identity"><button id="rename"><b></b> <i class="bi bi-pencil"></i></button><small id="level"></small></div><progress max="100"></progress><div class="actions"><button id="hug"></button><button id="feed"></button></div></div>
+<div class="care"><div class="identity"><button id="rename"><b></b> <i class="bi bi-pencil"></i></button><small id="level"></small></div><progress max="100"></progress><div class="actions"><button id="hug"></button><button id="feed"></button><button id="rest"></button></div></div>
 </section>
 <section class="tasks"><nav></nav><div id="panel"></div></section>
 </div>

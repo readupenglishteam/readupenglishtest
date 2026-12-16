@@ -28,8 +28,6 @@ header{background:var(--paper);border-bottom:1px solid var(--line)}
 #cat{position:absolute;width:47%;aspect-ratio:1;bottom:16%;left:26.5%;padding:0;background:none;animation:breathe 3.6s ease-in-out infinite;transform-origin:center bottom}
 .fur,.wear{position:absolute;inset:0;pointer-events:none}.fur{background:url('../../image/mascot-support.png') 0 0/200% 200% no-repeat;filter:drop-shadow(0 6px 4px #64391222)}
 [data-face="1"] .fur{background-position:100% 0}[data-face="2"] .fur{background-position:0 100%}[data-face="3"] .fur{background-position:100% 100%}
-.wear svg{position:absolute;left:50%;transform:translateX(-50%);width:39%;top:-14%;overflow:visible}.wear .specs{top:29%;width:52%;left:56%}.wear .bow{top:68%;width:26%;left:51%}.wear .cap{width:52%;top:-11%;left:54%}
-[data-face="2"] .specs,[data-face="3"] .specs,[data-face="2"] .bow,[data-face="3"] .bow{display:none}
 #bubble{position:absolute;top:5%;left:50%;transform:translateX(-50%);background:white;color:#263657;box-shadow:0 4px 14px #52361b18;padding:7px 14px;border-radius:18px;font-size:clamp(11px,1.4vw,15px);text-align:center;font-weight:700;pointer-events:none}
 #bubble:empty{display:none}
 @keyframes breathe{50%{transform:translateY(-1%) scale(1.015)}}
@@ -63,8 +61,6 @@ dialog,#status{width:min(390px,92%);padding:24px;color:var(--ink);margin:auto}di
 #cat[data-pose]{animation:none}
 #cat:disabled{opacity:1}
 #cat[data-pose] .fur{background-image:url('../../image/pet-snack.webp');background-size:300% 300%;background-position:var(--tile-x) var(--tile-y)}
-#cat[data-pose] .wear .bow,#cat[data-pose="7"] .wear .specs{display:none}
-#cat[data-pose] .wear .specs{left:52%;top:30%}
 #effects{pointer-events:none;position:absolute;width:47%;aspect-ratio:1;left:26.5%;bottom:16%}
 #effects i{position:absolute;left:50%;top:64%;opacity:0;line-height:1;font-style:normal;filter:drop-shadow(0 2px 1px #723a2926)}
 #effects .crumb{width:1em;height:.8em;border-radius:55% 30% 45% 30%;border:1px solid #b25b193d}

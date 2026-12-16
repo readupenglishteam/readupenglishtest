@@ -24,15 +24,71 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const sprites=new Image();
 sprites.src='image/pet-snack.webp';
 let eating=false,petCount=0,sequence=0;
+const rest=$('#rest'),fur=$('.fur');
+let transitioning=false,stopFilm=()=>{},lastRest='',style={},connected=false;
+function mirror(mode,frame,ttl=2450,extra={}){
+ if(uid)Mochi.show(uid,mode,frame,ttl,extra)
+}
+function displayCat(){
+ const kind=cat.dataset.rest!=null?'nap':cat.dataset.pose!=null?'pose':+cat.dataset.face?'face':'idle';
+ Mochi.paint(fur,style,kind,+(cat.dataset.rest??cat.dataset.pose??cat.dataset.face??0));
+}
+function restControls(){
+ const asleep=!!p.sleeping;
+ rest.disabled=transitioning||eating||p.sleeping===undefined;
+ rest.classList.toggle('waking',asleep);
+ rest.innerHTML=ico(asleep?'sun-fill':'moon-stars-fill')+t(asleep?'Gọi dậy':'Đi ngủ',asleep?'Wake up':'Sleep');
+ if(p.sleeping===undefined){
+  rest.title=t('Cần cập nhật SETUP-PET.sql','Update SETUP-PET.sql');
+  if(!$('#petUpgrade')){
+   const help=document.createElement('p');help.id='petUpgrade';help.className='hint';$('.care').append(help)
+  }
+  $('#petUpgrade').textContent=rest.title;
+ }
+ if(asleep||transitioning){
+  cat.disabled=$('#feed').disabled=$('#hug').disabled=true;replay.hidden=true;
+  $('#feed').innerHTML=ico('cup-hot-fill')+t('Cho ăn','Feed');
+ }
+}
+function bedroom(){
+ const sleep=!!p.sleeping,token=sleep?'sleep':p.activity==='wake'?'wake':'idle';
+ $('.scene').dataset.sleep=String(sleep);
+ if(lastRest===token){restControls();displayCat();return}
+ lastRest=token;stopFilm();finishMeal();resetPose();delete cat.dataset.rest;transitioning=false;
+ if(token==='idle'){displayCat();mealControls();return}
+ const started=Date.parse(p.changed_at)||0;const age=()=>Math.max(0,Date.now()-started);
+ stopFilm=Mochi.timeline(token,age,frame=>{
+  transitioning=frame!==null;
+  if(frame===null&&!sleep)delete cat.dataset.rest;else cat.dataset.rest=String(frame??4);
+  bubble.textContent=frame===null?'':sleep?(frame<2?t('Ngáp…','Yawn…'):t('Ngủ ngon nhé!','Sweet dreams!')):(frame<7?t('Ưm…','Mmm…'):t('Dậy rồi nè!','I’m up!'));
+  displayCat();mealControls();
+  if(frame===8){nod();scatter('spark',6)}
+ });
+}
+rest.onclick=()=>{if(!busy&&!transitioning&&!eating)sync(p.sleeping?'wake':'sleep')};
+function connectPet(){
+ if(connected||p.sleeping===undefined)return;
+ connected=true;
+ const update=s=>{
+  if(!s||busy||!p||!(Date.parse(s.changed_at)>Date.parse(p.changed_at)))return;
+  sync()
+ };
+ Mochi.listen(db,uid,update);
+ window.addEventListener('storage',e=>{
+  if(e.key!=='ru-pet-screen-v1:'+uid)return;
+  try{const a=JSON.parse(e.newValue);if(a.mode==='state')update(a.value)}catch{}
+ });
+}
+
 function resetPose(){
  clearTimeout(mood);
  cat.classList.remove('jump');delete cat.dataset.pose;cat.dataset.face=0;
  cat.getAnimations().filter(a=>!a.animationName).forEach(a=>a.cancel());
- effects.replaceChildren();bubble.textContent='';
+ effects.replaceChildren();bubble.textContent='';displayCat();
 }
 function pose(i){
- if(!sprites.naturalWidth){cat.dataset.face=i===7?3:i===8?2:0;return}
- cat.dataset.pose=i;
+ if(!sprites.naturalWidth&&!style.hat&&!style.bow&&!style.specs){cat.dataset.face=i===7?3:i===8?2:0;displayCat();return}
+ cat.dataset.pose=i;displayCat();mirror(eating?'meal':'pose',i,eating?1200:2400);
  cat.style.setProperty('--tile-x',i%3*50+'%');
  cat.style.setProperty('--tile-y',Math.floor(i/3)*50+'%');
 }
@@ -62,9 +118,9 @@ function scatter(kind,count){
  }
 }
 function react(face,text){
- if(eating)return;
+ if(eating||transitioning||p.sleeping)return;
  resetPose();
- if(face>3)pose(face);else cat.dataset.face=face;
+ if(face>3)pose(face);else{cat.dataset.face=face;displayCat();mirror('face',face)}
  bubble.textContent=text;nod();
  if(face===3||face===6)scatter('love',6);
  if(face===2||face===8)scatter('spark',7);
@@ -79,16 +135,16 @@ function mealControls(){
  $('#feed').disabled=eating||p.meals>=3;
  $('#hug').disabled=cat.disabled=eating;
  $('#feed').innerHTML=ico('cup-hot-fill')+(eating?t('Đang ăn…','Eating…'):p.meals>=3?t('Đã no','Full'):p.food?t('Cho ăn','Feed')+' · '+p.food:t('Mua cá','Get fish'));
- replay.hidden=eating||!p.meals;
+ replay.hidden=eating||!p.meals;restControls();
  replay.innerHTML=ico('arrow-counterclockwise')+t('Xem lại','Replay');
  replay.title=t('Xem lại cảnh ăn, không tốn cá','Replay without using fish');
 }
 function finishMeal(){
  if(!eating)return;
- sequence++;resetPose();eating=false;mealControls();
+ sequence++;resetPose();eating=false;mealControls();mirror('idle',0,500);
 }
 function meal(repeat=false){
- if(eating||!p.meals)return;
+ if(eating||!p.meals||transitioning||p.sleeping)return;
  resetPose();eating=true;mealControls();
  const run=++sequence;
  const later=(ms,fn)=>setTimeout(()=>{if(run===sequence)fn()},ms);
@@ -121,15 +177,17 @@ function meal(repeat=false){
  else Promise.race([sprites.decode().catch(()=>{}),new Promise(ok=>setTimeout(ok,1000))]).then(start);
 }
 replay.onclick=()=>meal(true);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)finishMeal()});
+
 function outfitView(preview){
- const style={...p.outfit};
+ style={...p.outfit};
  if(preview){
   const slot=['night','berry','lagoon'].includes(preview)?'room':['cap','crown'].includes(preview)?'hat':preview;
   style[slot]=preview;
  }
  $('.scene').className='scene '+(style.room||'')+(style.lights?' lit':'');
- $('.wear').innerHTML=Object.values(style).filter(x=>['bow','specs','crown','cap'].includes(x)).map(art).join('');
+ displayCat();
+ if(preview)mirror('preview',0,30000,{style});
+ else if(!$('#endPreview').hidden)mirror('idle',0,300);
  $('#endPreview').hidden=!preview;
  if(preview)$('#endPreview').textContent=t('Thử ','Preview: ')+name(preview)+'  ×';
 }
@@ -147,7 +205,7 @@ function draw(){
  $('#cat').ariaLabel=t('Vuốt ve ','Pet ')+p.nickname;
  mealControls();
  const outfit=Object.values(p.outfit);
- outfitView();
+ outfitView();bedroom();
  $('nav').innerHTML=[t('Nhiệm vụ','Daily quests'),t('Cửa hàng','Shop'),t('Tủ đồ','Closet')].map((s,i)=>'<button data-tab="'+i+'" aria-pressed="'+(i===tab)+'">'+s+'</button>').join('');
  const panel=$('#panel');
  if(tab===0){
@@ -183,6 +241,7 @@ const errText=e=>{
 };
 async function sync(action='state',item=''){
  if(busy)return;busy=true;
+ if(action==='sleep'||action==='wake'){Mochi.warm('nap');rest.disabled=true}
  if(action!=='state'&&action!=='feed')finishMeal();
  const root=$('main');root.setAttribute('aria-busy','true');
  try{
@@ -197,13 +256,19 @@ async function sync(action='state',item=''){
   }
   const {data,error}=await db.rpc('readup_pet',{action,item});
   if(error||!data)throw error||new Error();
-  p=data;draw();root.hidden=false;$('#status').hidden=true;
+  p=data;draw();connectPet();root.hidden=false;
+  if(action!=='state'){
+   const {nickname,outfit,xp,sleeping,activity,changed_at,meals}=p;
+   mirror('state',0,10000,{value:{nickname,outfit,xp,sleeping,activity,changed_at,meals}});
+  }
+  if(action==='sleep'||action==='wake')Mochi.warm('nap');
+  $('#status').hidden=true;
   if(action==='claim'){
    react(2,t('Giỏi quá!','Well done!'));notify('+'+(p.rewards[item]+p.bonus)+t(' xu',' coins')+(item==='visit'?t(' · +1 cá',' · +1 fish'):''));
   }else if(action==='feed'){meal();notify('+5 XP · '+p.meals+'/3')}
   else if(action==='buy'){notify(name(item)+' · −'+p.prices[item]+t(' xu',' coins'));react(8,t('Quà mới!','New gift!'))}
   else if(action==='rename')react(0,p.nickname+' ♥');
-  else if(action==='equip'){react(6,t('Đẹp quá!','Looking good!'));if(innerWidth<=760)$('.home').scrollIntoView({block:'center'})}
+  else if(action==='equip'){notify(t('Đã mặc đồ mới!','New look!'));nod();scatter('spark',6);if(innerWidth<=760)$('.home').scrollIntoView({block:'center'})}
  }catch(e){
   if(!p){
    $('#status').hidden=false;$('#status').textContent=errText(e);
@@ -212,7 +277,7 @@ async function sync(action='state',item=''){
    notify(errText(e));if(action!=='state')setTimeout(()=>sync(),400);
   }
  }finally{
-  busy=false;root.removeAttribute('aria-busy');$('#ru-page-loader').classList.add('ru-page-loader--done');setTimeout(()=>$('#ru-page-loader').hidden=true,250)
+  busy=false;if(p)restControls();root.removeAttribute('aria-busy');$('#ru-page-loader').classList.add('ru-page-loader--done');setTimeout(()=>$('#ru-page-loader').hidden=true,250)
  }
 }
 const modal=$('dialog'),field=$('input');
@@ -226,13 +291,14 @@ function ask(action,id){
  $('form').onsubmit=e=>{e.preventDefault();if(rename&&!field.value.trim()){field.focus();return}modal.close();sync(action,rename?field.value.trim():id)};
  modal.showModal();if(rename)field.select();
 }
-function feed(){if(eating||busy||p.meals>=3)return;if(!p.food){changeTab(1);$('.tasks').scrollIntoView({block:'nearest'});return}sync('feed')}
+function feed(){if(p.sleeping||transitioning){notify(t('Hãy gọi bé dậy trước nhé!','Wake your pet first!'));return}if(eating||busy||p.meals>=3)return;if(!p.food){changeTab(1);$('.tasks').scrollIntoView({block:'nearest'});return}sync('feed')}
 $('#cancel').onclick=()=>modal.close();
 cat.onclick=petMe;$('#hug').onclick=hugs;$('#rename').onclick=()=>ask('rename');$('#feed').onclick=feed;
 $('nav').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){changeTab(+b.dataset.tab);$('nav').children[tab].focus({preventScroll:true})}};
 $('#panel').onclick=e=>{
  const b=e.target.closest('button');if(!b||busy)return;
  const {claim,act,id,meal,see}=b.dataset;
+ if((see||act==='equip'||act==='remove')&&(p.sleeping||transitioning)){notify(t('Gọi bé dậy để thử đồ nhé!','Wake your pet to try on items!'));return}
  if(see){finishMeal();outfitView(see);if(innerWidth<=760)$('.home').scrollIntoView({block:'center'});return}
  if(claim)sync('claim',claim);else if(meal!==undefined)feed();else if(act==='buy')ask(act,id);else if(act)sync(act,id)
 };

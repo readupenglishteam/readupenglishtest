@@ -1,10 +1,16 @@
-# ReadUp Campus 5.0.1
+# ReadUp Campus 5.0.2
 
-## Cập nhật từ bản 5.0 đã cài Pet
+## Cập nhật từ 5.0 hoặc 5.0.1
 
-Giải nén gói vá vào thư mục chứa index.html, giữ đường dẫn và ghi đè các tệp trùng tên. Tải lại bằng Ctrl + F5. Không cần chạy SQL mới. Gói cập nhật có thêm image/pet-snack.webp, gồm 9 dáng mèo xếp thành 3 hàng, mỗi hàng 3 ô. Giữ cả image/mascot-support.png cũ. Nếu đã tự chỉnh cấu hình Supabase trong assets/js/pet.js, hãy giữ các giá trị riêng đó.
+1. Sao lưu web và dữ liệu trước khi cập nhật. Trong SQL Editor của dự án Supabase hiện tại, chạy toàn bộ SETUP-PET.sql trong gói 5.0.2 một lần. Bản tải riêng SETUP-PET-5.0.2.sql có cùng nội dung. Script giữ hồ sơ cũ, thêm trạng thái ngủ, hoạt động, thời gian và cập nhật hàm Pet. Không chạy lại script bản cũ.
+2. Với 5.0.1, giải nén gói patch vào thư mục chứa index.html và ghi đè đúng đường dẫn. Nếu dùng 5.0, dùng gói full. Giữ cấu hình riêng nếu từng sửa mã nguồn. Tải lại bằng Ctrl + F5.
+3. Mở Dashboard và Phòng mèo trong hai tab cùng tài khoản. Bấm Đi ngủ, tải lại trang rồi bấm Gọi dậy. Bé ngủ đến khi được gọi, không tốn cá hoặc xu. Hãy gọi bé dậy trước khi cho ăn hay thay đồ.
+4. Ô ReadUp Pet trong Hôm nay mở thẳng Phòng mèo. Các tương tác ngắn như ôm và thử đồ đồng bộ giữa các tab cùng trình duyệt trên cùng tên miền. Giấc ngủ và trang phục đã lưu đồng bộ qua Supabase Realtime khi kết nối được. Nếu kênh ngắt, trang đang hiển thị kiểm tra lại sau mỗi 20 giây.
+5. Giữ nguyên bố cục các ảnh trong image. mochi-closet.webp gồm 4 cột × 3 hàng, mochi-nap.webp và mochi-bare.webp gồm 3 cột × 3 hàng. Bé tạm cất phụ kiện khi ngủ và ăn, đeo lại sau đó. Tai nghe đỏ dành cho diện mạo mặc định.
 
-Chọn Cho ăn để dùng một cá và nhận 5 XP khi máy chủ xác nhận. Sau bữa ăn, nút Xem lại trong phòng phát lại cảnh mà không thay đổi tài khoản. Nút này xuất hiện trong ngày đã cho ăn. Chạm lên mèo để lần lượt thấy bé được cưng, háo hức và ngủ. Tùy chọn giảm chuyển động của thiết bị sẽ rút ngắn cảnh và tắt hiệu ứng vụn cá. Khi ăn, một số phụ kiện tạm ẩn để không che thức ăn.
+## Cho ăn
+
+Chọn Cho ăn để dùng một cá và nhận 5 XP khi máy chủ xác nhận. Sau bữa ăn, nút Xem lại trong phòng phát lại cảnh mà không thay đổi tài khoản. Nút này xuất hiện trong ngày đã cho ăn. Chạm lên mèo để lần lượt thấy bé được cưng, háo hức và thư giãn. Tùy chọn giảm chuyển động của thiết bị sẽ rút ngắn cảnh và tắt hiệu ứng vụn cá. Khi ăn, một số phụ kiện tạm ẩn để không che thức ăn.
 
 
 ## ReadUp Pet 5.0
@@ -23,8 +29,8 @@ Chọn Cho ăn để dùng một cá và nhận 5 XP khi máy chủ xác nhận.
 - Mỗi ngày theo giờ Việt Nam, bấm Nhận cho từng nhiệm vụ. Điểm danh nhận 10 xu và 1 cá, cho ăn nhận 5 xu, ôn 10 từ cá nhân nhận 20 xu, hoàn thành một lượt Adventure nhận 25 xu, nộp bài kiểm tra nhận 30 xu. Số XP bằng số xu nhiệm vụ, không gồm thưởng chuỗi. Điểm danh đủ mỗi 7 ngày liên tục nhận thêm 150 xu. Phần chưa nhận sẽ hết hạn lúc 0h.
 - Ôn từ được tính theo 10 bản ghi khác nhau trong vocab_words có last_reviewed trong ngày. Bài kiểm tra đọc exam_results.submitted_at của chính học sinh, không tính bài Classroom lưu ở bảng khác. Hai bảng này cần có user_id kiểu UUID và thời gian như ở bản 4.6. Làm mới trang nếu vừa học trên thiết bị khác.
 - Adventure ghi nhận khi đến kết quả lượt chơi chính. Nếu mất kết nối, bấm lưu lại nhiệm vụ trước khi rời màn hình. Việc hoàn tất trò chơi do trình duyệt báo, giới hạn thưởng một lần mỗi ngày. Không dùng làm minh chứng thi cử, đổi tiền hoặc xếp hạng chính thức.
-- Giá, số dư, quyền sở hữu, hạn mức thưởng và chuỗi ngày do hàm SQL xử lý theo auth.uid(). Bảng bật RLS và chặn đọc ghi trực tiếp từ ứng dụng. Việc xóa tài khoản trong auth.users cũng xóa hồ sơ Pet tương ứng. Hoạt động cần mạng.
-- Ảnh image/mascot-support.png dùng chung với phần hỗ trợ, cần giữ bố cục 2 × 2 và vị trí khuôn mặt để phụ kiện khớp. Phòng và vật phẩm được vẽ trong pet.html và assets/js/pet.js.
+- Giá, số dư, quyền sở hữu, hạn mức thưởng và chuỗi ngày do hàm SQL xử lý theo auth.uid(). Bảng bật RLS và chỉ cho tài khoản đọc hồ sơ của chính mình, chặn ghi trực tiếp. Việc xóa tài khoản trong auth.users cũng xóa hồ sơ Pet tương ứng. Hoạt động cần mạng.
+- Ảnh image/mascot-support.png dùng chung với phần hỗ trợ, cần giữ bố cục 2 × 2. Phòng và vật phẩm được vẽ trong pet.html và assets/js/pet.js.
 
 ## Cập nhật
 
