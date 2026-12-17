@@ -68,7 +68,7 @@ if(page==='assignment'||page==='lml'){
  }
 }
 const routes=[
- ['today','grid','Hôm nay','Today'],['pet.html','heart-fill','ReadUp Pet','ReadUp Pet'],['section-lich-hoc','calendar3','Lịch học','Calendar'],
+ ['today','grid','Hôm nay','Today'],['world.html','globe2','ReadUp World 3D','ReadUp World 3D'],['pet.html','heart-fill','ReadUp Pet','ReadUp Pet'],['section-lich-hoc','calendar3','Lịch học','Calendar'],
  ['assignment.html','journal-check','Bài tập lớp','Classwork'],['section-bai-thi','file-earmark-text','Kiểm tra Đọc','Reading test'],['section-listening','headphones','Kiểm tra Nghe','Listening test'],['section-vocabulary','alphabet','Kiểm tra Từ vựng','Vocabulary test'],
  ['post.html','newspaper','Bài đọc','Articles'],['vocab.html','collection','Từ vựng','Vocabulary'],
  ['adventure.html','trophy','Ngữ pháp & Từ vựng','Grammar & Vocabulary'],
@@ -108,7 +108,7 @@ if(!main||!['dashboard','post','vocab','assignment','lml','profile','room'].incl
 const frame=make('div','cu-frame');
 frame.removeAttribute('data-ru-i18n-skip');
 main.before(frame);
-const rail=make('nav','cu-rail',routes.map((r,i)=>([0,4,13].includes(i)?'<strong>'+[pair('Góc học tập','My desk'),pair('Rèn kỹ năng','Practice'),pair('Cộng đồng','Community')][[0,4,13].indexOf(i)]+'</strong>':'')+link(r)).join(''));
+const rail=make('nav','cu-rail',routes.map((r,i)=>([0,5,14].includes(i)?'<strong>'+[pair('Góc học tập','My desk'),pair('Rèn kỹ năng','Practice'),pair('Cộng đồng','Community')][[0,5,14].indexOf(i)]+'</strong>':'')+link(r)).join(''));
 rail.setAttribute('aria-label','ReadUp');
 frame.append(rail,main);
 const bell=make('a','cu-bell',icon('bell')+'<b hidden></b>');

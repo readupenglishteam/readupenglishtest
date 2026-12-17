@@ -1,3 +1,17 @@
+# ReadUp Campus 5.5 · ReadUp World 3D
+
+## Nâng cấp từ 5.0.4
+
+Sao lưu web, giải nén gói patch vào thư mục đang chứa index.html. Giữ đường dẫn, ghi đè tệp trùng tên và tải lại bằng Ctrl + F5. Nếu có tùy chỉnh riêng, đối chiếu trước khi ghi đè. Không cần chạy SQL mới. Dùng bản full nếu muốn lấy cả mã nguồn. Phục vụ web qua HTTPS như trước để dùng đăng nhập và âm thanh.
+
+## Khám phá đảo
+
+Trong Góc học tập, chọn ReadUp World 3D. Trên máy tính, dùng phím mũi tên hoặc WASD để chạy, Space để nhảy và E để mở khu ở gần. Trên điện thoại, kéo cần trái, chạm Nhảy bên phải. Chạm tên khu hoặc biểu tượng bản đồ để mở nhanh. Nút mũi tên trên trái trở về Dashboard.
+
+Mỗi ngôi sao có một câu hỏi. Đứng gần sao rồi nhảy hoặc chọn thử thách trong khu. Trả lời sai có thể chọn lại. Trả lời đúng cả năm câu để chơi lại. Trên trình duyệt thiếu WebGL có thể chọn các khu và thử thách bằng danh sách.
+
+Bản 5.5 là đảo 3D chơi đơn. Mèo 3D đeo tai nghe mặc định và hoạt động riêng với trạng thái phòng Pet. Năm câu mẫu nằm trong mảng tasks của assets/js/world.js, theo thứ tự câu hỏi, đáp án đúng, hai đáp án nhiễu. Mảng areas quy định đích đến của từng khu. Sao tính trong lượt hiện tại, rời trang sẽ bắt đầu lại. Trang đảo không đọc hoặc ghi dữ liệu Supabase. Các trang học đích tiếp tục dùng tài khoản và quyền truy cập như cũ. Nhạc đảo dùng tệp islands.mp3 có sẵn.
+
 # ReadUp Campus 5.0.4
 
 ## Âm thanh cho Mochi và Adventure
