@@ -56,6 +56,7 @@ function visit(i){
 }
 function map(){
  open(t('Bản đồ đảo','Island map'),ready?t('Chọn nơi muốn đến.','Choose a destination.'):t('Chế độ danh sách khi thiết bị thiếu WebGL.','List mode when WebGL is unavailable.'));
+ if(!demo)option('ReadUp World 3D ↗','atlas.html',true);
  areas.forEach((a,i)=>option(a[en?3:2]+'  →',()=>visit(i)));
  if(!ready)option(t('Thử lại 3D','Retry 3D'),()=>location.reload())
 }

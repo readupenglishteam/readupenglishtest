@@ -68,7 +68,7 @@ if(page==='assignment'||page==='lml'){
  }
 }
 const routes=[
- ['today','grid','Hôm nay','Today'],['world.html','globe2','ReadUp World 3D','ReadUp World 3D'],['pet.html','heart-fill','ReadUp Pet','ReadUp Pet'],['section-lich-hoc','calendar3','Lịch học','Calendar'],
+ ['today','grid','Hôm nay','Today'],['atlas.html','globe2','ReadUp World 3D','ReadUp World 3D'],['pet.html','heart-fill','ReadUp Pet','ReadUp Pet'],['section-lich-hoc','calendar3','Lịch học','Calendar'],
  ['assignment.html','journal-check','Bài tập lớp','Classwork'],['section-bai-thi','file-earmark-text','Kiểm tra Đọc','Reading test'],['section-listening','headphones','Kiểm tra Nghe','Listening test'],['section-vocabulary','alphabet','Kiểm tra Từ vựng','Vocabulary test'],
  ['post.html','newspaper','Bài đọc','Articles'],['vocab.html','collection','Từ vựng','Vocabulary'],
  ['adventure.html','trophy','Ngữ pháp & Từ vựng','Grammar & Vocabulary'],

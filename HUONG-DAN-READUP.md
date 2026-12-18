@@ -1,3 +1,7 @@
+# ReadUp Campus 5.6
+
+Đọc WORLD-5.6.md và cài SETUP-WORLD.sql trên dự án Supabase hiện tại trước khi dùng chức năng phân bổ bài. Các mục bên dưới dành cho bản cũ.
+
 # ReadUp Campus 5.5 · ReadUp World 3D
 
 ## Nâng cấp từ 5.0.4
