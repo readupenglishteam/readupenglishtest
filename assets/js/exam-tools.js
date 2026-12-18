@@ -8,7 +8,7 @@ let mode='EN';
 try{mode=localStorage.getItem('ru-exam-layout')||'EN'}catch{}
 if(!['EN','Telex','VNI'].includes(mode))mode='EN';
 const tools=document.createElement('div'),panel=document.createElement('section');
-tools.className='et-tools';tools.dataset.ruI18nSkip='';panel.id='et-panel';panel.hidden=true;panel.dataset.ruI18nSkip='';
+tools.className='et-tools';tools.dataset.ruI18nSkip='';panel.id='et-panel';if(anchor.id==='exNavBtn'){panel.setAttribute('data-ru-keep','');panel.style.zIndex='9400'}panel.hidden=true;panel.dataset.ruI18nSkip='';
 tools.innerHTML='<button type="button" aria-controls="et-panel" id="et-mode"></button><button type="button" aria-controls="et-panel" id="et-net"><i class="bi bi-wifi"></i></button>';
 anchor.before(tools);document.body.append(panel);
 const keyboard=$('#et-mode'),wifi=$('#et-net');

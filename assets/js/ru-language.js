@@ -1013,7 +1013,7 @@
  const flagEN='<svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="ruFlagClip"><circle cx="12" cy="12" r="11.5"/></clipPath></defs><g clip-path="url(#ruFlagClip)"><rect width="24" height="24" fill="#012169"/><path d="M-3-2 27 26M27-2-3 26" stroke="white" stroke-width="5"/><path d="M-3-2 27 26M27-2-3 26" stroke="#c8102e" stroke-width="2"/><path d="M12-2v28M-2 12h28" stroke="white" stroke-width="8"/><path d="M12-2v28M-2 12h28" stroke="#c8102e" stroke-width="4"/></g><circle cx="12" cy="12" r="11.5" fill="none" stroke="#dde3ed" stroke-width=".6"/></svg>';
  function mountSwitch(){
   if(document.getElementById('ru-lang-switch'))return;
-  const wrap=document.createElement('div');wrap.id='ru-lang-switch';wrap.setAttribute('role','group');wrap.setAttribute('aria-label','Website language');wrap.dataset.ruI18nSkip='true';
+  const wrap=document.createElement('div');wrap.id='ru-lang-switch';if(document.body.dataset.campus==='test')wrap.setAttribute('data-ru-keep','');wrap.setAttribute('role','group');wrap.setAttribute('aria-label','Website language');wrap.dataset.ruI18nSkip='true';
   wrap.innerHTML=`<button type="button" data-lang="vi" title="Tiếng Việt" aria-label="Switch to Vietnamese">${flagVI}</button><button type="button" data-lang="en" title="English" aria-label="Switch to English">${flagEN}</button>`;
   const header=document.querySelector('header');
   // Append inside header action group; retain original navigation positions.
