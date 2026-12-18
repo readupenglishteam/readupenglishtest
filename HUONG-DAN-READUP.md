@@ -1,3 +1,23 @@
+# ReadUp Campus 5.6.1
+
+Nếu đã dùng 5.6, sao lưu mã nguồn rồi giải nén bản patch đè vào thư mục chứa index.html. Có thể thay toàn bộ mã nguồn bằng bản full nếu bạn chưa tự sửa web. Không cần chạy thêm SQL khi nâng từ 5.6. Hãy cập nhật giữa hai ca thi và tải lại trang sau khi triển khai.
+
+## Soạn đề
+
+- Trong Teacher, giữ nút sáu chấm để kéo một Part cùng các câu bên trong, một câu riêng hoặc câu con trong bài đọc. Trong Admin, kéo phần ở hàng tên phần hoặc kéo từng câu. Trình soạn Adventure cũng có tay nắm cho từng câu.
+- Trên điện thoại, chạm giữ tay nắm và kéo đến vị trí cần thả. Kéo sát mép trên hoặc dưới để cuộn. Với bàn phím, đặt tiêu điểm vào tay nắm, dùng Alt và mũi tên. Nhấn Esc khi đang kéo để hủy. Lưu đề như bình thường sau khi sắp xếp.
+
+## Ghi nhớ
+
+- Trang đăng nhập tự chuyển tiếp khi xác nhận được phiên Supabase hợp lệ. Dùng cùng trình duyệt và hồ sơ người dùng. Không lưu thêm mật khẩu. Đăng xuất khi dùng máy chung. Xóa dữ liệu trang, đóng cửa sổ riêng tư hoặc phiên hết hiệu lực có thể yêu cầu đăng nhập lại.
+- Phòng thi test.html dùng họ tên và email riêng. Chỉ tích chọn ghi nhớ trên máy cá nhân. Đăng xuất ngay tại phòng thi để xóa thông tin này. Việc ghi nhớ không thay thế xác thực tài khoản hay điều kiện vào thi.
+
+## Thanh làm bài
+
+- Bấm EN, Telex hoặc VNI để đổi kiểu gõ trong ô trả lời. Ví dụ Telex gõ tieengs và VNI gõ tie6ng1 để được “tiếng”. Trang nhớ chế độ đã chọn trên trình duyệt.
+- Dùng bàn phím Latin với bộ gõ của trang. Nếu thiết bị đã gõ tiếng Việt, hãy để EN để dùng nguyên văn bản do thiết bị gửi. Trang không chuyển bộ gõ hệ điều hành. Một số bàn phím di động tự ghép từ có thể không gửi từng phím cho web.
+- Biểu tượng Wi-Fi thử tải một tệp nhỏ của website. Đây không phải kiểm tra Supabase hay xác nhận nộp bài. Nếu cần chuyển mạng, báo giám thị trước khi dùng cài đặt thiết bị. Các quy tắc cảnh báo rời màn hình vẫn giữ nguyên.
+
 # ReadUp Campus 5.6
 
 Đọc WORLD-5.6.md và cài SETUP-WORLD.sql trên dự án Supabase hiện tại trước khi dùng chức năng phân bổ bài. Các mục bên dưới dành cho bản cũ.

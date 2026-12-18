@@ -2,13 +2,34 @@
 
   const SUPABASE_URL = "https://klovtvjfvfenhkvifujy.supabase.co";
   const SUPABASE_KEY = "sb_publishable_WevQJCkdgfwbgnUoNu1SfA_Ec9hT49-";
-  const sbClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const sbClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 
   let currentMode = 'login';
 
   // Trang muốn quay lại sau khi đăng nhập (chỉ cho phép file .html cùng thư mục, tránh chuyển hướng ra ngoài)
   const nextParam = new URLSearchParams(location.search).get('next');
   const nextUrl = (nextParam && /^[\w\-]+\.html(\?[^#\s]*)?$/.test(nextParam)) ? nextParam : null;
+
+  // Reuse the Supabase session. No credential copies.
+  (async function resumeReadUp(){
+    if(new URLSearchParams(location.search).has('switch')||/type=(recovery|invite)/.test(location.hash))return;
+    let touched=false;
+    const cancel=()=>{touched=true};
+    document.addEventListener('input',cancel,{once:true});
+    document.addEventListener('submit',cancel,{once:true});
+    document.getElementById('tabRegister')?.addEventListener('click',cancel,{once:true});
+    try{
+      const {data:{session}}=await sbClient.auth.getSession();
+      if(!session?.user||touched)return;
+      const {data:{user},error}=await sbClient.auth.getUser();
+      if(!user||error||touched)return;
+      const {data}=await sbClient.from('profiles').select('role').eq('id',user.id).maybeSingle();
+      if(touched||currentMode!=='login')return;
+      const role=String(data?.role||'').trim().toLowerCase();
+      const dest=role==='admin'?'admin.html':['teacher','assistant'].includes(role)?'teacher.html':'dashboard.html';
+      location.replace(nextUrl&&!/^login\.html/i.test(nextUrl)?nextUrl:dest);
+    }catch{/* Let the user retry when connectivity returns. */}
+  })();
 
   // Lối tắt Assignment: chưa đăng nhập thì báo rõ, không âm thầm bị bật ngược về đây
   document.getElementById('vipShortcut')?.addEventListener('click', async (e) => {
@@ -120,6 +141,7 @@ async function handleAuth(e) {
 
     const role = profile?.role?.trim().toLowerCase();
 
+    if(nextUrl&&!/^login\.html/i.test(nextUrl)){location.replace(nextUrl);return}
     if (role === 'admin') {
   msg.innerHTML = '<i class="bi bi-gear"></i> Đăng nhập Admin thành công';
   msg.className = "mt-4 text-center text-sm font-semibold text-green-600";

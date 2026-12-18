@@ -18,3 +18,15 @@ window.readupFAQ=account=>{
 label();window.addEventListener('ru-language-change',label);
 sbClient?.auth.getSession().then(({data})=>{if(data.session?.user){ReadUpBuddy.start(data.session.user);label()}}).catch(()=>{});
 })();
+(async()=>{
+ try{
+  const {data:{session}}=await sbClient.auth.getSession();
+  if(!session?.user)return;
+  const {data}=await sbClient.from('profiles').select('role').eq('id',session.user.id).maybeSingle();
+  const role=data?.role?.trim().toLowerCase();
+  const dest=role==='admin'?'admin.html':['teacher','assistant'].includes(role)?'teacher.html':'dashboard.html';
+  for(const a of document.querySelectorAll('a[href="login.html"]'))a.href=dest;
+  const label=document.querySelector('.ri-login span');
+  if(label){label.dataset.ruI18nSkip='';const update=()=>label.textContent=(window.RULang?.current?.()||localStorage.getItem('readup-language'))==='en'?'Continue':'Tiếp tục';update();window.addEventListener('ru-language-change',update)}
+ }catch{}
+})();

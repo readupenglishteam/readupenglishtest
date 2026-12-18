@@ -1892,8 +1892,7 @@
       <div class="flex items-center justify-between">
         <span class="text-xs font-extrabold text-indigo-600"><i class="bi bi-layers-fill"></i> PART — các khối bên dưới thuộc Part này cho tới Part kế tiếp</span>
         <div class="flex items-center gap-2 text-xs">
-          <button type="button" onclick="moveBlock('${b.id}',-1)" title="Lên"><i class="bi bi-arrow-up"></i></button>
-          <button type="button" onclick="moveBlock('${b.id}',1)" title="Xuống"><i class="bi bi-arrow-down"></i></button>
+          ${ruGrip('part')}
           <button type="button" onclick="removeBlock('${b.id}')" class="text-red-500 font-bold" title="Xóa Part (không xóa câu hỏi)"><i class="bi bi-trash"></i></button>
         </div>
       </div>
@@ -1998,8 +1997,7 @@
           <span class="text-xs font-extrabold text-[#cf1717]">Câu ${b.type === 'text' ? '' : (blocks.slice(0, idx + 1).filter(x => x.type !== 'text').length)} — ${RUHTML.active(b)?"Dropdown":typeLabel[b.type]}</span>
           <div class="flex items-center gap-2 text-xs">
             ${b.type !== 'text' ? `<label class="flex items-center gap-1">Điểm: <input type="number" min="0" step="0.5" value="${b.points}" oninput="updateField('${b.id}','points',this.value,true)" class="w-14 p-1 rounded border dark:bg-zinc-800 dark:border-zinc-700"></label>` : ''}
-            <button type="button" onclick="moveBlock('${b.id}',-1)" title="Lên"><i class="bi bi-arrow-up"></i></button>
-            <button type="button" onclick="moveBlock('${b.id}',1)" title="Xuống"><i class="bi bi-arrow-down"></i></button>
+            ${ruGrip('block')}
             <button type="button" onclick="removeBlock('${b.id}')" class="text-red-500 font-bold" title="Xóa"><i class="bi bi-trash"></i></button>
           </div>
         </div>
@@ -2071,8 +2069,7 @@
           <span class="font-extrabold text-[#cf1717]">Câu con ${b.type === 'text' ? '' : (arr.slice(0, idx + 1).filter(x => x.type !== 'text').length)} · ${RUHTML.active(b)?"Dropdown":typeLabel[b.type]}</span>
           <div class="flex items-center gap-1.5">
             ${b.type !== 'text' ? `<label class="flex items-center gap-1">Đ: <input type="number" min="0" step="0.5" value="${b.points}" oninput="updateField('${b.id}','points',this.value,true)" class="w-10 p-0.5 rounded border dark:bg-zinc-800 dark:border-zinc-700"></label>` : ''}
-            <button type="button" onclick="moveSubBlock('${rb.id}','${b.id}',-1)" title="Lên"><i class="bi bi-arrow-up"></i></button>
-            <button type="button" onclick="moveSubBlock('${rb.id}','${b.id}',1)" title="Xuống"><i class="bi bi-arrow-down"></i></button>
+            ${ruGrip('sub')}
             <button type="button" onclick="removeSubBlock('${rb.id}','${b.id}')" class="text-red-500 font-bold"><i class="bi bi-trash"></i></button>
           </div>
         </div>

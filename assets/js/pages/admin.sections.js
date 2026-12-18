@@ -71,7 +71,7 @@ function secShow(i, noFlush) {
 }
 function secRender() {
   const s = secList[secCur];
-  secEl('secTabs').innerHTML = secList.map((x, i) => `<button type="button" onclick="secShow(${i})" class="px-3 py-2 rounded-lg border text-xs font-bold flex items-center gap-1.5 transition ${i === secCur ? 'bg-[#cf1717] text-white border-[#cf1717] shadow' : 'bg-white dark:bg-zinc-800 dark:border-zinc-700 hover:border-[#cf1717]'}"><i class="bi ${SEC_KIND[x.kind].icon}"></i><span>${i + 1}. ${secEsc(x.title || SEC_KIND[x.kind].label)}</span></button>`).join('');
+  secEl('secTabs').innerHTML = secList.map((x, i) => `<div class="ru-chip">${ruGrip('section')}<button type="button" onclick="secShow(${i})" class="px-3 py-2 rounded-lg border text-xs font-bold flex items-center gap-1.5 transition ${i === secCur ? 'bg-[#cf1717] text-white border-[#cf1717] shadow' : 'bg-white dark:bg-zinc-800 dark:border-zinc-700 hover:border-[#cf1717]'}"><i class="bi ${SEC_KIND[x.kind].icon}"></i><span>${i + 1}. ${secEsc(x.title || SEC_KIND[x.kind].label)}</span></button></div>`).join('');
   secEl('secTitle').value = s.title || '';
   secEl('secKindBadge').textContent = SEC_KIND[s.kind].label;
   secEl('secReadBox').classList.toggle('hidden', s.kind !== 'reading');

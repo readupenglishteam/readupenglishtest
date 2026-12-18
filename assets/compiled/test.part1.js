@@ -86,17 +86,20 @@ function screenInfo(){
     <div class="space-y-3">
       <input id="inName" class="${inp}" placeholder="Họ và tên" value="${esc(me?.name||'')}" autocomplete="name">
       <input id="inEmail" type="email" class="${inp}" placeholder="Email của bạn" value="${esc(me?.email||'')}" autocomplete="email">
-      <button id="btnFind" onclick="findClasses()" class="w-full py-3 rounded-xl bg-[#cf1717] text-white font-extrabold hover:bg-red-700 transition">Tìm lớp của tôi</button>
+      <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="rtRemember" ${lsGet('ru-test-person-v1')?'checked':''}> Ghi nhớ họ tên và email trên máy cá nhân</label>
+      <button id="btnFind"  onclick="findClasses()" class="w-full py-3 rounded-xl bg-[#cf1717] text-white font-extrabold hover:bg-red-700 transition">Tìm lớp của tôi</button>
     </div></div></div></div>`;
 }
 async function findClasses(){
   const name=$('inName').value.trim(), email=$('inEmail').value.trim();
   if(!name||!/^\S+@\S+\.\S+$/.test(email)) return toast('Vui lòng nhập họ tên và email hợp lệ','exclamation-triangle-fill');
+  const remember=$('rtRemember').checked;if(!remember)lsDel('ru-test-person-v1');
   $('btnFind').disabled=true; $('btnFind').textContent='Đang tìm...';
   const {data,error}=await SB.rpc('test_find_classes',{p_name:name,p_email:email});
   if(error){toast(error.message,'x-circle-fill');return screenInfo();}
   me={name,email}; sessionStorage.setItem('rt_me',JSON.stringify(me));
   if(!data||!data.length){toast('Không tìm thấy lớp nào khớp họ tên + email này');return screenInfo();}
+  if(remember)try{localStorage.setItem('ru-test-person-v1',JSON.stringify(me))}catch{}
   screenClasses(data);
 }
 
@@ -115,7 +118,7 @@ function screenClasses(list){
       <div class="text-sm text-gray-500 mt-1">${esc(c.info||'')}</div></button>`).join('')}</div></div>`;
   window._classes=list;
 }
-function logout(){['rt_me','rt_classes','rt_cls'].forEach(k=>sessionStorage.removeItem(k));me=null;screenInfo();}
+function logout(){lsDel('ru-test-person-v1');['rt_me','rt_classes','rt_cls'].forEach(k=>sessionStorage.removeItem(k));me=null;screenInfo();}
 
 /* ---------- MÀN 3: BÀI THI CỦA LỚP ---------- */
 async function pickClass(c){
@@ -621,6 +624,14 @@ window.addEventListener('online',()=>{ if(X&&!X.done){ X.retryAt=0; X.failShown=
 
 /* ---------- KHÔI PHỤC MÀN HÌNH KHI TẢI LẠI TRANG ---------- */
 (function restore(){
+  if(!me){
+    try{
+      const saved=JSON.parse(lsGet('ru-test-person-v1'));
+      if(typeof saved?.name==='string'&&typeof saved.email==='string'&&saved.name.trim()&&/^\S+@\S+\.\S+$/.test(saved.email)){
+        me=saved;screenInfo();findClasses().catch(()=>screenInfo());return
+      }
+    }catch{}
+  }
   try{
     const list=JSON.parse(sessionStorage.getItem('rt_classes')||'null'), c=JSON.parse(sessionStorage.getItem('rt_cls')||'null');
     if(me&&me.name&&me.email&&Array.isArray(list)&&list.length){

@@ -1,0 +1,39 @@
+.et-tools{display:inline-flex;align-items:center;gap:3px;flex-shrink:0}
+body .et-tools button,#et-panel button{display:inline-flex;justify-content:center;align-items:center;cursor:pointer;min-width:34px;min-height:34px;border:0;padding:5px 9px;border-radius:12px;font:bold 13px/1.3 system-ui;background:#e6efff;color:#164373;touch-action:manipulation}
+body .et-tools #et-net{border-radius:50%;font-size:17px;color:#126d60;background:#d9f5ef}
+body .et-tools #et-net.et-down{background:#ffe2d4;color:#992b09}
+#et-panel[hidden]{display:none!important}
+#et-panel{position:fixed;z-index:2147483644;background:white;color:#193451;font:14px/1.4 system-ui;box-shadow:0 9px 32px #102a5540;border:1px solid #c8d5ea;border-radius:18px;width:min(310px,96vw);padding:14px;max-height:65dvh;overflow:auto;text-align:left}
+.dark #et-panel{background:#152b44;color:white;border-color:#36516b}
+#et-panel>div{display:flex;align-items:center;justify-content:space-between}
+#et-panel>button{width:100%;min-height:40px;margin-top:7px}
+#et-panel>button[aria-pressed=true]{background:#174274;color:white}
+#et-panel p{font:13px/1.45 system-ui;margin:10px 0 0}
+.exhead:has(.et-tools),.at-head>div:has(.et-tools){flex-wrap:wrap}
+.exhead:has(.et-tools)>div:last-child,.at-head>div>div:has(>.et-tools){max-width:100%;flex-wrap:wrap;align-items:center}
+@media(max-width:620px){
+ .exhead:has(.et-tools)>div:last-child{gap:5px!important;justify-content:flex-start}
+ .exhead:has(.et-tools){gap:4px;padding:6px 8px!important}
+ .exhead:has(.et-tools)>div:first-child{max-width:100%}
+ body .et-tools button{padding-inline:6px!important}
+ #et-panel{max-width:calc(100vw - 16px)}
+}
+body:has(#exam:not(.hidden)) #ru-lang-switch.ru-lang-fixed{top:6px!important;right:8px!important}
+#exam .exhead:has(.et-tools){padding-right:96px!important}
+@media(max-width:960px){
+ #exam .exhead:has(.et-tools){padding:6px 8px!important}
+ #exam .exhead:has(.et-tools)>div:first-child{width:100%;padding-right:88px;min-height:42px}
+ #exam .exhead:has(.et-tools)>div:last-child{width:100%;justify-content:space-between}
+ header:has(.ex-zoom)>.max-w-7xl{height:auto!important;flex-wrap:wrap;padding-block:5px}
+ header:has(.ex-zoom)>.max-w-7xl>div:last-child{flex-wrap:wrap!important;max-width:100%;gap:4px!important}
+}
+@media(max-width:520px){
+ #exam .exhead:has(.et-tools)>div:last-child{display:grid;grid-template-columns:auto 1fr auto}
+ #exam .exhead .et-tools{justify-self:center}
+ #exam .exhead #exTimer{grid-column:2/4;justify-self:end}
+}
+@media(max-width:380px){
+ body[data-campus=exam]>header .max-w-7xl>div:last-child>button{padding-inline:5px}
+ body[data-campus=exam]>header .max-w-7xl>div:last-child .et-tools button{padding-inline:4px!important;min-width:31px}
+}
+body:has(#exam) #ru-lang-switch.ru-lang-fixed button:after{content:none}

@@ -486,8 +486,7 @@ function qbRender() {
         <span class="text-xs font-extrabold text-[#cf1717]">Câu ${b.type === 'text' ? '' : qbBlocks.slice(0, idx + 1).filter(x => x.type !== 'text').length} — ${RUHTML.active(b)?"Dropdown":QB_LABEL[b.type]}</span>
         <div class="flex items-center gap-2 text-xs">
           ${b.type !== 'text' ? `<label class="flex items-center gap-1">Điểm: <input type="number" min="0" step="0.5" value="${b.points}" oninput="qbUpdate('${b.id}','points',this.value,true)" class="w-14 p-1 rounded border dark:bg-zinc-800 dark:border-zinc-700"></label>` : ''}
-          <button type="button" onclick="qbMove('${b.id}',-1)" title="Lên"><i class="bi bi-arrow-up"></i></button>
-          <button type="button" onclick="qbMove('${b.id}',1)" title="Xuống"><i class="bi bi-arrow-down"></i></button>
+          ${ruGrip('admin')}
           <button type="button" onclick="qbRemove('${b.id}')" class="text-red-500 font-bold" title="Xóa"><i class="bi bi-trash3-fill"></i></button>
         </div>
       </div>
