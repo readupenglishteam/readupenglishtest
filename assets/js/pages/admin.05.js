@@ -175,93 +175,8 @@
     }
 
   // TẠO & SỬA BÀI THI
-  function openExamModal() {
-    document.getElementById('editingExamId').value = '';
-    document.getElementById('examModalTitle').innerText = 'Tạo Bài Thi Mới';
-    
-    // Reset toàn bộ ô nhập liệu về trạng thái trống
-    document.getElementById('examTitle').value = '';
-    document.getElementById('examTopic').value = '';
-    document.getElementById('examTime').value = '60';
-    document.getElementById('examNotes').value = '';
-    secLoad(null);
-    
-    const vocabElem = document.getElementById('examVocab');
-    if (vocabElem) vocabElem.value = '[]';
-
-    document.getElementById('examModal').classList.remove('hidden');
-  }
-
-  function closeExamModal() {
-    document.getElementById('examModal').classList.add('hidden');
-  }
-
-  function editExam(id) {
-    const exam = allExams.find(e => String(e.id) === String(id));
-    if (!exam) return;
-    document.getElementById('editingExamId').value = exam.id;
-    document.getElementById('examModalTitle').innerText = 'Chỉnh Sửa Bài Thi';
-    document.getElementById('examTitle').value = exam.title || '';
-    document.getElementById('examTopic').value = exam.topic || '';
-    document.getElementById('examTime').value = exam.time_limit || 60;
-    document.getElementById('examNotes').value = exam.notes || '';
-    secLoad(exam);
-    
-    // 💥 BỔ SUNG: Đổ dữ liệu từ vựng hiện tại vào ô examVocab
-    const vocabElem = document.getElementById('examVocab');
-    if (vocabElem) {
-      const vocabData = typeof exam.vocabulary === 'string' 
-        ? exam.vocabulary 
-        : JSON.stringify(exam.vocabulary || [], null, 2);
-      vocabElem.value = vocabData;
-    }
-
-    document.getElementById('examModal').classList.remove('hidden');
-  }
-
-  async function handleSaveExam(e) {
-  e.preventDefault();
-  const id = document.getElementById('editingExamId').value;
-  const col = secCollect();
-  if (col.error) { alert(col.error); return; }
-  const firstReading = col.sections.find(s => s.kind === 'reading');
-  const passageHtml = firstReading ? firstReading.content : '';
-  try {
-    const questionsJson = col.sections;
-    const vocabVal = document.getElementById('examVocab')?.value.trim();
-    const vocabularyJson = vocabVal ? JSON.parse(vocabVal) : [];
-
-    const titleVal = document.getElementById('examTitle').value;
-    const topicVal = document.getElementById('examTopic').value;
-
-    // Tự động tạo token dạng slug từ Tên bài thi (hoặc topicVal nếu muốn lấy theo chủ đề)
-    let generatedToken = allExams.find(x=>String(x.id)===String(id))?.token || createSlug(titleVal);
-    if(!id && allExams.some(x=>x.token===generatedToken))generatedToken+='-'+document.getElementById('examSkill').value+'-'+Date.now();
-
-    const examData = {
-      title: titleVal,
-      topic: topicVal,
-      time_limit: parseInt(document.getElementById('examTime').value) || 60,
-      notes: document.getElementById('examNotes').value,
-      passage_html: passageHtml,
-      questions: questionsJson,
-      vocabulary: vocabularyJson,
-      token: generatedToken
-    };
-
-    const res = id
-      ? await sbClient.from('exams').update(examData).eq('id', id).select('id')
-      : await sbClient.from('exams').insert([examData]).select('id');
-    if (res.error) { alert('Lưu bài thi THẤT BẠI: ' + res.error.message); return; }
-    if (!res.data || !res.data.length) { alert('Lưu bài thi THẤT BẠI: Supabase không cập nhật dòng nào (thường do thiếu quyền UPDATE/RLS cho bảng exams). Dữ liệu cũ vẫn được giữ nguyên.'); return; }
-
-    closeExamModal();
-    await loadAdminExams();
-  } catch (err) { 
-    alert("Dữ liệu JSON không hợp lệ! Vui lòng kiểm tra lại cú pháp ở ô Câu hỏi hoặc Từ vựng."); 
-  }
-}
-
+  function openExamModal(){location.assign('studio.html?bank='+encodeURIComponent(document.getElementById('skillFilter')?.value||'reading'))}
+  function editExam(id){location.assign('studio.html?bank=all&id='+encodeURIComponent(id))}
     async function deleteExam(id) {
       if (confirm("Xóa bài thi này?")) {
         await sbClient.from('exams').delete().eq('id', id);
@@ -287,26 +202,6 @@
           status.innerHTML = "<i class='bi bi-check-circle-fill'></i> Upload ảnh thành công!";
         }
       } catch (err) { status.innerHTML = "<i class='bi bi-x-circle-fill'></i> Lỗi upload ảnh!"; }
-    }
-
-    async function uploadPassageImage(fileInput) {
-      const file = fileInput.files[0];
-      const status = document.getElementById('passageImgStatus');
-      if (!file) return;
-
-      status.innerHTML = "<i class='bi bi-hourglass-split'></i> Đang upload...";
-      const formData = new FormData();
-      formData.append("image", file);
-
-      try {
-        const res = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, { method: "POST", body: formData });
-        const data = await res.json();
-        if (data.success) {
-          const imgTag = `<img src="${data.data.url}" alt="Illustration" class="w-full max-w-lg mx-auto my-4 rounded-xl shadow-md">`;
-          insertPassageHtml(imgTag);
-          status.innerHTML = "<i class='bi bi-check-circle-fill'></i> Đã tự chèn mã HTML ảnh vào ô Reading Passage!";
-        }
-      } catch (err) { status.innerHTML = "<i class='bi bi-x-circle-fill'></i> Lỗi upload!"; }
     }
 
     function toggleDarkMode() {

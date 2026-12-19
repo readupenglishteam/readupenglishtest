@@ -1,0 +1,357 @@
+<!DOCTYPE html><html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReadUp Studio · Soạn đề</title><link rel="icon" href="image/favicon.png">
+<script>if(localStorage.theme==='dark')document.documentElement.classList.add('dark')</script>
+<link rel="stylesheet" href="assets/css/utility.css"><link rel="stylesheet" href="assets/css/icons.css">
+<link rel="stylesheet" href="assets/compiled/teacher.css"><link rel="stylesheet" href="assets/compiled/admin.css">
+<link rel="stylesheet" href="assets/css/ru-html-interactive.css"><link rel="stylesheet" href="assets/css/reorder.css">
+<link rel="stylesheet" href="assets/css/composer.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head><body class="dark:bg-zinc-950 dark:text-gray-100">
+<header id="bar">
+<button id="back" aria-label="Quay lại" title="Quay lại"><i class="bi bi-arrow-left"></i></button>
+<img src="image/favicon.png" alt=""><div id="brand"><strong>ReadUp <em>Studio</em></strong><small id="origin">Soạn đề</small></div>
+<span id="state" role="status"></span>
+<button id="outline" aria-label="Mục lục"><i class="bi bi-list-ul"></i></button>
+<button id="add" disabled><i class="bi bi-plus-lg"></i> Thêm câu</button>
+<button id="preview" disabled aria-label="Xem thử"><i class="bi bi-eye"></i> <span>Xem thử</span></button>
+<button id="save" disabled><i class="bi bi-cloud-arrow-up"></i> Lưu</button>
+</header>
+<div id="pick" hidden></div>
+<div id="boot" role="status"><img src="image/favicon.png" alt="">Đang mở trang soạn đề…</div>
+<div id="desk" hidden>
+<aside id="side"><div id="intro"><small>READUP STUDIO</small><h2 id="subject">Đề mới</h2><p id="context"></p></div>
+<div id="settings"></div>
+<div id="tocLabel">Mục lục <span id="total"></span></div><nav id="toc"></nav>
+</aside><main id="sheet"></main></div>
+<div id="message" hidden role="alert"></div>
+<template id="school"><div id="builderModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-start justify-center p-2 sm:p-4 z-[9999] overflow-y-auto">
+  <div class="bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl p-4 sm:p-6 w-full max-w-4xl my-4 sm:my-8 shadow-2xl space-y-5">
+    <div class="flex justify-between items-center border-b dark:border-zinc-800 pb-3">
+      <h3 class="font-extrabold text-lg text-[#cf1717] dark:text-red-400 flex items-center gap-2">
+        <span><i class="bi bi-pencil"></i></span> <span id="builderModeTitle">Tạo Bài Tập Mới</span>
+      </h3>
+    </div>
+
+    <input type="hidden" id="editingAssignmentId">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+      <div class="sm:col-span-2">
+        <label class="block font-bold uppercase mb-1">Tiêu đề bài tập (*)</label>
+        <input id="asTitle" required placeholder="VD: Reading Unit 5 - Environment" class="w-full p-2.5 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 text-sm">
+      </div>
+      <div>
+        <label class="block font-bold uppercase mb-1">Giới hạn thời gian (phút)</label>
+        <input id="asTimeLimit" type="number" min="0" placeholder="Để trống = không giới hạn" class="w-full p-2.5 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 text-sm">
+      </div>
+      <div>
+        <label class="block font-bold uppercase mb-1">Số lần làm tối đa</label>
+        <input id="asMaxAttempts" type="number" min="1" placeholder="Để trống = không giới hạn" class="w-full p-2.5 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 text-sm">
+      </div>
+      <div>
+        <label class="block font-bold uppercase mb-1">Hạn nộp bài (ngày + giờ)</label>
+        <div class="flex gap-2">
+          <input id="asDueDate" type="date" class="flex-1 min-w-0 p-2.5 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 text-sm">
+          <input id="asDueTime" type="time" class="w-32 p-2.5 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 text-sm">
+        </div>
+        <p class="text-[10px] text-gray-400 mt-1">Để trống giờ = hết ngày hôm đó (23:59). Giờ Việt Nam.</p>
+      </div>
+      <div>
+        <label class="block font-bold uppercase mb-1">Kiểu hiển thị câu hỏi</label>
+        <select id="asPaging" class="w-full p-2.5 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 text-sm"><option value="scroll">Hiển thị một dải (cuộn xuống)</option><option value="paged">Mỗi câu hỏi một trang (bấm Trang tiếp)</option></select>
+      </div>
+      <div class="sm:col-span-2">
+        <label class="block font-bold uppercase mb-1">Mô tả / hướng dẫn làm bài</label>
+        <textarea id="asDesc" rows="2" placeholder="Hướng dẫn ngắn cho học sinh..." class="w-full p-2.5 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 text-sm"></textarea>
+      </div>
+      <div class="sm:col-span-3 rounded-xl border-2 border-[#cf1717]/30 bg-[#cf1717]/5 p-3">
+        <label class="flex items-center gap-2 font-extrabold text-sm text-[#cf1717]"><input type="checkbox" id="asIsTest" onchange="toggleTestBox()"> <i class="bi bi-lock-fill"></i> Đây là BÀI TEST (làm ở test.html: toàn màn hình, chống thoát/sao chép)</label>
+        <div id="testBox" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+          <div><label class="block font-bold uppercase mb-1">Ngày giờ mở đề</label><input id="asOpenAt" type="datetime-local" class="w-full p-2.5 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 text-sm"></div>
+          <div><label class="block font-bold uppercase mb-1">Ngày giờ đóng đề</label><input id="asCloseAt" type="datetime-local" class="w-full p-2.5 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 text-sm"></div>
+          <div class="sm:col-span-2"><label class="block font-bold uppercase mb-1">Mật khẩu vào làm bài</label><input id="asTestPass" placeholder="Để trống = dùng tiêu đề bài thi làm mật khẩu" class="w-full p-2.5 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 text-sm"></div>
+          <div class="sm:col-span-2"><label class="block font-bold uppercase mb-1">Mật khẩu thoát toàn màn hình / quay lại bài (tuỳ chọn)</label><input id="asExitPass" placeholder="Để trống = không yêu cầu. Có mật khẩu: HS thoát màn hình / chuyển tab phải nhập mới vào lại được bài" class="w-full p-2.5 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 text-sm"></div>
+          <label class="flex items-center gap-2 font-bold"><input type="checkbox" id="asShowResult" checked> Hiển thị kết quả + đáp án (khi đến giờ đóng)</label>
+          <label class="flex items-center gap-2 font-bold"><input type="checkbox" id="asAllowReview" checked> Cho phép học viên xem lại bài</label>
+        </div>
+      </div>
+      <div class="sm:col-span-3 text-gray-400 flex items-center gap-2">
+        Đường dẫn bài tập: <code id="asTokenPreview" class="text-[#cf1717] font-bold">assignment.html?courses=...</code>
+        <button type="button" onclick="copyAsToken()" class="text-[11px] font-bold text-blue-500 hover:underline"><i class="bi bi-clipboard"></i> Sao chép</button>
+      </div>
+    </div>
+
+    <!-- Thanh công cụ định dạng dùng chung (áp dụng lên ô đang focus) -->
+    <div class="flex flex-wrap items-center gap-1 p-2 bg-gray-100 dark:bg-zinc-800 rounded-lg border dark:border-zinc-700 sticky top-0 z-10">
+      <span class="text-[10px] font-bold text-gray-500 px-1">Định dạng (áp dụng vào ô đang chọn):</span>
+      <button type="button" onmousedown="event.preventDefault()" onclick="qcmd('bold')" class="w-7 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 font-bold text-xs">B</button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="qcmd('italic')" class="w-7 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 italic text-xs">I</button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="qcmd('underline')" class="w-7 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 underline text-xs">U</button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="qcmd('removeFormat')" class="w-7 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 text-xs" title="Xóa định dạng"><i class="bi bi-eraser-fill"></i></button>
+      <label class="w-7 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 flex flex-col items-center justify-center cursor-pointer relative" title="Màu chữ (bôi đen chữ trước)">
+        <span class="pointer-events-none font-bold text-xs leading-none">A</span>
+        <span id="qColorBar" class="pointer-events-none w-4 h-1 rounded mt-0.5" style="background:#cf1717"></span>
+        <input type="color" value="#000000" onmousedown="qSaveSel()" oninput="document.getElementById('qColorBar').style.background=this.value; qcmd('foreColor', this.value)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+      </label>
+      <select onchange="qcmd('fontSize', this.value); this.selectedIndex=0" class="h-7 rounded border-0 bg-transparent hover:bg-gray-200 dark:hover:bg-zinc-700 text-xs" title="Cỡ chữ">
+        <option value="">Cỡ chữ</option>
+        <option value="2">Nhỏ</option>
+        <option value="3">Vừa</option>
+        <option value="5">Lớn</option>
+        <option value="7">Rất lớn</option>
+      </select>
+      <button type="button" onmousedown="event.preventDefault()" onclick="qcmd('insertUnorderedList')" class="w-7 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 text-xs">•≡</button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="qcmd('insertOrderedList')" class="w-7 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 text-xs">1≡</button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="qcmd('justifyLeft')" class="w-7 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 text-xs" title="Căn trái"><i class="bi bi-text-left"></i></button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="qcmd('justifyCenter')" class="w-7 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 text-xs" title="Căn giữa"><i class="bi bi-text-center"></i></button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="qcmd('removeFormat')" class="w-7 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 text-xs" title="Xóa định dạng"><i class="bi bi-eraser-fill"></i></button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="qInsertLink()" class="px-2 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 text-xs font-bold" title="Gắn link vào chữ đang bôi đen"><i class="bi bi-link-45deg"></i> Link</button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="qInsertYoutube()" class="px-2 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 text-xs font-bold" title="Chèn video YouTube"><i class="bi bi-youtube"></i> YouTube</button>
+      <label class="w-7 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 text-xs flex items-center justify-center cursor-pointer" title="Chèn ảnh"><i class="bi bi-image"></i>
+        <input type="file" accept="image/*" class="hidden" onchange="qInsertImage(this)">
+      </label>
+      <button type="button" onmousedown="event.preventDefault()" onclick="qInsertTable()" class="w-7 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 text-sm" title="Chèn bảng">▦</button>
+      <label class="w-7 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 text-xs flex items-center justify-center cursor-pointer" title="Chèn âm thanh (Listening)"><i class="bi bi-volume-up-fill"></i>
+        <input type="file" accept="audio/*" class="hidden" onchange="qInsertAudio(this)">
+      </label>
+      <span class="text-[10px] text-gray-400 ml-2"><i class="bi bi-lightbulb"></i> Bấm vào ô câu hỏi/giải thích rồi dùng nút trên như soạn Word.</span>
+    </div>
+
+
+    <!-- Danh sách khối câu hỏi -->
+    <div id="questionBlocks" class="space-y-4"></div>
+
+    <!-- Thêm khối câu hỏi -->
+    <div class="p-3 bg-gray-50 dark:bg-zinc-800/60 rounded-xl border dark:border-zinc-700">
+      <p class="text-[11px] font-bold uppercase text-gray-500 mb-2"><i class="bi bi-plus-lg"></i> Thêm dạng câu hỏi</p>
+      <div class="flex flex-wrap gap-2 text-xs">
+        <button type="button" onclick="addBlock('mcq')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-check2-square"></i> Trắc nghiệm 1 đáp án</button>
+        <button type="button" onclick="addBlock('multi')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-check2-all"></i> Trắc nghiệm nhiều đáp án</button>
+        <button type="button" onclick="addBlock('tf')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-check-lg"></i><i class="bi bi-x-lg"></i> Đúng / Sai</button>
+        <button type="button" onclick="addBlock('fill')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-pencil-square"></i> Điền khuyết</button>
+<button type="button" onclick="addBlock('html_interactive')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-menu-down"></i> Dropdown</button>
+        <button type="button" onclick="addBlock('essay')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-file-earmark-text"></i> Tự luận</button>
+        <button type="button" onclick="addBlock('text')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-pin-angle-fill"></i> Đoạn văn bản / hướng dẫn (không chấm điểm)</button>
+        <button type="button" onclick="addPart()" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border-2 border-indigo-400 rounded-lg font-bold text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 transition" title="Chia bài thành các Part (Reading / Listening / Khác). Các khối nằm sau Part thuộc Part đó."><i class="bi bi-layers-fill"></i> Thêm Part (Reading / Listening)</button>
+        <button type="button" onclick="addBlock('reading')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border-2 border-[#cf1717]/50 rounded-lg font-bold text-[#cf1717] hover:bg-red-50 dark:hover:bg-red-950/30 transition"><i class="bi bi-book"></i> Bài đọc (Reading — chia đôi màn hình)</button>
+        <label class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition cursor-pointer">
+          <i class="bi bi-download"></i> Nhập câu hỏi từ Word
+          <input type="file" accept=".docx" class="hidden" onchange="importFromWord(this)">
+        </label>
+      </div>
+      <p class="text-[10px] text-gray-400 mt-2"><i class="bi bi-lightbulb"></i> Khối "Bài đọc" tách riêng: bên trái nhập bài văn, bên phải thêm các câu hỏi thuộc riêng bài đọc đó — không liên quan gì tới các câu hỏi ở ngoài.</p>
+      <p class="text-[10px] text-gray-400"><i class="bi bi-file-earmark-text"></i> Nhập từ Word cần trình bày đúng quy ước thẻ <code>[MCQ] [MULTI] [TF] [FILL] [ESSAY]</code> — tải file <b>Mau_Cau_Hoi_Word.docx</b> mẫu (gửi kèm cùng bản cập nhật này) để xem ví dụ từng dạng trước khi soạn. Dạng "Bài đọc" không nhập được từ Word, phải tạo trực tiếp trong khối <i class="bi bi-book"></i> Bài đọc ở trên.</p>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t dark:border-zinc-800">
+      <label class="flex items-center gap-2 font-bold text-xs"><input type="checkbox" id="asPublished" checked> Xuất bản cho học sinh VIP trong lớp</label>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="Studio.save()" class="bg-[#cf1717] hover:bg-red-700 text-white font-bold px-6 py-2.5 rounded-lg text-sm shadow transition"><i class="bi bi-floppy"></i> Lưu & Xuất Bản</button>
+        <button type="button" onclick="Studio.back()" class="bg-gray-200 dark:bg-zinc-700 font-bold px-4 py-2.5 rounded-lg text-sm">Hủy</button>
+      </div>
+    </div>
+  </div>
+</div>
+</template>
+<template id="bank"><input type="hidden" id="skillFilter">  <div id="examModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden flex items-start justify-center p-4 z-50 overflow-y-auto">
+    <div class="bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl p-4 sm:p-6 w-full max-w-4xl my-8 shadow-2xl space-y-4">
+      <h3 id="examModalTitle" class="text-xl font-extrabold text-[#cf1717]">Tạo Bài Thi Mới</h3>
+      <form onsubmit="event.preventDefault();Studio.save()" class="space-y-4 text-xs">
+        <input type="hidden" id="editingExamId"><label class="skill-select"><span>Nhóm đề thi</span><select id="examSkill"><option value="reading">Kiểm tra Đọc</option><option value="listening">Kiểm tra Nghe</option><option value="vocabulary">Kiểm tra Từ vựng</option></select></label>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold uppercase mb-1">Tên Bài Thi</label>
+            <input type="text" id="examTitle" required placeholder="Tên bài thi..." class="w-full p-3 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700">
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase mb-1">Chủ đề (Topic)</label>
+            <input type="text" id="examTopic" required placeholder="Chủ đề (Topic)..." class="w-full p-3 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700">
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold uppercase mb-1">Thời gian (Phút)</label>
+            <input type="number" id="examTime" value="60" required placeholder="Thời gian (Phút)..." class="w-full p-3 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700">
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase mb-1">Ghi chú</label>
+            <input type="text" id="examNotes" placeholder="Ghi chú..." class="w-full p-3 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700">
+          </div>
+        </div>
+
+        <!-- ===== CÁC PHẦN CỦA ĐỀ THI (Reading / Listening / Dạng khác) ===== -->
+        <div class="p-3 sm:p-4 rounded-xl border border-[#cf1717]/30 bg-red-50/60 dark:bg-red-950/20 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs font-extrabold uppercase text-[#cf1717]"><i class="bi bi-layers-fill"></i> Các phần của đề thi</p>
+            <span class="text-[10px] font-semibold text-gray-500"><i class="bi bi-info-circle-fill"></i> Dù có bao nhiêu phần/câu, điểm cả đề tự quy về thang 10 theo "Điểm" của từng câu.</span>
+          </div>
+          <div class="p-3 rounded-xl bg-white dark:bg-zinc-900 border dark:border-zinc-700 space-y-2">
+            <p class="text-xs font-extrabold uppercase text-[#cf1717]"><i class="bi bi-shield-lock-fill"></i> Bảo mật phòng thi (áp dụng cho cả đề)</p>
+            <label class="flex items-start gap-2 text-xs cursor-pointer"><input type="checkbox" id="secAntiAI" class="mt-0.5 accent-[#cf1717]"><span><b>Chặn công cụ AI / tiện ích</b> (QuestionAI, Grammarly, ChatGPT...): tự gỡ phần tử lạ chèn vào trang, tắt gợi ý chính tả.</span></label>
+            <label class="flex items-start gap-2 text-xs cursor-pointer"><input type="checkbox" id="secAntiCopy" class="mt-0.5 accent-[#cf1717]"><span><b>Chặn sao chép</b>: không bôi đen/copy/cut nội dung đề, tắt chuột phải, F12, Ctrl+C/A/P/S/U, PrintScreen, ẩn nút In PDF khi đang làm bài.</span></label>
+            <label class="flex items-start gap-2 text-xs cursor-pointer"><input type="checkbox" id="secAntiPaste" class="mt-0.5 accent-[#cf1717]"><span><b>Chặn dán</b>: không cho Ctrl+V / dán / kéo-thả văn bản vào ô trả lời.</span></label>
+          </div>
+          <div id="secTabs" class="flex flex-wrap gap-2"></div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <button type="button" onclick="secAdd('reading')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-book-half"></i> + Phần Đọc (chia đôi)</button>
+            <button type="button" onclick="secAdd('listening')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-headphones"></i> + Phần Nghe</button>
+            <button type="button" onclick="secAdd('other')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-pencil-square"></i> + Dạng bài khác</button>
+          </div>
+          <div id="secMeta" class="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-3 items-end">
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Tên phần đang soạn <span id="secKindBadge" class="ml-1 px-2 py-0.5 rounded-full bg-[#cf1717] text-white normal-case"></span></label>
+              <input type="text" id="secTitle" oninput="secSetTitle(this.value)" placeholder="VD: Reading Passage 1, Listening Part 2, Writing..." class="w-full p-2.5 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 text-xs">
+            </div>
+            <div class="flex gap-1.5">
+
+
+              <button type="button" onclick="secRemove()" class="px-3 py-2 rounded-lg border border-red-300 text-red-500 bg-white dark:bg-zinc-800 text-xs font-bold" title="Xóa phần này"><i class="bi bi-trash3-fill"></i> Xóa phần</button>
+            </div>
+          </div>
+          <div id="secListenBox" class="hidden space-y-3 p-3 rounded-xl bg-white dark:bg-zinc-900 border dark:border-zinc-700">
+            <p class="text-xs font-extrabold uppercase text-[#cf1717]"><i class="bi bi-headphones"></i> Âm thanh bài nghe</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Link file âm thanh (mp3/m4a/wav...)</label>
+                <input type="url" id="secAudioUrl" oninput="secSetAudio(this.value)" placeholder="https://.../audio.mp3" class="w-full p-2.5 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 text-xs">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Hoặc tải file từ máy (lưu lên Supabase Storage, tối đa 50MB)</label>
+                <input type="file" accept="audio/*" onchange="secUploadAudio(this)" class="w-full p-1.5 text-xs border rounded-lg dark:bg-zinc-800 dark:border-zinc-700">
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-end">
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Số lần học sinh được nghe</label>
+                <select id="secPlays" onchange="secSetPlays(this.value)" class="w-full p-2.5 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 text-xs">
+                  <option value="0">Không giới hạn (nghe lại, tua tự do)</option>
+                  <option value="1">1 lần (như thi IELTS thật, không tua)</option>
+                  <option value="2">2 lần</option>
+                  <option value="3">3 lần</option>
+                </select>
+              </div>
+              <p id="secAudioStatus" class="text-[11px] font-semibold text-gray-500"></p>
+            </div>
+            <audio id="secAudioPrev" controls class="w-full hidden"></audio>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Hướng dẫn trước khi nghe (không bắt buộc)</label>
+              <input type="text" id="secListenNote" oninput="secSetNote(this.value)" placeholder="VD: You will hear a conversation between two students. Listen and answer questions 1-10." class="w-full p-2.5 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 text-xs">
+            </div>
+          </div>
+        </div>
+
+        <div id="secReadBox" class="space-y-4">
+<label class="split-choice">Bố cục phần đọc trên máy tính
+<select id="splitChoice">
+<option value="50">Hai cột bằng nhau</option>
+<option value="60">Bài đọc rộng hơn · 60 / 40</option>
+<option value="40">Câu hỏi rộng hơn · 40 / 60</option>
+</select></label>
+        <!-- TỰ ĐỘNG CHÈN ẢNH VÀO PASSAGE -->
+        <div class="p-3 bg-red-50 dark:bg-red-950/40 rounded-xl border border-red-200 dark:border-red-900 space-y-2">
+          <label class="block text-xs font-bold uppercase text-[#cf1717]"><i class="bi bi-camera-fill"></i> Công cụ chèn ảnh vào bài đọc Reading</label>
+          <div class="flex gap-2 items-center">
+            <input type="file" accept="image/*" onchange="uploadPassageImage(this)" class="p-1 text-xs border rounded dark:bg-zinc-800">
+            <span id="passageImgStatus" class="text-xs text-gray-500 font-medium"></span>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase mb-1">Nội dung đoạn văn Reading (HTML)<button type="button" onclick="openGuideModal('reading_passage', 'Nội dung đoạn văn Reading')" class="w-5 h-5 rounded-full bg-[#cf1717] text-white flex items-center justify-center text-xs font-bold hover:bg-red-700 transition shadow" title="Xem hướng dẫn">?</button></label>
+          <div class="flex justify-end mb-2">
+            <div class="flex rounded-lg overflow-hidden border dark:border-zinc-700">
+              <button type="button" id="passTabWord" onclick="setPassageMode('word')" class="px-3 py-1.5 font-bold text-xs bg-[#cf1717] text-white"><i class="bi bi-file-earmark-word-fill"></i> Soạn kiểu Word</button>
+              <button type="button" data-lab="passageEditor">HTML · CSS · JS</button><button type="button" id="passTabHtml" onclick="setPassageMode('html')" class="px-3 py-1.5 font-bold text-xs bg-gray-100 dark:bg-zinc-800">&lt;/&gt; Mã HTML</button>
+            </div>
+          </div>
+          <div id="passageToolbar" class="flex flex-wrap items-center gap-1 p-2 bg-gray-100 dark:bg-zinc-800 rounded-t-lg border border-b-0 dark:border-zinc-700"></div>
+          <div id="passageEditor" contenteditable="true" class="post-content min-h-[260px] max-h-[420px] overflow-y-auto p-4 border rounded-b-lg bg-white dark:bg-zinc-800 dark:border-zinc-700 focus:outline-none focus:ring-2 focus:ring-[#cf1717]"></div>
+          <textarea id="examPassage" rows="12" placeholder="Đoạn văn Reading (HTML)..." class="hidden w-full p-3 rounded-b-lg border dark:bg-zinc-800 dark:border-zinc-700 font-mono text-xs"></textarea>
+          <div id="passageHtmlPreview" hidden class="rue-preview-pane" style="margin-top:8px"><div class="rue-pane-label"><i class="bi bi-eye"></i> Giao diện xem trước <span>(tự cập nhật)</span></div><div id="passageHtmlPreviewContent" class="rue-preview-content qcontent"></div></div>
+          <p id="passageEditorStatus" class="mt-1 text-xs font-semibold text-gray-500"><i class="bi bi-lightbulb-fill"></i> Dán thẳng từ Word (Ctrl+V) hoặc bấm "Nhập file .docx" — hệ thống tự chuyển thành HTML.</p>
+        </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase mb-1">Câu hỏi của phần đang soạn<button type="button" onclick="openGuideModal('questions_json', 'Danh sách câu hỏi')" class="w-5 h-5 rounded-full bg-[#cf1717] text-white flex items-center justify-center text-xs font-bold hover:bg-red-700 transition shadow" title="Xem hướng dẫn">?</button></label> 
+          <div class="flex justify-end mb-2">
+            <div class="flex rounded-lg overflow-hidden border dark:border-zinc-700">
+              <button type="button" id="qbTabBlocks" onclick="qbSetMode('blocks')" class="px-3 py-1.5 font-bold text-xs bg-[#cf1717] text-white"><i class="bi bi-puzzle-fill"></i> Soạn theo dạng</button>
+              <button type="button" id="qbTabJson" onclick="qbSetMode('json')" class="px-3 py-1.5 font-bold text-xs bg-gray-100 dark:bg-zinc-800">&#123; &#125; JSON</button>
+            </div>
+          </div>
+          <div id="qbPanel" class="space-y-3">
+            <!-- Thanh định dạng dùng chung (áp dụng lên ô đang focus) -->
+            <div class="flex flex-wrap items-center gap-1 p-2 bg-gray-100 dark:bg-zinc-800 rounded-lg border dark:border-zinc-700 sticky top-0 z-10">
+              <span class="text-[10px] font-bold text-gray-500 px-1">Định dạng (áp dụng vào ô đang chọn):</span>
+              <button type="button" onmousedown="event.preventDefault()" onclick="qbCmd('bold')" class="w-7 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 font-bold text-xs">B</button>
+              <button type="button" onmousedown="event.preventDefault()" onclick="qbCmd('italic')" class="w-7 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 italic text-xs">I</button>
+              <button type="button" onmousedown="event.preventDefault()" onclick="qbCmd('underline')" class="w-7 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 underline text-xs">U</button>
+              <label class="w-7 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 flex items-center justify-center cursor-pointer relative" title="Màu chữ">
+                <span class="pointer-events-none font-bold text-xs">A</span>
+                <input type="color" value="#000000" onmousedown="event.stopPropagation()" onchange="qbCmd('foreColor', this.value)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+              </label>
+              <select onchange="qbCmd('fontSize', this.value); this.selectedIndex=0" class="h-7 rounded border-0 bg-transparent hover:bg-gray-200 dark:hover:bg-zinc-700 text-xs" title="Cỡ chữ">
+                <option value="">Cỡ chữ</option><option value="2">Nhỏ</option><option value="3">Vừa</option><option value="5">Lớn</option><option value="7">Rất lớn</option>
+              </select>
+              <button type="button" onmousedown="event.preventDefault()" onclick="qbClearFormat()" class="h-7 px-2 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 text-xs font-bold flex items-center gap-1" title="Xóa định dạng (in đậm, nghiêng, gạch chân, màu, cỡ chữ, danh sách...)"><i class="bi bi-eraser-fill"></i> Xóa định dạng</button>
+              <button type="button" onmousedown="event.preventDefault()" onclick="qbCmd('insertUnorderedList')" class="w-7 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 text-xs"><i class="bi bi-list-ul"></i></button>
+              <button type="button" onmousedown="event.preventDefault()" onclick="qbCmd('insertOrderedList')" class="w-7 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 text-xs"><i class="bi bi-list-ol"></i></button>
+              <label class="w-7 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 text-xs flex items-center justify-center cursor-pointer" title="Chèn ảnh"><i class="bi bi-image-fill"></i>
+                <input type="file" accept="image/*" class="hidden" onchange="qbInsertImage(this)">
+              </label>
+              <button type="button" onmousedown="event.preventDefault()" onclick="qbInsertTable()" class="w-7 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 text-sm" title="Chèn bảng"><i class="bi bi-table"></i></button>
+              <label class="w-7 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 text-xs flex items-center justify-center cursor-pointer" title="Chèn âm thanh (Listening)"><i class="bi bi-volume-up-fill"></i>
+                <input type="file" accept="audio/*" class="hidden" onchange="qbInsertAudio(this)">
+              </label>
+              <span class="text-[10px] text-gray-400 ml-2"><i class="bi bi-lightbulb-fill"></i> Bấm vào ô câu hỏi/giải thích rồi dùng nút trên như soạn Word.</span>
+            </div>
+
+            <div id="qbBlocks" class="space-y-4"></div>
+
+            <div class="p-3 bg-gray-50 dark:bg-zinc-800/60 rounded-xl border dark:border-zinc-700">
+              <p class="text-[11px] font-bold uppercase text-gray-500 mb-2"><i class="bi bi-plus-circle-fill"></i> Thêm dạng câu hỏi</p>
+              <div class="flex flex-wrap gap-2 text-xs">
+                <button type="button" onclick="qbAdd('mcq')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-check2-square"></i> Trắc nghiệm 1 đáp án</button>
+                <button type="button" onclick="qbAdd('multi')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-check2-square"></i><i class="bi bi-check2-square"></i> Trắc nghiệm nhiều đáp án</button>
+                <button type="button" onclick="qbAdd('tf')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-check-circle-fill"></i><i class="bi bi-x-circle-fill"></i> Đúng / Sai</button>
+                <button type="button" onclick="qbAdd('fill')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-pencil-fill"></i> Điền khuyết</button>
+<button type="button" onclick="qbAdd('html_interactive');document.querySelector('#qbBlocks > :last-child')?.scrollIntoView({block:'center'})" class="set-dropdown px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-menu-down"></i> Dropdown</button>
+                <button type="button" onclick="qbAdd('essay')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-file-earmark-text-fill"></i> Tự luận</button>
+                <button type="button" onclick="qbAdd('text')" class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition"><i class="bi bi-pin-angle-fill"></i> Đoạn văn bản / hướng dẫn (không chấm điểm)</button>
+                <label class="px-3 py-1.5 bg-white dark:bg-zinc-800 border dark:border-zinc-700 rounded-lg font-bold hover:border-[#cf1717] hover:text-[#cf1717] transition cursor-pointer">
+                  <i class="bi bi-box-arrow-in-down"></i> Nhập câu hỏi từ Word
+                  <input type="file" accept=".docx" class="hidden" onchange="qbImportWord(this)">
+                </label>
+              </div>
+              <p class="text-[10px] text-gray-400 mt-2"><i class="bi bi-file-earmark-text-fill"></i> Nhập từ Word cần trình bày đúng quy ước thẻ <code>[MCQ] [MULTI] [TF] [FILL] [ESSAY]</code>; dòng đáp án đúng thêm dấu * ở cuối, điền khuyết dùng <code>{{1}}</code> rồi dòng <code>Đáp án 1: ...</code>.</p>
+            </div>
+          </div>
+          <textarea id="examQuestions" rows="14" placeholder="Danh sách câu hỏi (JSON)..." class="hidden w-full p-3 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 font-mono text-xs"></textarea>
+          <p id="qbStatus" class="mt-1 text-xs font-semibold text-gray-500"></p>
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase mb-1">DANH SÁCH TỪ VỰNG (JSON)<button type="button" onclick="openGuideModal('vocab_json', 'Danh sách từ vựng')" class="w-5 h-5 rounded-full bg-[#cf1717] text-white flex items-center justify-center text-xs font-bold hover:bg-red-700 transition shadow" title="Xem hướng dẫn">?</button></label>
+          <textarea id="examVocab" rows="5" class="w-full p-3 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 font-mono text-xs" placeholder='[
+  {
+    "word": "Innovation",
+    "ipa": "/ˌɪn.əˈveɪ.ʃən/",
+    "type": "Noun",
+    "meaning": "Sự đổi mới sáng tạo.",
+    "context": "The creation and introduction of new ideas, designs, and advanced technologies.",
+    "collocation": "Technical innovation, foster innovation."
+  }
+]'></textarea>
+        </div>
+        <div class="flex gap-3 pt-2">
+          <button type="button" onclick="Studio.back()" class="w-1/2 py-3 bg-gray-200 dark:bg-zinc-700 font-bold rounded-lg text-sm">Hủy</button>
+          <button type="submit" class="w-1/2 py-3 bg-[#cf1717] hover:bg-red-700 text-white font-bold rounded-lg transition text-sm shadow">Lưu Bài Thi</button>
+          <button type="button" onclick="previewDraftExam()" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs rounded-xl shadow transition flex items-center gap-1.5">Xem thử bài nháp</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</template>
+<script src="assets/compiled/teacher.part1.js"></script><script src="assets/js/tests.js"></script>
+<script src="assets/js/ru-html-interactive.js"></script><script src="assets/js/reorder.js"></script>
+<script src="assets/js/composer-core.js"></script><script src="assets/js/composer.js"></script>
+<script src="assets/js/lesson-widget.js?v=563"></script></body></html>

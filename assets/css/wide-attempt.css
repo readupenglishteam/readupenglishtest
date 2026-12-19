@@ -1,0 +1,10 @@
+@media screen and (min-width: 768px){
+ #exam .xlayout,body[data-campus=assignment]:has(#attemptView:not(.hidden)) .cu-frame,
+ body[data-campus=assignment] main:has(#attemptView:not(.hidden)){
+   width:100%!important;max-width:none!important;box-sizing:border-box;margin-inline:0!important;padding-inline:12px!important
+ }
+ body[data-campus=assignment] .cu-frame>main:has(#attemptView:not(.hidden)){padding-inline:0!important}
+ #exam .xwrap,#attemptView .at-main{flex:1 1 0;min-width:0;max-width:none!important}
+ #exam .xwrap :is(.rsplit-frame,.rsplit,.nrm),#attemptView,#attemptView :is(.at-layout,.rd-split,#questionArea){width:100%;max-width:none!important}
+ #exam .xlayout,#attemptView .at-layout{gap:14px;justify-content:flex-start}
+}

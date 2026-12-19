@@ -1321,7 +1321,7 @@ function exPrepare(exam) {
     const flat = [];
     const secs = raw.map((s, i) => {
       (s.blocks || []).forEach(b => { if (b && typeof b === 'object') { b._sec = i; flat.push(b); } });
-      return { id: s.id || ('s' + i), kind: s.kind || 'other', title: s.title || '', content: s.content || '', audio_url: s.audio_url || '',
+      return { reading_share: s.reading_share, id: s.id || ('s' + i), kind: s.kind || 'other', title: s.title || '', content: s.content || '', audio_url: s.audio_url || '',
                max_plays: parseInt(s.max_plays) || 0, note: s.note || '', qs: [] };
     });
     const norm = normalizeQuestions(flat);
@@ -1354,7 +1354,10 @@ function exShowSection(i, opts) {
   const s = EXS.secs[i], form = $ex('questionsForm');
   [...form.children].forEach(el => el.classList.toggle('ex-hide', +el.dataset.sec !== i));
   const main = document.querySelector('#exBody > main');
-  if (main) main.classList.toggle('ex-single', s.kind !== 'reading');
+  if (main) {
+    main.classList.toggle('ex-single', s.kind !== 'reading');
+    main.dataset.readingShare=[40,60].includes(+s.reading_share)?String(s.reading_share):'50';
+  }
   const mt = $ex('exMobileTabs'); if (mt) mt.classList.toggle('ex-hide', s.kind !== 'reading');
   if (s.kind === 'reading') {
     const vocab = (currentExam && (currentExam.vocab_list || currentExam.vocab || currentExam.vocabularies || currentExam.vocabulary)) || [];

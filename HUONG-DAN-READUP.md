@@ -1,3 +1,26 @@
+# ReadUp Campus 5.7 · ReadUp Studio
+
+## Cài đặt từ 5.6.2
+
+Sao lưu mã nguồn hiện tại. Giải nén bản patch vào thư mục có index.html, giữ nguyên cấu trúc thư mục và ghi đè các tệp trùng tên. Nếu bạn đã tự sửa mã nguồn, hãy đối chiếu trước khi ghi đè. Bản full chứa toàn bộ trang. Chỉ dùng một trong hai gói. Không cần SQL bổ sung khi nâng cấp từ 5.6.2. Triển khai giữa các ca thi. Tải lại trang sau khi cập nhật.
+
+## Soạn đề trên một trang riêng
+
+- Teacher → thẻ lớp → Thêm bài. Hoặc chọn lớp trong phần bài tập và bấm nút tạo hay sửa. Studio lấy đúng mã lớp. Chọn Bài tập lớp hoặc Bài thi có giám sát và chọn hiển thị cuộn hoặc từng trang. Với bài thi, nhớ đặt thời gian mở và đóng. Kiểm tra ô Xuất bản trước khi lưu.
+- Admin → Tạo bài thi hoặc Sửa. Chọn nhóm Đọc, Nghe hoặc Từ vựng. Có thể thêm nhiều phần. Ở mỗi phần đọc, chọn tỷ lệ đoạn văn và câu hỏi cho máy tính. Điện thoại vẫn chuyển tab như cũ.
+- Bấm Thêm câu trên thanh cố định. Bấm mục lục để đi thẳng đến một câu. Trên màn hình hẹp, mở mục lục bằng biểu tượng danh sách. Kéo tay nắm sáu chấm để đổi vị trí. Xem thử trước khi lưu. Ctrl + S hoặc Cmd + S lưu đề lên Supabase và quay về trang quản lý. Studio không tự động lưu nháp. Đừng đóng tab khi đang soạn.
+- Mở Studio từ trang quản lý trên website đã triển khai qua HTTPS. Quyền vẫn dựa trên tài khoản và lớp. Không cần tạo tài khoản hoặc dự án Supabase mới.
+
+## Học liệu tương tác
+
+Trong ô nội dung có nút HTML · CSS · JS, chọn Mẫu để thử một ghi chú từ vựng. Bạn cũng có thể nhập tệp HTML nhỏ dưới 320 KB, dán nguyên trang vào ô HTML hoặc nhập CSS và JS riêng. Bấm Chạy thử rồi Áp dụng, sau đó Xem thử và Lưu. Mở lại cùng nút để sửa. Một ô có một khung tương tác, có thể chứa nhiều thành phần. Các ô HTML thường vẫn lọc script.
+
+Chỉ chạy mã tin cậy. Nội dung hiển thị trong iframe cách ly. Dùng tài nguyên nhúng trong tệp, không dựa vào thư viện tải từ URL, API bên ngoài, cookie hoặc bộ nhớ của ReadUp. Không đặt đáp án bí mật hay khóa API trong mã. Khung minh họa không chuyển điểm, câu trả lời hay trạng thái JavaScript sang hệ thống. Đặt các ô cần lưu và chấm ở phần câu hỏi gốc của ReadUp. Hiệu ứng tương tác dành cho màn hình làm bài và bản xem thử Studio. Khi in hoặc xem lại ở trang cũ, có thể chỉ hiện nhãn học liệu.
+
+## Màn hình làm bài
+
+Test và Assignment tận dụng chiều ngang còn lại, bao gồm bài Reading. Từ 1180 px trở lên, bảng câu hỏi giữ chiều rộng cũ 17,5 rem và nằm sát bên phải. Màn hình nhỏ dùng ngăn trượt như trước.
+
 # ReadUp Campus 5.6.1
 
 Nếu đã dùng 5.6, sao lưu mã nguồn rồi giải nén bản patch đè vào thư mục chứa index.html. Có thể thay toàn bộ mã nguồn bằng bản full nếu bạn chưa tự sửa web. Không cần chạy thêm SQL khi nâng từ 5.6. Hãy cập nhật giữa hai ca thi và tải lại trang sau khi triển khai.
