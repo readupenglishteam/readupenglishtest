@@ -1,0 +1,10 @@
+ReadUp World 5.8.1
+
+Chơi thử bằng cách mở ReadUp-World-5.8.1.html trong Chrome hoặc Cốc Cốc có WebGL. Xu thử lưu ở trình duyệt, tách riêng với tài khoản thật.
+
+Cập nhật từ 5.8
+1. Sao lưu bản cũ. Giải nén gói patch vào thư mục gốc của bản 5.8 và giữ nguyên cấu trúc thư mục. Có thể dùng gói full thay thế nếu web chưa có sửa đổi riêng.
+2. Để cộng xu thật, dùng SQL Editor của dự án Supabase hiện tại. Kiểm tra bảng readup_pet_v5 đã có từ SETUP-PET.sql. Chạy SETUP-HOUSES.sql một lần. Tệp này tạo bảng ghi lần thưởng và hàm cộng xu, giữ dữ liệu Pet hiện tại. Không cần chạy lại các tệp SQL cũ khi đã cài trước đó.
+3. Đưa các tệp web đã cập nhật lên host. Mở atlas.html hoặc world.html và tải lại trang. world.html?classic mở riêng bản cũ.
+4. Thử với tài khoản học sinh. Chạm tên nhà hoặc nhảy cạnh sao, trả lời đúng rồi mở lại Pet để xem số dư. Trả lời lại cùng nhà trong ngày sẽ không cộng thêm. Mức thưởng 5 xu mỗi nhà, tối đa 25 xu mỗi ngày, tính theo giờ Việt Nam. Nếu chưa cài SQL sẽ có thông báo chưa đồng bộ khi trả lời đúng.
+5. Dùng WASD, phím mũi tên hoặc cần điều khiển. Space để nhảy. E để mở khu vực ở gần. Bấm biểu tượng bản đồ để thấy 8 đảo, chạm tên để Mochi đi qua cầu. Biểu tượng nhà đưa Mochi về đảo chính. Đóng bảng nhiệm vụ để đi tiếp.

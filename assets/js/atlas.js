@@ -8,7 +8,95 @@ try{en=localStorage.getItem(demo?'ru-demo56lang':'readup-language')==='en'}catch
 const t=(a,b)=>en?b:a,esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),icon=n=>'<i class="bi bi-'+n+'" aria-hidden="true"></i>';
 const page=$('#content'),board=$('#board'),isles=$('#isles');
 let show3D=null;
-try{show3D=window.drawIslands()}catch{}
+let trip,ownScreen=false;
+const arrival=$('#arrival'),manual=$('#manual');
+const areas=[
+ [-8,-5,'Thư viện','Library','lml.html','book-fill','#2862bc'],
+ [0,-9,'Lớp học','Classroom','assignment.html','mortarboard-fill','#d42e45'],
+ [8,-5,'Từ vựng','Vocabulary','vocab.html','alphabet','#137554'],
+ [-10,4,'Nhà Mochi','Pet room','pet.html','heart-fill','#be3a78'],
+ [10,4,'Phiêu lưu','Adventure','adventure.html','trophy-fill','#7441c0']
+];
+const tasks=[
+ ['Every morning, Mochi ___ to school.','goes','go','going'],
+ ['Which word means “a place where you borrow books”?','Library','Kitchen','Garden'],
+ ['Yesterday, I ___ a new English word.','learned','learn','learning'],
+ ['The opposite of “quiet” is ___.','noisy','calm','slow'],
+ ['Look! Mochi ___ over the stars.','is jumping','jumps','jump']
+];
+window.campusAreas=areas;
+const done=new Set();
+const localDay=()=>new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+let day='',busy=false,localCoins=0;
+function counter(){
+ $('#stars').innerHTML='⭐ '+done.size+' / 5'+(demo?'　🪙 '+localCoins:'');
+}
+async function syncStars(){
+ const today=localDay();day=today;done.clear();
+ if(demo){
+  try{const o=JSON.parse(localStorage.getItem('mochi581')||'{}');localCoins=o.coins||0;if(o.day===day)o.list.forEach(i=>done.add(i))}catch{}
+ }else{
+  try{const {data}=await db.from('readup_house_rewards').select('house').eq('owner',uid).eq('earned_on',day);
+   data?.forEach(row=>done.add(row.house))}catch{}
+ }
+ counter()
+}
+function room(title,msg,choices){
+ trip.pause(true);const panel=manual.querySelector('div');panel.replaceChildren();
+ const h=document.createElement('h2');h.textContent=title;panel.append(h);
+ const p=document.createElement('p');p.textContent=msg;panel.append(p);
+ choices.forEach(([label,fn])=>{const b=document.createElement('button');b.className='houseChoice';b.textContent=label;b.onclick=()=>fn(b);panel.append(b)});
+ if(!manual.open)manual.showModal()
+}
+function visit(i){
+ const a=areas[i],items=[];
+ if(!demo)items.push([t('Vào khu học','Enter')+' →',()=>location.href=a[4]]);
+ items.push([t('Thử thách tiếng Anh','English challenge')+(done.has(i)?' ✓':'　+5 🪙'),()=>question(i)],[t('Tiếp tục khám phá','Keep exploring'),dismiss]);
+ room(a[en?3:2],t('Mỗi nhà tặng 5 xu cho câu trả lời đúng đầu tiên trong ngày.','Earn 5 coins for your first correct answer here each day.'),items)
+}
+function question(i){
+ const [q,answer,...list]=tasks[i];list.splice((2*i+1)%3,0,answer);
+ room('⭐ '+areas[i][en?3:2],q,list.map(a=>[a,async b=>{
+  if(busy)return;
+  if(a!==answer){b.disabled=true;b.textContent+=' ×';return}
+  busy=true;b.disabled=true;
+  try{
+   if(day!==localDay())await syncStars();
+   let coins=0,offline=false;
+   if(!done.has(i)){
+    if(demo){
+     localCoins+=5;coins=5;
+     try{localStorage.setItem('mochi581',JSON.stringify({day,coins:localCoins,list:[...done,i]}))}catch{}
+    }else{
+     try{const res=await db.rpc('readup_house_coin',{house_id:i,choice:a});if(res.error)throw res.error;coins=res.data}catch{offline=true}
+    }
+    if(!offline)done.add(i)
+   }
+   counter();window.RUSound?.fx(done.size===5?'level-up':'reward');
+   if(!b.isConnected||!manual.open)return;
+   const msg=offline?t('Chưa đồng bộ xu. Kiểm tra kết nối và SETUP-HOUSES.sql rồi thử lại.','Coins not synced. Check the connection and SETUP-HOUSES.sql, then retry.'):coins?'+5 🪙 '+(demo?t('· Ví chơi thử','· Demo wallet'):t('· Ví Pet','· Pet wallet')):t('Hôm nay bạn đã nhận xu ở nhà này.','Already rewarded today.');
+   room(done.size===5?'⭐ 5 / 5':t('Chính xác!','Correct!'),msg,[[t('Tiếp tục khám phá','Keep exploring'),dismiss],[t('Xem tám đảo','See all islands'),()=>{dismiss();trip.overview()}]])
+  }finally{busy=false}
+ }]))
+}
+$('#stars').onclick=async()=>{
+ if(day!==localDay())await syncStars();
+ room('⭐ '+done.size+' / 5',t('Mỗi nhà 5 xu mỗi ngày · Đặt lại lúc 0h Việt Nam.','5 coins per house daily · Resets at midnight in Vietnam.'),areas.map((a,i)=>[(done.has(i)?'✓ ':'☆ ')+a[en?3:2],()=>visit(i)]))
+};
+try{trip=window.woodenBridges(chapter,visit,question,done)}catch(err){console.warn(err)}
+function closeSheet(){if(arrival.open)arrival.close();if(manual.open)manual.close();show3D?.(-2);trip?.pause(false)}
+function exitGame(){if(ownScreen&&document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});ownScreen=false}
+function dismiss(){closeSheet();if(page.parentNode===$('#missions')){page.hidden=true;page.replaceChildren();document.querySelector('main').append(page)}region=-1;trip?.labels(en)}
+for(const d of [arrival,manual]){
+ d.querySelector('button').onclick=dismiss;d.oncancel=e=>{e.preventDefault();dismiss()};
+ d.onclick=e=>{if(e.target===d)dismiss()}
+}
+$('#guide').onclick=()=>{
+ trip.pause(true);
+ manual.querySelector('div').innerHTML='<h2>'+t('Khám phá quần đảo','Explore the islands')+'</h2><p>'+t('Dùng WASD, phím mũi tên hoặc cần điều khiển. Nhấn phím cách để nhảy. Đi trên cầu gỗ để sang đảo khác.','Use WASD, arrows or the joystick. Press Space to jump. Follow the bridges to visit an island.')+'</p><p>'+t('Chạm vào đảo hoặc tên đảo để Mochi tự đi. Đến nơi, chọn nhiệm vụ để chơi. Bấm × để đi tiếp, hoặc E để mở lại.','Tap a landmark or label to walk there. Pick a mission on arrival. Close with × to explore or press E to reopen.')+'</p><p>'+t('Nhảy cạnh sao hoặc chạm tên nhà để trả lời và kiếm xu. Bấm biểu tượng bản đồ để đổi giữa toàn cảnh và góc nhìn theo Mochi.','Jump near a star or tap a house label to earn coins. Use the map button to switch between overview and follow mode.')+'</p>';
+ manual.showModal()
+};
+
 const place=(id)=>data[id][en?2:1];
 let uid='demo',admin=false,db,bank=[],map=[],scores={},online=false,region=-1,timer,seq=0,playing=false;
 const cfg=(i,j)=>map.find(m=>m.region===i&&m.stage===j);
@@ -41,17 +129,24 @@ function bar(){
  $('#cup').title=t('Bộ huy chương','Medals');
  $('#lang').textContent=en?'VI':'EN';
  $('#home').innerHTML=icon('house-fill')+'<span>'+t('Đảo Mochi','Mochi Island')+'</span>';
- $('#home').title=t('Đảo Mochi','Mochi Island');$('#home').hidden=demo;
+ $('#home').title=t('Đảo Mochi','Mochi Island');$('#home').hidden=!trip&&demo;
+ $('#home').onclick=e=>{if(!trip)return;e.preventDefault();if(!leave())return;if(!document.body.classList.contains('sailing'))atlas();trip.walk(8)};
+ $('#volume').hidden=!window.RUSound;window.RUSound?.mount($('#volume'),en);
  $('#manage').hidden=!admin;$('#manage').innerHTML=icon('sliders')+'<span>'+t('Phân bổ bài','Assign lessons')+'</span>';
- $('#manage').title=t('Phân bổ bài','Assign lessons');$('#back').ariaLabel=t('Quay lại','Back');
+ $('#manage').title=t('Phân bổ bài','Assign lessons');$('#back').ariaLabel=t('Quay lại','Back');if(demo)$('#back').innerHTML=icon('arrow-left');
 }
 function view(id=-2){
- stop();seq++;playing=false;page.replaceChildren();bar();region=id;
+ closeSheet();stop();seq++;playing=false;page.replaceChildren();bar();region=id;
+ const exploring=id===-1&&!!trip;
+ document.body.classList.toggle('sailing',exploring);window.RUSound?.setTrack(exploring?'islands':'');document.body.classList.remove('inGame');
+ $('#pilot').hidden=!exploring;trip?.enable(exploring);if(exploring)exitGame();
+ if(page.parentNode!==document.querySelector('main'))document.querySelector('main').append(page);
+
  document.body.classList.toggle('region',id>=0);
  board.hidden=id===-2;isles.hidden=$('#intro').hidden=id!==-1;page.hidden=id===-1;
- show3D?.(id);
- if(!show3D&&id>=0)board.hidden=true;
- $('#back').onclick=e=>{if(id!==-1||demo){e.preventDefault();if(leave())atlas()}};
+
+ if(exploring)$('#intro').hidden=true;
+ $('#back').onclick=e=>{if(id!==-1||demo){e.preventDefault();if(leave()){if(demo&&id===-1&&trip)trip.overview();else atlas()}}};
  scrollTo(0,0)
 }
 function atlas(){
@@ -59,14 +154,19 @@ function atlas(){
  $('h1').textContent=t('Tám thế giới tiếng Anh','Eight worlds of English');
  $('#intro p').textContent=t('Chọn một thế giới. Vượt ba nhiệm vụ và thử thách cuối chương để nhận huy chương.','Pick a world. Complete three missions and a final challenge to earn a medal.');
  data.forEach((w,i)=>{
-  const m=btn((show3D?'':'<i class="fallback bi bi-'+w[3]+'"></i>')+(finished(i)?icon('trophy-fill'):'')+'<b>'+w[0]+'</b><span>'+place(i)+'</span><sup>'+[0,1,2,3].map(j=>'<i class="'+(cleared(i,j)?'got':'')+'"></i>').join('')+'</sup>',()=>chapter(i),'',isles);
-  m.title=[0,1,2,3].filter(j=>cleared(i,j)).length+' / 4'
- })
+  const m=btn((trip?'':'<i class="fallback bi bi-'+(i===0?'house-heart':w[3])+'"></i>')+(finished(i)?icon('trophy-fill'):'')+'<b>'+w[0]+'</b><span>'+place(i)+'</span><sup>'+[0,1,2,3].map(j=>'<i class="'+(cleared(i,j)?'got':'')+'"></i>').join('')+'</sup>',()=>trip?trip.walk(i):chapter(i),'',isles);
+  if(trip)m.insertAdjacentHTML('afterbegin','<i class="symbol bi bi-'+(i===0?'house-heart':w[3])+'"></i>');m.dataset.index=i;m.classList.toggle('won',finished(i));m.title=[0,1,2,3].filter(j=>cleared(i,j)).length+' / 4'
+ });trip?.labels(en)
 }
 function back(fn=atlas,name=t('Bản đồ','Map')){btn(icon('arrow-left')+esc(name),fn)}
 function stageTitle(i,j){return lesson(i,j)?.title||(!available(i,j)?t('Bài đã ẩn','Unavailable'):data[i][4].split('|')[j])}
 function chapter(i){
- view(i);back();
+ if(board.hidden||region!==-1)atlas();region=i;
+ stop();trip?.pause(true);page.replaceChildren();$('#missions').append(page);page.hidden=false;
+ arrival.showModal();arrival.scrollTop=0;
+ try{show3D??=window.drawIslands();show3D?.(i)}catch{}
+ $('#display').hidden=!show3D;arrival.classList.toggle('plain',!show3D);
+ arrival.querySelector('.dismiss').ariaLabel=t('Đóng','Close');
  page.insertAdjacentHTML('beforeend','<h2>'+data[i][0]+'</h2><p>'+place(i)+' · '+(show3D?t('Kéo để xoay đảo','Drag to rotate'):t('Chọn màn chơi','Choose a mission'))+'</p>');
  for(let j=0;j<4;j++){
   const lock=!unlocked(i,j)||!available(i,j);
@@ -76,7 +176,7 @@ function chapter(i){
  }
  page.insertAdjacentHTML('beforeend','<p class="gold">'+(finished(i)?'★ '+t('Đã nhận huy chương','Medal earned'):t('Vượt màn trước để mở màn tiếp theo.','Pass a mission to unlock the next.'))+'</p>')
 }
-function medals(){
+function medals(){exitGame();
  view();back();page.insertAdjacentHTML('beforeend','<h2>'+t('Bộ huy chương','Medal collection')+' · '+earned()+'/8</h2>');
  data.forEach((w,i)=>btn(icon(finished(i)?w[3]:'lock')+'<span>'+w[0]+'<small>'+place(i)+' · '+[0,1,2,3].filter(j=>cleared(i,j)).length+'/4</small></span>'+icon('chevron-right'),()=>chapter(i),'stage'+(finished(i)?' final':'')))
 }
@@ -89,7 +189,10 @@ function sample(i,j){
 function tidy(x){return String(x).normalize('NFC').trim().replace(/\s+/g,' ').replace(/[’‘]/g,"'").toLowerCase()}
 async function start(i,j){
  if(!unlocked(i,j)||!available(i,j))return;
- view();region=i;const ticket=seq;
+ view();region=i;const ticket=seq;document.body.classList.add('inGame');
+ if(!document.fullscreenElement&&document.documentElement.requestFullscreen&&document.fullscreenEnabled){
+  document.documentElement.requestFullscreen().then(()=>{ownScreen=true;if(seq!==ticket&&!document.body.classList.contains('inGame'))exitGame()}).catch(()=>{})
+ }
  const m=cfg(i,j);let qs=sample(i,j),html='';
  if(m?.lesson){
   page.textContent=t('Đang tải bài…','Loading lesson…');
@@ -149,7 +252,7 @@ async function start(i,j){
  draw()
 }
 function manage(i=0){
- if(!admin)return;
+ if(!admin)return;exitGame();
  view();back();
  page.insertAdjacentHTML('beforeend','<h2>'+t('Phân bổ bài học','Assign lessons')+'</h2><p>'+t('Mỗi ô dùng một bài đã xuất bản. Chọn bài mẫu để gỡ liên kết.','Use a published lesson in each slot. Select the default to remove a link.')+'</p><a href="adventure.html#manage">'+t('Ngân hàng Adventure','Adventure bank')+'</a>');
  if(!online){page.insertAdjacentHTML('beforeend','<p>SETUP-WORLD.sql · '+t('Kiểm tra thiết lập và tải lại trang.','Check setup and refresh.')+'</p>');return}
@@ -179,14 +282,14 @@ function controls(){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
 }
 async function boot(){
- controls();bar();
- if(demo){load();atlas();return}
+ controls();bar();window.RUSound?.setTrack('islands');
+ if(demo){load();syncStars();atlas();return}
  view();$('#manage').disabled=$('#cup').disabled=$('#lang').disabled=true;page.textContent=t('Đang mở bản đồ…','Opening map…');
  try{
   db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   const {data:{session}}=await db.auth.getSession();
   if(!session?.user){location.replace('login.html?next=atlas.html');return}
-  uid=session.user.id;load();
+  uid=session.user.id;load();syncStars();
   const [p,b,m,results]=await Promise.all([
    db.from('profiles').select('role').eq('id',uid).maybeSingle(),
    db.from('readup_adventures').select('id,title,updated_at').eq('published',true).order('title'),

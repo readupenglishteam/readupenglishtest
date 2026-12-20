@@ -1,13 +1,21 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ReadUp World · Atlas</title><link rel="icon" href="image/favicon.png"><link rel="stylesheet" href="assets/css/icons.css"><link rel="stylesheet" href="assets/css/atlas.css?v=56">
+<title>ReadUp World · Quần đảo Mochi</title><link rel="icon" href="image/favicon.png"><link rel="stylesheet" href="assets/css/icons.css"><link rel="stylesheet" href="assets/css/atlas.css?v=581">
 </head><body>
-<header><div><a id="back" href="dashboard.html"><i class="bi bi-arrow-left"></i></a><b>ReadUp <em>World</em></b></div><nav><a id="home" href="world.html"></a><button id="manage" hidden></button><button id="lang"></button><button id="cup"></button></nav></header>
+<header><div><a id="back" href="dashboard.html"><i class="bi bi-arrow-left"></i></a><b>ReadUp <em>World</em></b></div><nav><button id="volume"></button><a id="home" href="world.html"></a><button id="manage" hidden></button><button id="lang"></button><button id="cup"></button></nav></header>
 <main><section id="intro"><small>READUP　 /　 ADVENTURE</small><h1></h1><p></p></section>
-<section id="board"><canvas></canvas><div id="isles"></div></section><section id="content" hidden></section></main>
+<section id="board"><canvas id="sea"></canvas><div id="houses"></div><div id="isles"></div></section><section id="content" hidden></section></main>
+<div id="pilot" hidden>
+<button id="stars">⭐ 0 / 5</button><div id="pad"><div id="knob"></div></div><button id="hop"><i class="bi bi-arrow-up"></i><span></span></button>
+<div id="hint"></div><div id="views"><button id="zoom"><i class="bi bi-zoom-in"></i></button><button id="guide"><i class="bi bi-question-lg"></i></button></div>
+<button id="reopen" hidden></button></div>
+<dialog id="arrival"><button class="dismiss" aria-label="Close">×</button><div class="bay"><div id="display"><canvas id="model"></canvas></div><div id="missions"></div></div></dialog>
+<dialog id="manual"><button class="dismiss" aria-label="Close">×</button><div></div></dialog>
 <aside role="status"></aside>
 <script src="assets/vendor/adventure/three.min.js"></script>
 <script src="assets/vendor/adventure/purify.min.js"></script>
-<script src="assets/js/expeditions.js?v=56"></script>
-<script src="assets/js/islands.js?v=56"></script>
+<script src="assets/js/expeditions.js?v=581"></script>
+<script src="assets/js/sound.js"></script>
+<script src="assets/js/bridges.js?v=581"></script>
+<script src="assets/js/islands.js?v=581"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/js/atlas.js?v=56"></script></body></html>
+<script src="assets/js/atlas.js?v=581"></script></body></html>
