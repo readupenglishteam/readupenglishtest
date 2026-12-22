@@ -1,0 +1,18 @@
+READUP 5.9 • GIAO DIỆN BỐN CHẾ ĐỘ
+
+1. Cập nhật từ 5.8.1
+Sao lưu mã nguồn trước khi cập nhật. Nếu web vẫn giống gói 5.8.1, giải nén patch vào thư mục gốc, giữ cấu trúc assets và thay các tệp trùng tên. Gói full là lựa chọn thay thế. Nếu bạn đã tự chỉnh các trang HTML, hãy so sánh trước khi ghi đè.
+Trong SQL Editor của dự án Supabase hiện tại, chạy SETUP-THEMES.sql một lần bằng tài khoản quản trị dự án. Cần bảng profiles và giá trị role = admin như trang Admin hiện tại. Không cần chạy lại các SQL cũ. Tệp này tạo bảng readup_theme và hàm readup_publish_theme, không sửa điểm, xu hay tài khoản.
+Đưa các tệp web lên host HTTPS như trước. Xóa cache trang nếu chưa thấy biểu tượng bảng màu. Tệp HTML chơi thử độc lập không dùng Supabase.
+
+2. Đổi giao diện chung
+Vào Admin, bấm biểu tượng bảng màu gần nút sáng/tối. Tại “Admin · Toàn website”, chọn Mặc định hoặc Giáng sinh rồi bấm “Lưu cho web”. Mở lại index.html trong cửa sổ riêng tư để thử như khách. Các trang đang mở cập nhật khi tải lại. Chủ đề ban đầu của web là Mặc định.
+Nếu chưa chạy SQL hoặc mạng lỗi, lựa chọn cá nhân vẫn hoạt động. Website dùng cấu hình chung đã đọc gần nhất trên máy hoặc Mặc định nếu chưa có. Khi báo chưa lưu, kiểm tra SQL và quyền admin trước khi thử lại.
+
+3. Đổi cho cá nhân
+Bấm bảng màu ở trang chủ, trong menu tài khoản ở Dashboard hoặc cạnh nút bản đồ trong World. “Theo web” nhận lựa chọn chung của Admin. “Mặc định” và “Giáng sinh” chỉ áp dụng cho trình duyệt này, kể cả trang chủ và các lần đăng nhập khác trên cùng trình duyệt. Admin cũng có lựa chọn riêng, hãy chọn “Theo web” để xem đúng chủ đề chung.
+Sáng/tối là tùy chọn độc lập dùng chung với nút mặt trăng cũ. Khi chưa chọn, trang lấy chế độ thiết bị. Tắt “Tuyết rơi dịp Giáng sinh” để giữ cảnh tuyết tĩnh. Khi thiết bị bật giảm chuyển động, tuyết không rơi. Trang làm bài thi, PDF và các màn hình kiểm tra chuyên dụng chỉ nhận màu nền/khung phù hợp, không chèn bảng màu hay tuyết vào nội dung.
+Bản đồ 3D cần WebGL. Bản HTML chơi thử bắt đầu ở Giáng sinh và lưu chủ đề riêng của bản thử. Web thật bắt đầu ở Mặc định.
+
+4. Trở về giao diện cũ
+Chọn Mặc định trong cài đặt chung và chuyển tùy chọn riêng về Theo web. Không cần xóa bảng.
