@@ -253,7 +253,13 @@ Thay tệp trong image/ bằng tệp có cùng tên, đúng định dạng. Đă
 | thong-bao-man-hinh.png | Thông báo sau đăng nhập | PNG trong suốt |
 | logo.png | Đầu trang, chân trang, màn hình chờ | Biểu tượng trắng trong suốt 256 × 256, nền đỏ do giao diện tạo |
 | favicon.png | Tab trình duyệt, bản in bài thi, trang dữ liệu | 96 × 96, có nền |
-| reader.png | Trang chủ và Dashboard | Chân dung PNG tách nền gần vuông, mép dưới sát thân người |
+| reader.png | Trang chủ, đăng nhập và Dashboard · Mặc định | Mochi đọc sách, 640 × 640, nền trong suốt |
+| reader-christmas.webp | Trang chủ, đăng nhập và Dashboard · Giáng sinh | Mochi đọc sách, 640 × 640, nền trong suốt |
+| reader-tet.webp | Trang chủ, đăng nhập và Dashboard · Tết Việt Nam | Mochi đọc sách, 640 × 640, nền trong suốt |
+| reader-sakura.webp | Trang chủ, đăng nhập và Dashboard · Sakura | Mochi đọc sách, 640 × 640, nền trong suốt |
+| reader-beach.webp | Trang chủ, đăng nhập và Dashboard · Summer Beach | Mochi đọc sách, 640 × 640, nền trong suốt |
+| reader-halloween.webp | Trang chủ, đăng nhập và Dashboard · Halloween | Mochi đọc sách, 640 × 640, nền trong suốt |
+| reader-galaxy.webp | Trang chủ, đăng nhập và Dashboard · Galaxy | Mochi đọc sách, 640 × 640, nền trong suốt |
 | reading.png | Minh họa làm bài | Ngang 2:1 |
 | dictionary.png | Minh họa tra từ | Ngang 2:1 |
 | news.png | Minh họa thông báo | Ngang 2:1 |

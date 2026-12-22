@@ -1,0 +1,12 @@
+ReadUp 5.9.5a • Mochi đọc sách
+Dùng trên phiên bản Galaxy 5.9.5. Sao lưu trước khi giải nén bản patch vào thư mục gốc của web. Giữ nguyên thư mục assets và image. Nếu đã sửa mã riêng, so sánh các tệp trước khi ghi đè. Có thể dùng bản full thay cho patch.
+Không chạy thêm SQL. Dùng lại lựa chọn chủ đề và dữ liệu Supabase hiện có. Tải lại bằng Ctrl + F5.
+Trang chủ, Đăng nhập và Dashboard đổi ảnh theo chủ đề hiện hành. Bảng hướng dẫn ảnh ở Dashboard và Admin liệt kê cả 7 tệp. Đổi chủ đề trong bảng màu để kiểm tra. Chọn Theo web để dùng chủ đề do Admin đặt.
+Muốn thay ảnh, thay đúng tên và định dạng trong thư mục image, giữ nền trong suốt và khung vuông 640 × 640. Ảnh mặc định cũng dùng dự phòng khi không tải được ảnh theo chủ đề.
+image/reader.png — Mặc định
+image/reader-christmas.webp — Giáng sinh
+image/reader-tet.webp — Tết Việt Nam
+image/reader-sakura.webp — Sakura
+image/reader-beach.webp — Summer Beach
+image/reader-halloween.webp — Halloween
+image/reader-galaxy.webp — Galaxy

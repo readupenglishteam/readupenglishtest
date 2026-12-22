@@ -1,0 +1,12 @@
+/* Preserve the original square artwork slots and keep each costume clear of the controls. */
+img[data-mochi-reader]{aspect-ratio:1;object-fit:contain;object-position:center bottom}
+body.studio .portrait .float-sound{top:14%;right:-1%;gap:1.25cqw;padding:1.65cqw 2cqw}
+body.studio .portrait .float-sound span{width:11cqw}
+body.studio .portrait .float-word{left:0;bottom:9%;font-size:3.15cqw;padding:2.4cqw 3cqw}
+body.studio .portrait .doodle{z-index:0}
+body.studio .portrait>img[data-mochi-reader]{z-index:1}
+body.ru-dash .study-banner .cu-star{right:2%;top:4%;pointer-events:none}
+@media(max-width:640px){
+ body.studio .portrait .float-sound{min-height:40px;min-width:44px;justify-content:center}
+ body.studio .portrait .float-word{font-size:max(11px,3.15cqw)}
+}

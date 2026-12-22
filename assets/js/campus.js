@@ -27,7 +27,7 @@ if(page==='index'){
  return;
 }
 if(page==='login'){
- main.prepend(make('div','cu-login-art','<b>'+icon('book')+' READUP ENGLISH</b><h1>'+pair('Mỗi ngày một bài đọc.','One story a day.')+'</h1><p>'+pair('Đọc, tra từ và luyện nói trong cùng một buổi học.','Read, look up words and practise speaking in one session.')+'</p><img alt="" src="image/reader.png">'));
+ main.prepend(make('div','cu-login-art','<b>'+icon('book')+' READUP ENGLISH</b><h1>'+pair('Mỗi ngày một bài đọc.','One story a day.')+'</h1><p>'+pair('Đọc, tra từ và luyện nói trong cùng một buổi học.','Read, look up words and practise speaking in one session.')+'</p><img alt="" data-mochi-reader>'));
  return;
 }
 if(page==='assignment'||page==='lml'){
