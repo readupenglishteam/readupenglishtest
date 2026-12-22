@@ -1,0 +1,13 @@
+ReadUp 5.9.1 • Tết Việt Nam
+
+Chơi thử
+Mở ReadUp-World-5.9.1.html bằng Chrome hoặc Cốc Cốc có WebGL. Bản chơi thử mở sẵn chủ đề Tết trên trình duyệt chưa có thiết lập cá nhân. Nếu đã chọn chủ đề khác, bấm nút bảng màu và chọn Tết Việt Nam. Xu trong bản thử chỉ lưu trên máy.
+
+Cập nhật từ 5.9
+1. Sao lưu trang đang dùng. Giải nén bản patch vào thư mục gốc và giữ nguyên cấu trúc tệp. Nếu có sửa riêng trên trang, hãy so sánh trước khi thay thế. Có thể dùng bản full thay cho patch.
+2. Trong Supabase SQL Editor của dự án hiện tại đã cài Pet, chạy UPDATE-TET-5.9.1.sql một lần. Tệp bổ sung tet vào danh sách cho phép, giữ chủ đề đã chọn và cập nhật cách kiểm tra đáp án nhiệm vụ. Không cần chạy lại các SQL cũ.
+3. Đưa tệp web lên hosting. Vào Admin → bảng màu → Admin · Toàn website → Tết Việt Nam → Lưu cho web. Tải lại trang chủ. Nếu bạn đang dùng lựa chọn cá nhân, chuyển về Theo web để nhận thiết lập chung.
+4. Nút bảng màu cho phép lựa chọn Tết Việt Nam, Giáng sinh, Mặc định hoặc Theo web. Sáng/tối và hiệu ứng rơi được lưu riêng trên trình duyệt. Màn hình thi không có hiệu ứng rơi.
+
+Chơi trên bản đồ
+Dùng cần điều khiển hoặc WASD để đến gần phong bao rồi nhảy bằng phím cách hay nút Nhảy. Cũng có thể chạm tên căn nhà rồi chọn Mở lì xì. Làm đúng được 5 xu cho mỗi nhà, tối đa 25 xu mỗi ngày. Giới hạn dùng chung cho mọi chủ đề. Làm lại hoặc đổi chủ đề không nhân đôi xu. Mốc ngày tính theo giờ Việt Nam. Nếu hôm đó đã nhận xu, bạn vẫn có thể mở lại câu hỏi qua tên căn nhà.

@@ -4,10 +4,10 @@ const root=document.documentElement,src=document.currentScript,page=src.dataset.
 const get=k=>{try{return localStorage.getItem(k)}catch{return null}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 const key=demo?'ru.world.demo.':'ru.campus.',pref=key+'season',shared=key+'default',snow=key+'snow';
 const system=matchMedia('(prefers-color-scheme: dark)'),less=matchMedia('(prefers-reduced-motion: reduce)');
-const isDark=()=>root.classList.contains('dark'),valid=x=>['classic','christmas'].includes(x);
+const isDark=()=>root.classList.contains('dark'),valid=x=>['classic','christmas','tet'].includes(x);
 const local=()=>valid(get(pref))?get(pref):'auto';
 const scheme=()=>get('theme')==='dark'||(!get('theme')&&system.matches);
-let team=demo||get(shared)==='christmas'?'christmas':'classic',revision=0,trigger,dialog,ready=false;
+let team=demo?'tet':valid(get(shared))?get(shared):'classic',revision=0,trigger,dialog,ready=false;
 const season=()=>local()==='auto'?team:local();
 const en=()=>root.lang.startsWith('en')||(!root.lang&&get('readup-language')==='en');
 const t=(a,b)=>en()?b:a;
@@ -24,7 +24,7 @@ system.onchange=()=>{if(!get('theme'))root.classList.toggle('dark',system.matche
 less.addEventListener?.('change',apply);
 addEventListener('storage',e=>{
  if(e.key==='theme')root.classList.toggle('dark',scheme());
- if(e.key===shared){revision++;team=get(shared)==='christmas'?'christmas':'classic'}
+ if(e.key===shared){revision++;team=valid(get(shared))?get(shared):'classic'}
  if([shared,snow,pref].includes(e.key))apply()
 });
 async function read(){
@@ -46,13 +46,13 @@ function sync(){
  panel.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===(isDark()?'dark':'light')));
  const check=panel.querySelector('input');check.checked=root.dataset.flakes==='yes';check.disabled=less.matches;
  panel.querySelector('.motion').hidden=!less.matches;
- panel.querySelector('.status').textContent=t('Chủ đề chung','Site theme')+' · '+(team==='christmas'?t('Giáng sinh','Christmas'):t('Mặc định','Classic'));
+ panel.querySelector('.status').textContent=t('Chủ đề chung','Site theme')+' · '+(team==='tet'?t('Tết Việt Nam','Vietnamese Tết'):team==='christmas'?t('Giáng sinh','Christmas'):t('Mặc định','Classic'));
 }
 function open(){
  const localBtn=(id,s)=>'<button data-local="'+id+'"><i class="'+id+'"></i>'+s+'</button>';
  const standard=t('Mặc định','Classic'),winter=t('Giáng sinh','Christmas');
- panel.innerHTML='<button class="close" aria-label="'+t('Đóng','Close')+'">×</button><h2 id="name">'+t('Giao diện','Appearance')+'</h2><p class="status"></p><h3>'+t('Trên trình duyệt này','On this browser')+'</h3><div class="row">'+localBtn('auto',t('Theo web','Use site'))+localBtn('classic',standard)+localBtn('christmas',winter)+'</div><h3>'+t('Độ sáng','Display')+'</h3><div class="row"><button data-mode="light">☀　'+t('Sáng','Light')+'</button><button data-mode="dark">☾　'+t('Tối','Dark')+'</button></div><label><input type="checkbox"> '+t('Tuyết rơi dịp Giáng sinh','Snowfall at Christmas')+'</label><p class="motion">'+t('Thiết bị đang giảm chuyển động.','Reduced motion is on.')+'</p>'+
- (admin?'<hr><h3>'+t('Admin · Toàn website','Admin · Whole site')+'</h3><p>'+t('Áp dụng cho trang chủ và mọi người chọn “Theo web”.','Applies to the homepage and everyone using the site theme.')+'</p><div class="row"><select aria-label="Site theme"><option value="classic">'+standard+'</option><option value="christmas">'+winter+'</option></select><button id="publish">'+t('Lưu cho web','Publish')+'</button></div><p role="status"></p>':'');
+ panel.innerHTML='<button class="close" aria-label="'+t('Đóng','Close')+'">×</button><h2 id="name">'+t('Giao diện','Appearance')+'</h2><p class="status"></p><h3>'+t('Trên trình duyệt này','On this browser')+'</h3><div class="row">'+localBtn('auto',t('Theo web','Use site'))+localBtn('classic',standard)+localBtn('christmas',winter)+localBtn('tet',t('Tết Việt Nam','Vietnamese Tết'))+'</div><h3>'+t('Độ sáng','Display')+'</h3><div class="row"><button data-mode="light">☀　'+t('Sáng','Light')+'</button><button data-mode="dark">☾　'+t('Tối','Dark')+'</button></div><label><input type="checkbox"> '+t('Hiệu ứng tuyết rơi và cánh hoa','Snowfall and falling petals')+'</label><p class="motion">'+t('Thiết bị đang giảm chuyển động.','Reduced motion is on.')+'</p>'+
+ (admin?'<hr><h3>'+t('Admin · Toàn website','Admin · Whole site')+'</h3><p>'+t('Áp dụng cho trang chủ và mọi người chọn “Theo web”.','Applies to the homepage and everyone using the site theme.')+'</p><div class="row"><select aria-label="Site theme"><option value="classic">'+standard+'</option><option value="christmas">'+winter+'</option><option value="tet">'+t('Tết Việt Nam','Vietnamese Tết')+'</option></select><button id="publish">'+t('Lưu cho web','Publish')+'</button></div><p role="status"></p>':'');
  panel.querySelector('.close').onclick=()=>dialog.close();
  panel.querySelectorAll('[data-local]').forEach(b=>b.onclick=()=>{set(pref,b.dataset.local);apply()});
  panel.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{const dark=b.dataset.mode==='dark';set('theme',b.dataset.mode);root.classList.toggle('dark',dark);sync()});
@@ -97,7 +97,7 @@ function mount(){
  button:hover,button[aria-pressed=true]{background:var(--hi);color:var(--active);border-color:var(--active);box-shadow:0 0 0 1px var(--active)}
  button.close{position:absolute;right:20px;top:20px;border-radius:50%;width:36px;padding:0;font-size:23px}
  i{display:block;height:44px;border-radius:8px;margin:0 4px 8px;background:linear-gradient(135deg,#183767 50%,#d8ebff 50%)}i.classic{background:radial-gradient(circle at 72% 77%,#ffda75 15%,transparent 16%),linear-gradient(130deg,#153868 60%,#5084bb 60%)}
- i.christmas{background:radial-gradient(circle at 25% 24%,white 2%,transparent 3%),linear-gradient(155deg,transparent 65%,#e8fffa 66%),#05634e}i.christmas:after{content:'❄';color:white;font-size:24px}
+  .row:has([data-local]){display:grid;grid-template-columns:1fr 1fr}i.tet{background:radial-gradient(circle at 30% 70%,#fba50e 3%,transparent 4%),linear-gradient(130deg,#9c122c,#e8322a);color:#ffdc63;font:32px/44px serif}i.tet:after{content:"✿"}i.christmas{background:radial-gradient(circle at 25% 24%,white 2%,transparent 3%),linear-gradient(155deg,transparent 65%,#e8fffa 66%),#05634e}i.christmas:after{content:'❄';color:white;font-size:24px}
  label{display:flex;align-items:center;gap:8px;margin-top:18px}input{accent-color:#09865c;width:18px;height:18px}hr{margin:18px 0 0;border:0;border-top:1px solid var(--stroke)}#publish{background:#00634c;color:white}
  </style><dialog aria-labelledby="name"><section></section></dialog>`;
  dialog=shadow.querySelector('dialog');dialog.addEventListener('keydown',e=>e.stopPropagation());dialog.addEventListener('keyup',e=>e.stopPropagation());panel=shadow.querySelector('section');dialog.onclick=e=>{if(e.target===dialog)dialog.close()};

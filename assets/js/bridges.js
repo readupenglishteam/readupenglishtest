@@ -398,15 +398,119 @@ for(const [i,[x,z]] of areas.entries()){
 batch(frost,winterRoot);scene.add(winterRoot);frost.clear();
 const winterPaint=new Map([[0x91d962,0xdaf4f4],[0x63b978,0x97cfc9],[0x56b955,0x5baca6],[0x78ce56,0xf1fcff],[0xffbed1,0xffffff],[0xff99b2,0x3bb095],[0xe97797,0x126958],[0x3ab668,0x0b906d],[0x248968,0x096252],[0xcc9156,0x649ba4],[0xffd393,0xc3f3f7],[0x80d1e1,0xffd067],[0xfce4b3,0xe6c594],[0xffeab9,0xffe4b0],[0x7455bd,0x184f60],[0xed6791,0xb92a45],[0x3977c3,0x136251],[0x1aab93,0x048066],...shade.slice(0,8).map(c=>[c,0xe1f8fa])]);
 const nightPaint=new Map([[0x80d1e1,0xffce61],[0x94dae0,0xffe488],[0x91d962,0x509676],[0x78ce56,0x46a98d]]);
+// Tết • scenery is built on first use, separate from the permanent village.
+const festival=new T.Group(),silk=0xe42132,scarlet=0xaf1129,foil=0xffba29,rice=0xffefd0;
+let built=false;
+const festiveColors=new Map([[0x91d962,0xa7cf66],[0xffbed1,0xffd1ce],[0x78ce56,0x98c94c],[0xff99b2,0xff899e],[0xe97797,0xb9345d],[0x3977c3,0x096659],[0xed6791,0xc93956],[0x7455bd,0xb03226],[0x1aab93,0x00816a],[0xfadd9f,0xfad79a],[0xffeab9,0xffdfad],[0x80d1e1,0xffda76],[0x94dae0,0xffe4a3]]);
+const gown=group(cat);
+ball(gown,silk,0,.86,0,.53,.48,.444);
+cone(gown,silk,0,.716,0,.599,.69,.81,24).scale.z=.531;
+cone(gown,foil,0,.382,0,.605,.048,.99,24).scale.z=.537;
+cone(gown,scarlet,0,1.04,0,.485,.18,.78).scale.z=.43;
+cone(gown,foil,0,1.117,0,.413,.046,.94).scale.z=.38;
+for(let j=0;j<4;j++)ball(gown,foil,.065+j*.077,.985-j*.115,.435-j*.008,.042);
+function flower(p,x,y,z,r,c){
+ for(let k=0;k<5;k++){const a=k*2*pi/5;ball(p,c,x+r*.62*Math.cos(a),y+r*.62*Math.sin(a),z,r*.57,r*.57,r*.29)}
+ ball(p,0xff8c16,x,y,z+.023,r*.32)
+}
+flower(gown,-.16,.61,.50,.119,0xffdd58);
+const sleeves=[limbs[1],limbs[3]].map(arm=>{
+ const g=group(arm);cone(g,silk,0,-.112,0,.219,.44,.94);cone(g,foil,0,-.325,0,.224,.055);return g
+});
+const packets=stars.map(({obj})=>{
+ const g=group(obj);g.rotation.x=-.46;g.rotation.z=-.15;
+ box(g,scarlet,0,0,0,.845,1.22,.128);box(g,silk,0,0,.069,.786,1.155,.032);
+ for(const s of [-1,1]){box(g,foil,0,s*.538,.102,.747,.043,.027);box(g,foil,s*.361,0,.102,.033,1.09,.027)}
+ box(g,foil,0,.373,.117,.72,.063,.031);
+ flower(g,0,-.036,.126,.23,0xffdd49);
+ return g
+});
+function makeFestival(){
+ built=true;const layer=new T.Group();
+ function lantern(parent,x,y,z,s){
+  const g=group(parent,x,y,z);g.scale.setScalar(s);
+  cone(g,wood,0,.7,0,.021,.65);
+  ball(g,silk,0,0,0,.41,.465,.41);
+  for(let j=0;j<8;j++){
+   const a=j*pi/4;
+   ball(g,j%2?0xff4933:0xff6c28,.188*Math.cos(a),0,.188*Math.sin(a),.246,.44,.246)
+  }
+  for(const h of [-.391,.391])cone(g,foil,0,h,0,.237,.098);
+  cone(g,foil,0,-.53,0,.042,.24);cone(g,0xf32b2c,0,-.76,0,.101,.32,.48);
+  ball(g,0xffeb91,0,-.577,0,.08)
+ }
+ function cake(parent,x,z,s){
+  const g=group(parent,x,.014,z);g.scale.setScalar(s);g.rotation.y=.4*Math.sign(x);
+  box(g,0x186b38,0,.263,0,1,.5,1);box(g,0x368940,0,.51,0,.98,.025,.98);
+  for(const k of [-.205,.205]){
+   box(g,rice,k,.272,0,.06,.55,1.03);box(g,rice,0,.275,k,1.03,.56,.06)
+  }
+  box(g,scarlet,0,.56,0,.246,.024,.246).rotation.y=pi/4
+ }
+ function mai(x,z,s,pink=false){
+  const g=group(layer,x,0,z);g.scale.setScalar(s);
+  cone(g,scarlet,0,.25,0,.42,.49,1.35);cone(g,foil,0,.474,0,.586,.068);cone(g,0x684027,0,.51,0,.545,.045);
+  cone(g,0x6d392a,0,1.12,0,.117,1.36,.65,9);
+  for(let i=0;i<7;i++){
+   const a=i*2.4,d=i===6?0:.72+.14*Math.sin(i*6.1),u=Math.cos(a)*d,v=Math.sin(a)*d,h=1.53+i*.147;
+   const stem=group(g,0,1.23,0);stem.rotation.y=pi/2-a;
+   const l=Math.hypot(d,h-1.23);cone(stem,0x79422a,0,(h-1.23)/2,d/2,.057,l,.65,7).rotation.x=Math.atan2(d,h-1.23);
+   rock(g,pink?0xff8491:0xf9aa19,u,h,v,.512,.372,.424);
+   for(let j=0;j<5;j++){
+    const q=j*2.4+i;
+    const px=u+.345*Math.cos(q),py=h+.29*Math.sin(q),pz=v+.28;
+    flower(g,px,py,pz,.17,pink?(j%2?0xffc8d1:0xffabb2):(j%2?0xffec64:0xffd62a));
+    if(j===1)rock(g,0x34833b,px+.09,py+.1,pz,.131,.061,.065)
+   }
+  }
+  for(const k of [-1,1]){
+   cone(g,foil,k*.655,1.53,.49,.015,.48);box(g,silk,k*.655,1.25,.49,.188,.312,.058).rotation.z=k*.15;
+   ball(g,foil,k*.655,1.25,.525,.05)
+  }
+ }
+ for(const k of [-1,1]){
+  mai(k*2.04,4.49,.87,k>0);cake(layer,k*1.22,2.39,.78);cake(layer,k*1.76,2.05,.55);
+  for(const z of [5.25,6.5]){
+   cone(layer,0x772620,k*1.14,1.04,z,.067,2.08);
+   box(layer,foil,k*1.02,2.05,z,.49,.064,.07);
+   lantern(layer,k*.863,1.49,z,.56)
+  }
+ }
+ areas.forEach(([x,z],i)=>{
+  const g=group(layer,x/2,0,z/2);g.rotation.y=-x*.046;g.scale.setScalar(.5);
+  for(const k of [-1,1]){
+   lantern(g,k*2.05,2.29,2.19,.67);
+   box(g,scarlet,k*.78,1.53,1.99,.29,1.75,.056);
+   for(let m=0;m<4;m++)box(g,foil,k*.78,.97+.369*m,2.03,.129,.129,.025).rotation.z=pi*.25;
+   for(let n=0;n<3;n++)flower(g,k*(.97+.342*n),1.32,2.13,.142,n===1?0xff6e76:0xffd541)
+  }
+  box(g,foil,0,2.754,2.024,5.014,.087,.06)
+ });
+ for(const [x,z] of locations.slice(0,8)){
+  mai(x-2.33,z+1.01,.79,x>0);cake(layer,x+1.85,z+2,.78);
+  cone(layer,wood,x+2.45,1.35,z+1.55,.078,2.69);box(layer,foil,x+2.23,2.675,z+1.55,.65,.084,.094);
+  lantern(layer,x+2,2.03,z+1.56,.68)
+ }
+ batch(layer,festival);scene.add(festival);
+}
+function setFestival(active){
+ if(active&&!built)makeFestival();
+ festival.visible=gown.visible=active;cat.children[1].visible=cat.children[2].visible=!active;
+ sleeves.forEach(g=>g.visible=active);
+ packets.forEach((g,i)=>{g.visible=active;stars[i].obj.children.slice(0,2).forEach(o=>o.visible=!active)});
+}
+
 function paintSeason(){
+ const tet=document.documentElement.dataset.season==='tet';setFestival(tet);
+
  const winter=document.documentElement.dataset.season==='christmas',dark=document.documentElement.classList.contains('dark');
  winterRoot.visible=winter;
  scene.children[0].intensity=dark?.82:1.75;sun.intensity=dark?1.14:2.32;
- sun.color.setHex(dark?0xafdfff:0xfff7e2);
+ sun.color.setHex(dark?(tet?0xffc89b:0xafdfff):0xfff7e2);
  for(const [mesh,colors] of paintBatches){
-  colors.forEach((c,j)=>{const v=(winter?winterPaint.get(c):null)??(dark?nightPaint.get(c):null)??c;
+  colors.forEach((c,j)=>{const v=(tet?festiveColors.get(c):null)??(winter?winterPaint.get(c):null)??(dark?nightPaint.get(c):null)??c;
    const tint=new T.Color(v);
-   if(dark&&[0xffce61,0xffd067,0xffe488,0xffbe34,0xfff7a6,0xffda82,0xffecaa].includes(v))tint.multiplyScalar(3.2);
+   if(dark&&[0xff4933,0xff6c28,0xffba29,0xffce61,0xffd067,0xffe488,0xffbe34,0xfff7a6,0xffda82,0xffecaa].includes(v))tint.multiplyScalar(3.2);
    mesh.setColorAt(j,tint)
   });
   mesh.instanceColor.needsUpdate=true
