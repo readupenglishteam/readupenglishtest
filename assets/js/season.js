@@ -1,0 +1,107 @@
+(()=>{
+'use strict';
+const root=document.documentElement,src=document.currentScript,page=src.dataset.page,admin=page==='admin',demo=page==='demo',world=page==='atlas'||demo;
+const get=k=>{try{return localStorage.getItem(k)}catch{return null}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const key=demo?'ru.world.demo.':'ru.campus.',pref=key+'season',shared=key+'default',snow=key+'snow';
+const system=matchMedia('(prefers-color-scheme: dark)'),less=matchMedia('(prefers-reduced-motion: reduce)');
+const isDark=()=>root.classList.contains('dark'),valid=x=>['classic','christmas'].includes(x);
+const local=()=>valid(get(pref))?get(pref):'auto';
+const scheme=()=>get('theme')==='dark'||(!get('theme')&&system.matches);
+let team=demo||get(shared)==='christmas'?'christmas':'classic',revision=0,trigger,dialog,ready=false;
+const season=()=>local()==='auto'?team:local();
+const en=()=>root.lang.startsWith('en')||(!root.lang&&get('readup-language')==='en');
+const t=(a,b)=>en()?b:a;
+function apply(){
+ root.dataset.season=season();root.dataset.ruPage=page;
+ root.dataset.flakes=get(snow)!=='off'&&!less.matches?'yes':'no';
+ window.dispatchEvent(new CustomEvent('readupseason'));
+ if(trigger){if(trigger.classList.contains('menu'))trigger.lastChild.textContent=t('Chủ đề','Theme');trigger.title=trigger.ariaLabel=t('Chủ đề và giao diện','Theme and appearance')}
+ if(dialog?.open)sync()
+}
+root.classList.toggle('dark',scheme());apply();
+new MutationObserver(apply).observe(root,{attributes:true,attributeFilter:['class','lang']});
+system.onchange=()=>{if(!get('theme'))root.classList.toggle('dark',system.matches)};
+less.addEventListener?.('change',apply);
+addEventListener('storage',e=>{
+ if(e.key==='theme')root.classList.toggle('dark',scheme());
+ if(e.key===shared){revision++;team=get(shared)==='christmas'?'christmas':'classic'}
+ if([shared,snow,pref].includes(e.key))apply()
+});
+async function read(){
+ if(demo||!/^https?:$/.test(location.protocol))return;
+ const id=++revision;
+ try{
+ const res=await fetch('https://klovtvjfvfenhkvifujy.supabase.co/rest/v1/readup_theme?select=season&limit=1',{headers:{apikey:'sb_publishable_WevQJCkdgfwbgnUoNu1SfA_Ec9hT49-'},cache:'no-store'});
+ if(!res.ok)return;
+ const value=(await res.json())[0]?.season;
+ if(valid(value)&&revision===id){team=value;set(shared,team);ready=true;apply()}
+ }catch{}
+}
+read();addEventListener('pageshow',e=>{if(e.persisted)read()});
+const icon='<svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.8"><path d="M12 2a10 10 0 1 0 0 20c4 0 .5-4.5 3.5-5.5h2C24 16.5 24 2 12 2Z"/><g stroke="none"><circle cx="7" cy="10" r="1.65" fill="#f66371"/><circle cx="12" cy="6.8" r="1.65" fill="#e4a52a"/><circle cx="17" cy="10" r="1.65" fill="#16a683"/><circle cx="7.4" cy="15" r="1.65" fill="#5d89ee"/></g></svg>';
+let panel;
+function sync(){
+ dialog.classList.toggle('night',isDark());
+ panel.querySelectorAll('[data-local]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.local===local()));
+ panel.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===(isDark()?'dark':'light')));
+ const check=panel.querySelector('input');check.checked=root.dataset.flakes==='yes';check.disabled=less.matches;
+ panel.querySelector('.motion').hidden=!less.matches;
+ panel.querySelector('.status').textContent=t('Chủ đề chung','Site theme')+' · '+(team==='christmas'?t('Giáng sinh','Christmas'):t('Mặc định','Classic'));
+}
+function open(){
+ const localBtn=(id,s)=>'<button data-local="'+id+'"><i class="'+id+'"></i>'+s+'</button>';
+ const standard=t('Mặc định','Classic'),winter=t('Giáng sinh','Christmas');
+ panel.innerHTML='<button class="close" aria-label="'+t('Đóng','Close')+'">×</button><h2 id="name">'+t('Giao diện','Appearance')+'</h2><p class="status"></p><h3>'+t('Trên trình duyệt này','On this browser')+'</h3><div class="row">'+localBtn('auto',t('Theo web','Use site'))+localBtn('classic',standard)+localBtn('christmas',winter)+'</div><h3>'+t('Độ sáng','Display')+'</h3><div class="row"><button data-mode="light">☀　'+t('Sáng','Light')+'</button><button data-mode="dark">☾　'+t('Tối','Dark')+'</button></div><label><input type="checkbox"> '+t('Tuyết rơi dịp Giáng sinh','Snowfall at Christmas')+'</label><p class="motion">'+t('Thiết bị đang giảm chuyển động.','Reduced motion is on.')+'</p>'+
+ (admin?'<hr><h3>'+t('Admin · Toàn website','Admin · Whole site')+'</h3><p>'+t('Áp dụng cho trang chủ và mọi người chọn “Theo web”.','Applies to the homepage and everyone using the site theme.')+'</p><div class="row"><select aria-label="Site theme"><option value="classic">'+standard+'</option><option value="christmas">'+winter+'</option></select><button id="publish">'+t('Lưu cho web','Publish')+'</button></div><p role="status"></p>':'');
+ panel.querySelector('.close').onclick=()=>dialog.close();
+ panel.querySelectorAll('[data-local]').forEach(b=>b.onclick=()=>{set(pref,b.dataset.local);apply()});
+ panel.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{const dark=b.dataset.mode==='dark';set('theme',b.dataset.mode);root.classList.toggle('dark',dark);sync()});
+ panel.querySelector('input').onchange=e=>{set(snow,e.target.checked?'on':'off');apply()};
+ if(admin){
+  const select=panel.querySelector('select'),save=panel.querySelector('#publish'),msg=panel.querySelector('[role=status]');
+  select.value=team;
+  if(!ready)msg.textContent=t('Chưa đọc được cấu hình chung. Kiểm tra kết nối và SETUP-THEMES.sql.','Site settings unavailable. Check connection and SETUP-THEMES.sql.');
+  save.onclick=async()=>{
+   const value=select.value;save.disabled=select.disabled=true;msg.textContent='…';
+   try{
+    const {data,error}=await sbClient.rpc('readup_publish_theme',{next_season:value});
+    if(error||data!==value)throw Error();
+    revision++;team=value;ready=true;set(shared,team);apply();
+    msg.textContent=t('Đã lưu. Tải lại trang khác để xem.','Saved. Refresh other pages to see the change.')
+   }catch{msg.textContent=t('Chưa lưu. Kiểm tra quyền Admin, kết nối và SETUP-THEMES.sql.','Not saved. Check admin access, connection and SETUP-THEMES.sql.')}
+   finally{save.disabled=select.disabled=false}
+  }
+ }
+ sync();dialog.showModal()
+}
+function mount(){
+ if(['exam','test','preview','qr-display','checkin','reader'].includes(page))return;
+ const snowfield=document.createElement('div');snowfield.id='ruSnow';snowfield.ariaHidden='true';document.body.append(snowfield);
+ trigger=document.createElement('button');trigger.type='button';trigger.id='ruPalette';trigger.innerHTML=icon;trigger.onclick=open;
+ const next=document.querySelector('#themeBtn,button#theme,button[onclick*="toggleDarkMode"],button[onclick*="toggleTheme"]');
+ if(world)document.querySelector('#views').prepend(trigger);
+ else if(page==='adventure'){trigger.className='floating';document.body.append(trigger)}
+ else if(next){
+  next.before(trigger);
+  if(next.classList.contains('w-full')){trigger.className='menu';trigger.append(t('Chủ đề','Theme'))}
+ }else{trigger.className='floating';document.body.append(trigger)}
+ const node=document.createElement('div');node.id='ruAppearance';document.body.append(node);
+ const shadow=node.attachShadow({mode:'open'});
+ shadow.innerHTML=`<style>
+ dialog{font:500 14px/1.5 ReadUp,Be,system-ui,sans-serif;color:#17334a;background:#fff;border:0;border-radius:26px;padding:25px;width:min(388px,calc(100vw - 72px));max-height:82dvh;box-shadow:0 24px 80px #021c3277;--stroke:#d8e4ea;--text:#486275;--active:#006750;--hi:#e3f7ef}
+ dialog.night{color:#e8f9f6;background:#102837;--stroke:#365364;--text:#b6d6db;--active:#8ef4cf;--hi:#134840;color-scheme:dark}
+ dialog::backdrop{background:#00172b80;backdrop-filter:blur(5px)}
+ h2{margin:0;font-size:24px;letter-spacing:-.7px}h3{margin:20px 0 8px;font-size:14px}p{margin:5px 0 10px;color:var(--text);font-size:13px}
+ .row{display:flex;gap:8px}button,select{font:inherit;color:inherit;border:1px solid var(--stroke);padding:10px 4px;border-radius:13px;cursor:pointer;flex:1;background:transparent;font-size:13px;font-weight:700}
+ select{padding:9px;background:Canvas;color:CanvasText}
+ button:hover,button[aria-pressed=true]{background:var(--hi);color:var(--active);border-color:var(--active);box-shadow:0 0 0 1px var(--active)}
+ button.close{position:absolute;right:20px;top:20px;border-radius:50%;width:36px;padding:0;font-size:23px}
+ i{display:block;height:44px;border-radius:8px;margin:0 4px 8px;background:linear-gradient(135deg,#183767 50%,#d8ebff 50%)}i.classic{background:radial-gradient(circle at 72% 77%,#ffda75 15%,transparent 16%),linear-gradient(130deg,#153868 60%,#5084bb 60%)}
+ i.christmas{background:radial-gradient(circle at 25% 24%,white 2%,transparent 3%),linear-gradient(155deg,transparent 65%,#e8fffa 66%),#05634e}i.christmas:after{content:'❄';color:white;font-size:24px}
+ label{display:flex;align-items:center;gap:8px;margin-top:18px}input{accent-color:#09865c;width:18px;height:18px}hr{margin:18px 0 0;border:0;border-top:1px solid var(--stroke)}#publish{background:#00634c;color:white}
+ </style><dialog aria-labelledby="name"><section></section></dialog>`;
+ dialog=shadow.querySelector('dialog');dialog.addEventListener('keydown',e=>e.stopPropagation());dialog.addEventListener('keyup',e=>e.stopPropagation());panel=shadow.querySelector('section');dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
+ apply()
+}
+document.addEventListener('DOMContentLoaded',mount,{once:true})
+})();

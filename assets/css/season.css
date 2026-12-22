@@ -1,0 +1,76 @@
+html body button#ruPalette{display:inline-flex!important;align-items:center;justify-content:center;width:38px;height:38px;min-height:0;padding:0;box-sizing:border-box;flex:none;cursor:pointer;border-radius:50%;border:1px solid #73979e38;background:#f0f6f9;color:#153868;box-shadow:none;pointer-events:auto}
+html.dark body button#ruPalette{color:#ecfffa;background:#183546}
+html body button#ruPalette:hover{outline:2px solid #32ad90}
+html body button#ruPalette.menu{width:100%;border-radius:6px;justify-content:flex-start;gap:9px;padding-left:13px;font:600 13px/1.4 ReadUp,sans-serif}
+html body button#ruPalette.floating{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:14px;z-index:55;box-shadow:0 3px 16px #16394330}
+html body #views button#ruPalette{width:44px;height:44px;background:#fffdf5;color:#15415a}
+#ruSnow{display:none;position:fixed;inset:0;pointer-events:none!important;overflow:hidden;z-index:9;contain:strict}
+html[data-season=christmas][data-flakes=yes] body:not(.inGame):not(:has(dialog[open])) #ruSnow{display:block}
+#ruSnow:after,#ruSnow:before{content:'';position:absolute;inset:-270px -90px 0;background:radial-gradient(circle at 17px 31px,#fff 1.7px,transparent 2.3px),radial-gradient(circle at 140px 117px,#fffe 1.2px,transparent 2px),radial-gradient(circle at 71px 202px,#fff 2px,transparent 2.8px),radial-gradient(circle at 182px 220px,#fffc 1.4px,transparent 2px);background-size:229px 263px;animation:ruDrift 10s linear infinite;opacity:.78}
+#ruSnow:after{animation-duration:16s;animation-delay:-7s;opacity:.52;left:-152px}
+@keyframes ruDrift{0%{transform:translate3d(0,0,0)}50%{transform:translate3d(28px,131.5px,0)}100%{transform:translate3d(0,263px,0)}}
+@media(prefers-reduced-motion:reduce){html #ruSnow{display:none!important}}
+html:root[data-season=christmas]{
+ --desk:#e4f3ec;--sheet:#fbfffb;--pen:#113a32;--line-cu:#c5dfd3;--soft-ink:#43635c;--board:#07503f;--blue:#056854;--sun:#ffdc86;
+ --ruby:#b6263b;--tool:#deefe7;--hair:var(--line-cu);--type:var(--pen);--sub:var(--soft-ink);--tint:#e3f4eb;--paper:var(--sheet);--bg:var(--desk);--ink:var(--pen);--line:var(--line-cu);--soft:var(--soft-ink);--wash:var(--desk);--brand:#006048;--ru-pastel-page:var(--desk);--ru-pastel-header:var(--sheet);--ru-pastel-surface:var(--sheet);--ru-pastel-soft:var(--desk);
+ --ru-pastel-glow-1:#259d791a;--ru-pastel-glow-2:#9bcfc31f;--ru-pastel-glow-3:#7adbc01c;
+ --sea:radial-gradient(ellipse at 48% 38%,#9af2e2,#45bba8 60%,#1b8b87);
+ --garland:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='40' viewBox='0 0 192 40'%3E%3Cpath d='M0 0 Q96 42 192 0' fill='none' stroke='%23042225' stroke-width='2'/%3E%3Cg stroke='%23ffefd0' stroke-width='1'%3E%3Cellipse cx='16' cy='11' rx='3' ry='5' fill='%23ffcb61'/%3E%3Cellipse cx='48' cy='20' rx='3' ry='5' fill='%23ff6971'/%3E%3Cellipse cx='80' cy='25' rx='3' ry='5' fill='%23fff4c0'/%3E%3Cellipse cx='112' cy='25' rx='3' ry='5' fill='%236dfedb'/%3E%3Cellipse cx='144' cy='20' rx='3' ry='5' fill='%23ffcb61'/%3E%3Cellipse cx='176' cy='11' rx='3' ry='5' fill='%23ff6971'/%3E%3C/g%3E%3C/svg%3E")
+}
+html:root.dark[data-season=christmas]{--desk:#061e1d;--sheet:#102f2d;--pen:#eefaf4;--line-cu:#285048;--soft-ink:#b1d5c9;--board:#042f2a;--blue:#92efd1;--tool:#1d413b;--brand:#98f9d4;--tint:#143a32;--ruby:#ff8e91;--sea:radial-gradient(ellipse at 46% 45%,#105457,#06353e 65%,#041f2f)}
+html[data-season=christmas] body[data-campus]{background-color:var(--desk)!important}
+html[data-season=christmas] body[data-campus]>header:first-of-type{border-bottom:2px solid #0a775f!important}
+html[data-season=christmas] body[data-campus] :is(.ri-hero,.cu-login-art,.study-banner,.ri-cta){
+ position:relative;background-color:var(--board)!important;background-image:var(--garland),radial-gradient(ellipse at 80% 54%,#31be893a,transparent 62%),var(--grid)!important;background-size:192px 40px,100% 100%,34px 34px,34px 34px!important;background-repeat:repeat-x,no-repeat,repeat,repeat!important;background-position:top center,center,center,center!important}
+html[data-season=christmas] .studio .ri-hero:after{content:'';position:absolute;inset:auto 0 -1px;height:28px;background:radial-gradient(ellipse 27% 100% at 15% 131%,#f5ffff 95%,transparent 96%),radial-gradient(ellipse 35% 85% at 58% 145%,#d8f5ee 95%,transparent 96%),radial-gradient(ellipse 30% 105% at 95% 120%,#f2ffff 95%,transparent 96%);pointer-events:none}
+html[data-season=christmas] .studio .portrait:before{background:linear-gradient(145deg,#bee9ce,#49be99);box-shadow:inset 0 9px #f7fffb}
+html[data-season=christmas] .studio .ri-hero h1 span:last-child{color:#ffdc86}
+html[data-season=christmas] .studio .ri-login{background:#b52239;color:white}
+html[data-season=christmas] .studio .shortcuts a{border-top:4px solid #fff;box-shadow:0 3px 10px #02382310}
+html[data-season=christmas] .studio .shortcuts i:first-child{color:var(--blue)}
+html[data-season=christmas] body:is(.ru-dash,.ru-login) :is(.study-banner,.cu-login-art){padding-top:48px}
+html[data-season=christmas] :is(.study-banner,.cu-login-art):before{background:#67c59b;box-shadow:inset 0 9px #fff}
+html[data-season=christmas] .cu-jumps a{border-color:var(--line-cu)!important}
+html[data-season=christmas] :is(.ri-header,.ru-hd,header.staff){box-shadow:0 3px 12px #08393112!important}
+html[data-season=christmas] body.sailing{background:var(--sea)}
+html.dark[data-season=classic] body.sailing{background:radial-gradient(ellipse at 50% 38%,#1d6687,#0c3556 70%,#09223f)}
+html.dark body.sailing :is(header>div,nav,#pilot #views button,#pilot #stars,#houses .pin,#isles button,#isles button.here,#isles button.going){background:#102a41!important;color:#ecfff9!important;border-color:#ffffff24}
+html.dark body.sailing :is(#houses .pin,#isles button):after{border-top-color:#102a41}
+html.dark body.sailing header :is(button,a):not(#cup){color:#ecfff9!important;background:#ffffff0a!important}
+html.dark body.sailing #isles button span{color:#ccefea}
+html.dark body.sailing :is(#isles button .symbol,#houses .pin i){color:#ffda79}
+html[data-season=christmas] body.sailing :is(#arrival,#manual){background:linear-gradient(135deg,#073632,#12544b);color:white}
+html[data-season=christmas] body.sailing :is(#houses .pin,#isles button){box-shadow:0 3px #07393238,inset 0 3px #caeee7}
+html[data-season=christmas] body.sailing #pilot #hop{background:#bc2944;color:white;box-shadow:0 4px #70182e}
+html[data-season=christmas] body.sailing #pad{background:#0c514e77}
+html[data-season=christmas] body.sailing #hint{background:#043f35}
+html[data-season=christmas][data-ru-page=island] body{background:#092f29}
+html[data-season=christmas]:is([data-ru-page=atlas],[data-ru-page=demo]) body:not(.sailing){background:linear-gradient(140deg,#062c31,#105645)}
+html[data-season=christmas] body.sailing #houses .pin i{color:#c13746}
+html.dark[data-season=christmas] body.sailing #houses .pin i{color:#ffdd83}
+@media(max-width:760px){
+ html body button#ruPalette{width:32px;height:32px}
+ html body #views button#ruPalette{width:37px;height:37px}
+ html body #pilot #views{gap:5px}
+ html[data-season=christmas] body[data-campus] :is(.ri-hero,.cu-login-art,.study-banner,.ri-cta){background-size:125px 26px,100% 100%,34px 34px,34px 34px!important}
+}
+@media(max-width:420px){.ri-header .ri-actions{gap:3px!important}.ri-header__row{padding-inline:10px!important}}
+@media print{#ruPalette,#ruSnow{display:none!important}}
+html:root[data-season=christmas]:is([data-ru-page=studio],[data-ru-page=database]){--soft:var(--desk);--card:var(--sheet);--surface:var(--sheet);--muted:var(--soft-ink)}
+html:root.dark[data-season=christmas]{--brand:#096b56}
+html[data-ru-page=reader]:not(.dark) body{background:#dae5ef}
+html[data-ru-page=reader][data-season=christmas] body{background:var(--desk)}
+html[data-ru-page=reader][data-season=christmas] :is(header,nav,aside){background:#092f2a}
+html[data-ru-page=reader][data-season=christmas] :is(button,a,input){background:#14584b}
+html[data-ru-page=reader][data-season=christmas] [aria-pressed=true]{background:#097d67}
+html[data-ru-page=Nghe-thu][data-season=christmas] body{background:var(--desk);color:var(--pen)}
+html[data-ru-page=Nghe-thu][data-season=christmas] header{background:var(--board)}
+html.dark[data-ru-page=Nghe-thu] body{background:#0e202c;color:#ecf8fd}
+html.dark[data-ru-page=Nghe-thu] section button:not(.on){background:#1b3a43;color:#fff;box-shadow:0 3px #345762}
+html[data-season=christmas] :is(body[data-campus=admin],body[data-campus=teacher],body[data-campus=assignment],body[data-campus=profile],body[data-campus=lml],body[data-campus=post]) main>section.bg-white{background-color:var(--sheet)!important;border-color:var(--line-cu)!important}
+html[data-season=christmas] body[data-campus] :is(#bgFx,.ru-page-loader){background-color:var(--desk)!important}
+html[data-season=christmas] body[data-campus] #bgFx>div{opacity:.08}
+html[data-ru-page=adventure] body:has(#game:not([hidden])) #ruSnow{display:none}
+html[data-season=christmas] body[data-campus] .ru-page-loader__bar{background:#0d8c67}
+html[data-season=christmas] body[data-campus] .cu-jumps>a{background-color:var(--sheet)!important}
+@media(max-width:365px){html[data-ru-page=index] .ri-brand__name{display:none!important}html[data-ru-page=index] .ri-header__row{padding-inline:7px!important}}

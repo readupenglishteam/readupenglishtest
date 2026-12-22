@@ -37,12 +37,12 @@ const portrait=innerHeight>innerWidth*1.25,X=portrait?13.5:19,Z=portrait?25:20,R
 const land=new T.Group(),cube=box,cyl=cone,white=W;
 const edge=[],links=locations.map(()=>[]),waterline=-.56;
 const flat=(p,c,x,y,z,w,d)=>mesh(p,geo.disk??=new T.CircleGeometry(1,12).rotateX(-pi/2),c,x,y,z,w,1,d);
-function batch(root){
+const paintBatches=[];function batch(root,target=scene){
  root.updateMatrixWorld(true);const buckets=new Map();
  root.traverse(o=>{if(o.isMesh){if(!buckets.has(o.geometry))buckets.set(o.geometry,[]);buckets.get(o.geometry).push(o)}});
  for(const [g,items] of buckets){
   const m=new T.InstancedMesh(g,new T.MeshStandardMaterial({roughness:.92}),items.length);
-  items.forEach((o,j)=>{m.setMatrixAt(j,o.matrixWorld);m.setColorAt(j,o.material.color)});scene.add(m)
+  items.forEach((o,j)=>{m.setMatrixAt(j,o.matrixWorld);m.setColorAt(j,o.material.color)});target.add(m);paintBatches.push([m,items.map(o=>o.material.color.getHex())])
  }
 }
 const shade=[0x8cd559,0x65c8af,0xffd478,0x9ed17b,0x4ad7e3,0xb59adc,0xd8f4ff,0x7dd2b8,0xa7dc64];
@@ -334,6 +334,86 @@ for(let i=0;i<8;i++)ball(tail,i<6?fur:white,i*.085,i*i*.016,-i*.114,.145);
 const heroScene=new T.Scene();
 heroScene.add(scene.children[0].clone(),sun.clone(),player);
 r.autoClear=false;
+// One instanced winter layer. Keep the original island geometry and routes.
+const winterRoot=new T.Group(),frost=new T.Group(),snowWhite=0xf3fdff,holly=0xc92443;
+const fir=(x,z,h)=>{
+ const g=group(frost,x,0,z);g.scale.setScalar(h);
+ cone(g,wood,0,.31,0,.12,.63);
+ for(let k=0;k<3;k++){
+  const a=.78+.41*k,d=.75-.15*k;
+  cone(g,k===0?0x075646:0x088062,0,a,0,d,1.06,0,9);
+  cone(g,snowWhite,0,a+.13,0,d*.78,.86,0,9);
+  for(let j=0;j<6;j++)ball(g,[gold,holly,0xfff2a4][(j+k)%3],Math.cos(j*1.047)*d*.88,a-.39,Math.sin(j*1.047)*d*.88,.066)
+ }
+ rock(g,gold,0,2.19,0,.16,.23,.16)
+};
+function gift(x,z,k,c){
+ const g=group(frost,x,.01,z);g.scale.setScalar(k);g.rotation.y=.22*x;
+ box(g,c,0,.34,0,.82,.65,.8);box(g,c,0,.71,0,.9,.15,.88);
+ box(g,0xffcb51,0,.4,0,.135,.81,.9);box(g,0xffcb51,0,.4,0,.914,.81,.135);
+ for(let side of [-1,1])ball(g,gold,side*.105,.86,0,.146,.071,.08).rotation.z=.48*side
+}
+function snowman(x,z,k){
+ const g=group(frost,x,.01,z);g.scale.setScalar(k);
+ ball(g,snowWhite,0,.44,0,.46);ball(g,snowWhite,0,1.03,0,.355);
+ for(const s of [-1,1]){
+  ball(g,navy,s*.125,1.08,.316,.042);
+  box(g,wood,s*.54,.61,0,.54,.045,.05).rotation.z=s*.58
+ }
+ for(const y of [.34,.54])ball(g,navy,0,y,.454,.04);
+ cone(g,0xff831d,0,.995,.443,.065,.29,.02).rotation.x=1.34;
+ cone(g,holly,0,.797,0,.339,.146);box(g,holly,.165,.69,.37,.12,.32,.072);
+ cone(g,navy,0,1.34,0,.42,.075);cone(g,navy,0,1.496,0,.261,.29);
+ cone(g,holly,0,1.402,0,.27,.093)
+}
+for(const side of [-1,1]){
+ fir(side*2.03,4.19,1.1);fir(side*2.94,4.72,.75);
+ gift(side*1.27,4.16,.61,holly);gift(side*1.56,4.52,.38,0x087b64);
+ for(let i=0;i<7;i++)ball(frost,snowWhite,side*(1.5+i*.33),.018,4.78-i*.06,.4,.16,.315)
+}
+snowman(-1.19,2.15,.9);snowman(1.19,2.17,.72);
+for(const [i,[x,z]] of locations.slice(0,8).entries()){
+ fir(x-2.39,z-1.25,.9);
+ snowman(x+1.8,z+1.94,.78);gift(x+1.17,z+2.2,.43,holly);
+ for(let j=0;j<18;j++){
+  const a=j*pi/9;if(Math.min(Math.abs(Math.sin(a)),Math.abs(Math.cos(a)))<.31)continue;
+  ball(frost,snowWhite,x+Math.cos(a)*3.57,.038,z+Math.sin(a)*3.57,.53,.16,.46)
+ }
+}
+for(const [i,[x,z]] of areas.entries()){
+ const g=group(frost,x/2,0,z/2);g.scale.setScalar(.5);g.rotation.y=-x*.046;
+ for(let j=0;j<5;j++){
+  if(i===1&&j>1)continue;
+  box(g,snowWhite,0,3.19+j*.21,0,4.94-j*.36,.092,3.83-j*.67)
+ }
+ for(let j=-9;j<=9;j++){
+  const y=2.99-.16*Math.cos(j*.65);
+  ball(g,snowWhite,j*.253,3.01,1.91,.223,.139+.062*Math.cos(j),.154);
+  box(g,0x084332,j*.253,y-.093,2.02,.27,.045,.05);
+  ball(g,[0xffbe34,0xd7274e,0x3ad8b0,0xfff7a6][(j+9)%4],j*.253,y-.219,2.05,.087,.126,.087)
+ }
+ for(const j of [-1,1])ball(g,snowWhite,j*1.33,1.24,1.91,.603,.091,.16);
+ for(let j=0;j<12;j++)rock(g,j%3===0?holly:0x087c51,.298*Math.sin(j*pi/6),1.66+.298*Math.cos(j*pi/6),2.08,.111)
+}
+batch(frost,winterRoot);scene.add(winterRoot);frost.clear();
+const winterPaint=new Map([[0x91d962,0xdaf4f4],[0x63b978,0x97cfc9],[0x56b955,0x5baca6],[0x78ce56,0xf1fcff],[0xffbed1,0xffffff],[0xff99b2,0x3bb095],[0xe97797,0x126958],[0x3ab668,0x0b906d],[0x248968,0x096252],[0xcc9156,0x649ba4],[0xffd393,0xc3f3f7],[0x80d1e1,0xffd067],[0xfce4b3,0xe6c594],[0xffeab9,0xffe4b0],[0x7455bd,0x184f60],[0xed6791,0xb92a45],[0x3977c3,0x136251],[0x1aab93,0x048066],...shade.slice(0,8).map(c=>[c,0xe1f8fa])]);
+const nightPaint=new Map([[0x80d1e1,0xffce61],[0x94dae0,0xffe488],[0x91d962,0x509676],[0x78ce56,0x46a98d]]);
+function paintSeason(){
+ const winter=document.documentElement.dataset.season==='christmas',dark=document.documentElement.classList.contains('dark');
+ winterRoot.visible=winter;
+ scene.children[0].intensity=dark?.82:1.75;sun.intensity=dark?1.14:2.32;
+ sun.color.setHex(dark?0xafdfff:0xfff7e2);
+ for(const [mesh,colors] of paintBatches){
+  colors.forEach((c,j)=>{const v=(winter?winterPaint.get(c):null)??(dark?nightPaint.get(c):null)??c;
+   const tint=new T.Color(v);
+   if(dark&&[0xffce61,0xffd067,0xffe488,0xffbe34,0xfff7a6,0xffda82,0xffecaa].includes(v))tint.multiplyScalar(3.2);
+   mesh.setColorAt(j,tint)
+  });
+  mesh.instanceColor.needsUpdate=true
+ }
+}
+paintSeason();window.addEventListener('readupseason',paintSeason);
+
 const keys=new Set(),pad=$('#pad'),knob=$('#knob'),hint=$('#hint'),resume=$('#reopen');
 let enabled=false,paused=false,en=false,wide=false,stick,dx=0,dz=0,y=0,vy=0,run=0,previous=0,clock=0,raf=0,entered=8;
 let path=[],goal=-1,fx=0,fz=0,scale=0,width=0,height=0,tilt=.65,labelsList=[];
