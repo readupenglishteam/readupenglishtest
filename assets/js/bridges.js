@@ -185,7 +185,7 @@ for(const [x,z,s] of [[-7.1,-6,.78],[7,6.6,1],[-21,5.8,.78],[21,-6.7,1.06],[-8,1
 }
 batch(land);land.clear();
 const areas=window.campusAreas,trees=[];
-function campus(){
+const normalTrees=group(scene);function campus(){
  const land=group(scene);land.scale.setScalar(.5);
 const pi=Math.PI,tau=pi*2,white=0xfff9e9,ink=0x29304a,red=0xf04449,gold=0xffbf2c,wood=0x985835;
 let seed=755;
@@ -210,9 +210,9 @@ for(const [x,z] of [...areas,[0,13.8]]){
  cube(road,0xfadd9f,0,.015,length/2,2.1,.025,length);
  for(let i=4.35;i<length-.5;i+=.87)for(const j of [-1,1])cube(road,i%2<1?0xffeab9:0xfce4b3,j*.49,.04,i,.92,.045,.79)
 }
-function tree(x,z,h,pink=false){
+const groveRoot=new T.Group();groveRoot.scale.setScalar(.5);function tree(x,z,h,pink=false){
  if(Math.abs(z)<1.22||z< -7&&Math.abs(x-3.4)<1.4)return;shade(x,z,.71*h,.52*h);
- const a=group(land,x,0,z);a.scale.setScalar(h);
+ const a=group(groveRoot,x,0,z);a.scale.setScalar(h);
  cyl(a,wood,0,.65,0,.145,1.3,.76,9);
  const colors=pink?[0xe97797,0xff99b2,0xffbed1]:[0x248968,0x3ab668,0x78ce56];
  for(let i=0;i<3;i++)leaf(a,colors[i],i===1?-.18:.05,1.16+.44*i,0,.83-i*.11,.76,.78-i*.09)
@@ -283,7 +283,7 @@ function building(a,i){
  a.pin=b;$('#houses').append(b);a.anchor=new T.Vector3(x,[5.45,6.85,4.65,5.12,5.52][i],z)
 }
 
- areas.forEach(building);batch(land);scene.remove(land);
+ batch(groveRoot,normalTrees);areas.forEach(building);batch(land);scene.remove(land);
  const decor=group(scene);decor.scale.setScalar(.5);
 const starShape=new T.Shape();
 for(let k=0;k<10;k++){
@@ -607,15 +607,98 @@ function setSpring(active){
  sweets.forEach((g,i)=>{g.visible=active;if(active)stars[i].obj.children.slice(0,2).forEach(o=>o.visible=false)})
 }
 
+const shore=group(scene),fronds=[],foam=[],outfit=[],drinks=[];
+const sandPaint=new Map([[0x91d962,0xffdf99],[0x63b978,0xe9af65],[0xcc9156,0xefaf62],[0xffd393,0xfff4c8],[0xfadd9f,0xefbc78],[0x3977c3,0x158ad1],[0xed6791,0xff6653],[0x7455bd,0x8958cc],[0x1aab93,0x00af99],[0x80d1e1,0xffda82],[0x995232,0x874d30],[0xd98b4f,0xd99047]]);
+function beachBuild(){
+ const layer=new T.Group(),coral=0xff4838,aqua=0x06aeb4;
+ const shirt=group(cat);outfit.push(shirt);
+ ball(shirt,aqua,0,.81,0,.544,.46,.46);
+ cone(shirt,aqua,0,.77,0,.554,.55,.89,20).scale.z=.46;
+ const shades=group(head,0,.063,.898);outfit.push(shades);
+ box(shades,navy,0,.055,0,1.57,.089,.06);
+ for(const d of [-1,1]){
+  ball(shades,0xffbd21,d*.367,0,.01,.354,.28,.084);
+  ball(shades,0x0b2343,d*.367,0,.052,.311,.242,.08);
+  box(shades,0x88efed,d*.367-.058,.044,.13,.043,.22,.015).rotation.z=-.52;
+  const sleeve=group(limbs[d<0?1:3]);outfit.push(sleeve);
+  ball(sleeve,aqua,d*.07,-.078,0,.24,.27,.26);
+  flower(sleeve,d*.104,-.1,.24,.111,gold);
+  box(shirt,W,d*.118,1,.419,.105,.39,.055).rotation.z=-d*.7;
+  flower(shirt,d*.268,.78,.437,.142,coral);flower(shirt,d*.116,.62,.46,.075,W);
+ }
+ for(const {obj} of stars){
+  const cup=group(obj);drinks.push(cup);
+  rock(cup,0x63ab17,0,0,0,.557,.53,.56);
+  cone(cup,W,0,.372,0,.439,.19,.69);
+  cone(cup,0xb96828,0,.471,0,.2,.021);
+  cone(cup,coral,.135,.752,0,.046,.67).rotation.z=-.36;
+  cone(cup,coral,.379,1.054,0,.045,.32).rotation.z=1.49;
+  flower(cup,-.27,.29,.381,.21,0xff4772)
+ }
+ const leafShape=new T.BufferGeometry(),verts=[];
+ for(let j=0;j<8;j++){
+  const angle=j*pi/4,dy=j%2?.18:0;
+  const pt=(u,s)=>{const w=Math.sin(u*pi)*.236*s;return [Math.sin(angle)*u+Math.cos(angle)*w,Math.sin(u*pi)*.31-u*(.34-dy)-.115*Math.abs(s),Math.cos(angle)*u-Math.sin(angle)*w]};
+  for(let i=0;i<6;i++)for(const s of [1,-1]){
+   const u=i/6,v=(i+1)/6;
+   verts.push(...pt(u,0),...pt(u,s),...pt(v,0),...pt(v,0),...pt(u,s),...pt(v-.035,s))
+  }
+ }
+ leafShape.setAttribute('position',new T.Float32BufferAttribute(verts,3));leafShape.computeVertexNormals();
+ const foliage=new T.MeshBasicMaterial({color:0x16a275,side:T.DoubleSide});
+ for(const d of [-1,1])for(const [u,z,h] of [[1.68,-5.87,1.14],[3.65,-4.84,1],[5.55,-2.19,.86],[6.16,.87,.89],[4.33,4.31,.86],[2.08,5.76,.78]]){
+  const x=d*u,g=group(layer,x,0,z);g.scale.setScalar(h);
+  ball(g,0xe5b46b,0,.018,0,.51,.039,.33);
+  for(let i=0;i<7;i++)cone(g,i%2?0xad5931:0xc8733e,d*.006*i*i,.14+i*.211,0,.155-i*.009,.252,.87,9).rotation.z=-d*i*.051;
+  for(const k of [-1,0,1])ball(g,0x8c4926,d*.269+k*.141,1.368,.128,.122);
+  const top=group(shore,x+d*.27*h,h*1.54,z);top.scale.setScalar(h);fronds.push(top);
+  const crown=new T.Mesh(leafShape,foliage);top.add(crown);
+  const upper=new T.Mesh(leafShape,new T.MeshBasicMaterial({color:0x69cc4a,side:T.DoubleSide}));upper.rotation.y=.39;upper.scale.set(.82,.69,.82);upper.position.y=.118;top.add(upper)
+ }
+ for(const d of [-1,1]){
+  const fort=group(layer,d*1.08,0,4.68);
+  for(const k of [-1,0,1]){
+   const h=k?.54:.94;
+   cone(fort,0xd68b3d,k*.363,h/2,0,.244,h,.84,10);
+   cone(fort,0xffc464,k*.363,h,0,.23,.128);
+   for(let j=0;j<6;j++)box(fort,0xffce77,k*.363+.17*Math.sin(j*pi/3),h+.096,.17*Math.cos(j*pi/3),.105,.11,.107)
+  }
+  ball(fort,0x83442c,0,.115,.216,.124,.225,.042);
+  cone(fort,wood,0,1.29,0,.025,.59);box(fort,d<0?coral:aqua,d*.177,1.502,0,.352,.195,.036);
+  const parasol=group(layer,d*3.19,0,4.68);
+  cone(parasol,wood,0,.61,0,.039,1.25);
+  for(let i=0;i<10;i++)mesh(parasol,new T.CylinderGeometry(0,.728,.385,1,1,true,i*pi/5,pi/5),i%2?W:d>0?coral:aqua,0,1.25,0,1,1,1);
+  ball(parasol,gold,0,1.461,0,.073);
+  box(parasol,d<0?coral:aqua,0,.027,.145,.61,.035,1.37).rotation.y=d*.23;
+ }
+ for(let i=0;i<2;i++){
+  const ring=new T.Mesh(new T.RingGeometry(7.71,7.78,100),new T.MeshBasicMaterial({color:0xf6ffff,transparent:true,depthWrite:false}));
+  ring.rotation.x=-pi/2;ring.position.y=-.54;shore.add(ring);foam.push(ring)
+ }
+ batch(layer,shore)
+}
+function beachOn(on){
+ if(on&&!fronds.length)beachBuild();
+ shore.visible=on;normalTrees.visible=!on;
+ for(const o of [...outfit,...drinks])o.visible=on;
+ if(on){cat.children[1].visible=cat.children[2].visible=false;stars.forEach(({obj})=>obj.children.slice(0,2).forEach(m=>m.visible=false))}
+}
+function breeze(){
+ if(!shore.visible)return;
+ const t=document.documentElement.dataset.flakes==='yes'?clock:0;
+ fronds.forEach((o,i)=>o.rotation.z=.098*Math.sin(t*1.67+i*.64));
+ foam.forEach((o,i)=>{const v=(t*.294+i*.5)%1;o.scale.setScalar(1+v*.106);o.material.opacity=.84*Math.sin(pi*v)})
+}
+
 function paintSeason(){
- const tet=document.documentElement.dataset.season==='tet';setFestival(tet);const sakura=document.documentElement.dataset.season==='sakura';setSpring(sakura);
+ const tet=document.documentElement.dataset.season==='tet';setFestival(tet);const sakura=document.documentElement.dataset.season==='sakura';setSpring(sakura);const beach=document.documentElement.dataset.season==='beach';beachOn(beach);
 
  const winter=document.documentElement.dataset.season==='christmas',dark=document.documentElement.classList.contains('dark');
  winterRoot.visible=winter;
  scene.children[0].intensity=dark?.82:1.75;sun.intensity=dark?1.14:2.32;
  sun.color.setHex(dark?(tet?0xffc89b:0xafdfff):0xfff7e2);
  for(const [mesh,colors] of paintBatches){
-  colors.forEach((c,j)=>{const v=(sakura?springPaint.get(c):null)??(tet?festiveColors.get(c):null)??(winter?winterPaint.get(c):null)??(dark?nightPaint.get(c):null)??c;
+  colors.forEach((c,j)=>{const v=(beach?sandPaint.get(c):null)??(sakura?springPaint.get(c):null)??(tet?festiveColors.get(c):null)??(winter?winterPaint.get(c):null)??(dark?nightPaint.get(c):null)??c;
    const tint=new T.Color(v);
    if(dark&&[0xffc789,0xffdf91,0xff4933,0xff6c28,0xffba29,0xffce61,0xffd067,0xffe488,0xffbe34,0xfff7a6,0xffda82,0xffecaa].includes(v))tint.multiplyScalar(3.2);
    mesh.setColorAt(j,tint)
@@ -735,7 +818,7 @@ function motion(dt){
  limbs.forEach((l,i)=>l.rotation.x=(i===0||i===3?1:-1)*(y?.72:gait*.79));
  tail.rotation.y=Math.sin(clock*4)*.47;head.position.y=1.68+(reduce?0:.026*Math.sin(clock*3));
 }
-function render(dt){
+function render(dt){breeze();
  tilt=wide?(portrait?.89:.69):Math.atan2(23,29);
  const fit=Math.min(width/(2*X+10),(height-(width<760?160:148))/((2*Z+8)*Math.sin(tilt)+2.95));
  const half=width<height?Math.min(23,9.75*height/width):Math.max(11.6,Math.min(15.8,19.4*height/width));
