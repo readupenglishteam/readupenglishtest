@@ -25,6 +25,15 @@ const tasks=[
  ['Look! Mochi ___ over the stars.','is jumping','jumps','jump']
 ];
 window.campusAreas=areas;
+const galaxyHelp=()=>galaxyTime()?t('Trong Galaxy, Mochi nhảy lâu hơn. Thu thập 5 tinh thể để thắp sáng chòm sao ở quảng trường. ','In Galaxy, Mochi stays airborne longer. Collect all five crystals to light up the constellation in the plaza. '):'';
+const galaxyTime=()=>document.documentElement.dataset.season==='galaxy';
+const crystalTasks=[
+ ["Mochi wears a space suit to stay safe ___ space.","in","at","onto"],
+ ["Who travels into space on a mission?","An astronaut","A dentist","A baker"],
+ ["Last night, we ___ a shooting star.","saw","see","seen"],
+ ["The Moon travels around ___.","Earth","Mars","Venus"],
+ ["Look! The rockets ___ off together.","are taking","is taking","takes"]
+];
 const spookyTime=()=>document.documentElement.dataset.season==='halloween';
 const candyTasks=[
  ["Mochi wears a tall purple ___ on his head.","hat","scarf","glove"],
@@ -57,7 +66,7 @@ const luckyTasks=[
  ["Which wish welcomes the new year?","Happy New Year!","Good night!","Get well soon!"],
  ["Look! Mochi ___ a red áo dài.","is wearing","wear","wearing"]
 ];
-const badge=() =>spookyTime()?'🍬 ':beachTime()?'🥥 ':springTime()?'🌸 ':tetTime()?'🧧 ':'⭐ ';
+const badge=() =>galaxyTime()?'💎 ':spookyTime()?'🍬 ':beachTime()?'🥥 ':springTime()?'🌸 ':tetTime()?'🧧 ':'⭐ ';
 const done=new Set();
 const localDay=()=>new Date(Date.now()+7*3600000).toISOString().slice(0,10);
 let day='',busy=false,localCoins=0;
@@ -84,11 +93,11 @@ function room(title,msg,choices){
 function visit(i){
  const a=areas[i],items=[];
  if(!demo)items.push([t('Vào khu học','Enter')+' →',()=>location.href=a[4]]);
- items.push([(spookyTime()?t('🍬 Thử thách Trick or Treat','🍬 Trick or Treat'):beachTime()?t('🥥 Thử thách trái dừa','🥥 Coconut challenge'):springTime()?t('🌸 Thử thách bánh mochi','🌸 Mochi challenge'):tetTime()?t('🧧 Mở lì xì','🧧 Open lucky envelope'):t('Thử thách tiếng Anh','English challenge'))+(done.has(i)?' ✓':'　+5 🪙'),()=>question(i)],[t('Tiếp tục khám phá','Keep exploring'),dismiss]);
+ items.push([(galaxyTime()?t('💎 Thử thách tinh thể','💎 Crystal challenge'):spookyTime()?t('🍬 Thử thách Trick or Treat','🍬 Trick or Treat'):beachTime()?t('🥥 Thử thách trái dừa','🥥 Coconut challenge'):springTime()?t('🌸 Thử thách bánh mochi','🌸 Mochi challenge'):tetTime()?t('🧧 Mở lì xì','🧧 Open lucky envelope'):t('Thử thách tiếng Anh','English challenge'))+(done.has(i)?' ✓':'　+5 🪙'),()=>question(i)],[t('Tiếp tục khám phá','Keep exploring'),dismiss]);
  room(a[en?3:2],t('Mỗi nhà tặng 5 xu cho câu trả lời đúng đầu tiên trong ngày.','Earn 5 coins for your first correct answer here each day.'),items)
 }
 function question(i){
- const [q,answer,...list]= (spookyTime()?candyTasks:beachTime()?beachTasks:springTime()?springTasks:tetTime()?luckyTasks:tasks)[i];list.splice((2*i+1)%3,0,answer);
+ const [q,answer,...list]= (galaxyTime()?crystalTasks:spookyTime()?candyTasks:beachTime()?beachTasks:springTime()?springTasks:tetTime()?luckyTasks:tasks)[i];list.splice((2*i+1)%3,0,answer);
  room(badge()+areas[i][en?3:2],q,list.map(a=>[a,async b=>{
   if(busy)return;
   if(a!==answer){b.disabled=true;b.textContent+=' ×';return}
@@ -108,7 +117,7 @@ function question(i){
    counter();window.RUSound?.fx(done.size===5?'level-up':'reward');
    if(!b.isConnected||!manual.open)return;
    const msg=offline?t('Chưa đồng bộ xu. Kiểm tra kết nối và SETUP-HOUSES.sql rồi thử lại.','Coins not synced. Check the connection and SETUP-HOUSES.sql, then retry.'):coins?'+5 🪙 '+(demo?t('· Ví chơi thử','· Demo wallet'):t('· Ví Pet','· Pet wallet')):t('Hôm nay bạn đã nhận xu ở nhà này.','Already rewarded today.');
-   room(done.size===5?badge()+'5 / 5':t('Chính xác!','Correct!'),msg,[[t('Tiếp tục khám phá','Keep exploring'),dismiss],[t('Xem tám đảo','See all islands'),()=>{dismiss();trip.overview()}]])
+   room(done.size===5&&galaxyTime()?t('✨ Chòm sao đã sáng!','✨ Constellation complete!'):done.size===5?badge()+'5 / 5':t('Chính xác!','Correct!'),msg,[[t('Tiếp tục khám phá','Keep exploring'),dismiss],[t('Xem tám đảo','See all islands'),()=>{dismiss();trip.overview()}]])
   }finally{busy=false}
  }]))
 }
@@ -127,7 +136,7 @@ for(const d of [arrival,manual]){
 }
 $('#guide').onclick=()=>{
  trip.pause(true);
- manual.querySelector('div').innerHTML='<h2>'+t('Khám phá quần đảo','Explore the islands')+'</h2><p>'+t('Dùng WASD, phím mũi tên hoặc cần điều khiển. Nhấn phím cách để nhảy. Đi trên cầu gỗ để sang đảo khác.','Use WASD, arrows or the joystick. Press Space to jump. Follow the bridges to visit an island.')+'</p><p>'+t('Chạm vào đảo hoặc tên đảo để Mochi tự đi. Đến nơi, chọn nhiệm vụ để chơi. Bấm × để đi tiếp, hoặc E để mở lại.','Tap a landmark or label to walk there. Pick a mission on arrival. Close with × to explore or press E to reopen.')+'</p><p>'+t('Nhảy cạnh vật phẩm hoặc chạm tên nhà để trả lời và kiếm xu. Bấm biểu tượng bản đồ để đổi giữa toàn cảnh và góc nhìn theo Mochi.','Jump near a collectible or tap a house label to earn coins. Use the map button to switch between overview and follow mode.')+'</p>';
+ manual.querySelector('div').innerHTML='<h2>'+t('Khám phá quần đảo','Explore the islands')+'</h2><p>'+t('Dùng WASD, phím mũi tên hoặc cần điều khiển. Nhấn phím cách để nhảy. Đi trên cầu gỗ để sang đảo khác.','Use WASD, arrows or the joystick. Press Space to jump. Follow the bridges to visit an island.')+'</p><p>'+t('Chạm vào đảo hoặc tên đảo để Mochi tự đi. Đến nơi, chọn nhiệm vụ để chơi. Bấm × để đi tiếp, hoặc E để mở lại.','Tap a landmark or label to walk there. Pick a mission on arrival. Close with × to explore or press E to reopen.')+'</p><p>'+galaxyHelp()+t('Nhảy cạnh vật phẩm hoặc chạm tên nhà để trả lời và kiếm xu. Bấm biểu tượng bản đồ để đổi giữa toàn cảnh và góc nhìn theo Mochi.','Jump near a collectible or tap a house label to earn coins. Use the map button to switch between overview and follow mode.')+'</p>';
  manual.showModal()
 };
 
