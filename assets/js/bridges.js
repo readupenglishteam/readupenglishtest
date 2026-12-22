@@ -305,6 +305,7 @@ const player=group(scene,0,.08,1.2),cat=group(player),head=group(cat,0,1.68,0),f
 head.rotation.x=-.46;cat.scale.setScalar(1.05);
 const shadow=ball(scene,0x88613e,0,.088,1.2,.87,.018,.52);
 ball(cat,fur,0,.82,0,.55,.68,.48);ball(cat,white,0,.79,.25,.43,.55,.31);
+const headphones=[];
 ball(head,fur,0,0,0,.91,.82,.81);
 for(const side of [-1,1]){
  const ear=group(head,side*.58,.66,0);ear.rotation.z=-side*.35;
@@ -314,15 +315,15 @@ for(const side of [-1,1]){
  ball(head,0x251929,side*.362,.065,.742,.164,.212,.115);
  ball(head,0xffffff,side*.339,.147,.844,.052);
  ball(head,0xffaca8,side*.55,-.159,.652,.117,.055,.055);
- ball(head,0xda2037,side*.887,.017,0,.217,.423,.402);
- ball(head,0xff4447,side*.983,.019,0,.166,.32,.34);
+headphones.push( ball(head,0xda2037,side*.887,.017,0,.217,.423,.402));
+headphones.push( ball(head,0xff4447,side*.983,.019,0,.166,.32,.34));
  for(const k of [-1,1])cube(head,white,side*.72,-.22+.071*k,.68,.35,.023,.025).rotation.z=side*k*.13
 }
 ball(head,white,0,-.01,.69,.179,.494,.13);
 ball(head,0xf88482,0,-.129,.858,.095,.059,.055);
 ball(head,0x6f3338,0,-.341,.819,.096,.096,.035);
 ball(head,0xff7777,0,-.38,.845,.068,.046,.015);
-mesh(head,new T.TorusGeometry(.9,.084,9,36,pi),red,0,.024,0,1,1,1);
+headphones.push(mesh(head,new T.TorusGeometry(.9,.084,9,36,pi),red,0,.024,0,1,1,1));
 const limbs=[];
 for(const s of [-1,1])for(const leg of [true,false]){
  const arm=group(cat,s*(leg?.31:.54),leg?.55:1.13,0);limbs.push(arm);
@@ -690,15 +691,130 @@ function breeze(){
  foam.forEach((o,i)=>{const v=(t*.294+i*.5)%1;o.scale.setScalar(1+v*.106);o.material.opacity=.84*Math.sin(pi*v)})
 }
 
+const pumpkinPaint=new Map([
+ [0x91d962,0xb5a3cf],[0x63b978,0x8a659d],[0x248968,0x463768],[0x3ab668,0x68438c],[0x78ce56,0xa769cd],
+ [0xffbed1,0xffb843],[0xff99b2,0xf77a1c],[0xe97797,0xbc4220],[0xffd393,0xffc175],[0xcc9156,0x613959],
+ [0xfce4b3,0xffcd83],[0xffeab9,0xffdb9e],[0x3977c3,0x5242aa],[0xed6791,0xd03c67],[0x7455bd,0x773da1],[0x1aab93,0x097977],
+ [0x80d1e1,0xffda82],[0x94dae0,0xffce61],[0x995232,0x492442],[0xd98b4f,0x8d5052],[0xeeb065,0xc57c57],[0x8e462d,0x523149]
+]);
+const haunt=group(scene),costume=[],flock=[],wisps=[],candies=[],sparks=[];
+let haunted=false;
+function midnightFair(){
+ haunted=true;
+ const purple=0x542792,ink=0x2b1547,violet=0x8b47dc,orange=0xff7b15,lemon=0xffecaa;
+ const brim=group(head,-.04,.68,0);brim.rotation.z=.135;costume.push(brim);
+ cone(brim,ink,0,0,0,1.13,.112,.97,32).scale.z=.896;
+ cone(brim,violet,0,.049,0,1.094,.051,.987,32).scale.z=.863;
+ cone(brim,purple,0,.466,0,.78,.82,.433,24);
+ cone(brim,orange,0,.208,0,.747,.197,.864,24);
+ box(brim,gold,0,.203,.729,.34,.254,.048);
+ box(brim,ink,0,.203,.761,.204,.137,.028);
+ cone(brim,purple,.12,1.021,0,.34,.615,.47,20).rotation.z=-.55;
+ cone(brim,purple,.467,1.24,0,.168,.535,.026,16).rotation.z=-1.77;
+ ball(brim,gold,.731,1.18,0,.089);
+ for(const [x,y,z] of [[-.29,.51,.438],[.16,.77,.348],[.38,.406,.467]]){
+  box(brim,lemon,x,y,z,.048,.173,.047);box(brim,lemon,x,y,z,.127,.057,.042)
+ }
+ const cape=group(cat);costume.push(cape);
+ cone(cape,purple,0,.823,-.066,.693,.706,.671,24).scale.z=.645;
+ cone(cape,orange,0,.484,-.066,.705,.066,.985,24).scale.z=.651;
+ for(const d of [-1,1]){
+  box(cape,violet,d*.205,.815,.425,.124,.5,.07).rotation.z=-d*.85;
+  const sleeve=group(limbs[d<0?1:3]);costume.push(sleeve);
+  cone(sleeve,ink,0,-.077,0,.247,.37,.94);
+  cone(sleeve,orange,0,-.26,0,.254,.069)
+ }
+ ball(cape,gold,0,.752,.539,.153,.149,.063);ball(cape,orange,0,.752,.586,.096,.1,.048);
+ stars.forEach(({obj},i)=>{
+  const g=group(obj);candies.push(g);g.rotation.z=i%2?.32:-.32;
+  const c=[0xfe4588,0x9633f2,0x079f94,0xff5426,0x2368f3][i];
+  ball(g,c,0,0,0,.467,.43,.43);
+  for(const d of [-1,1]){
+   cone(g,c,d*.584,0,0,.333,.4,.26,6).rotation.z=d*pi/2;
+   cone(g,gold,d*.426,0,0,.166,.08).rotation.z=pi/2;
+   ball(g,W,d*.164,0,0,.085,.411,.408).rotation.z=-.23
+  }
+  ball(g,W,-.097,.222,.346,.081)
+ });
+ const layer=new T.Group();
+ function lantern(x,z,k,angle){
+  const g=group(layer,x,.04,z);g.rotation.x=-.24;g.rotation.y=angle;g.scale.setScalar(k);
+  ball(g,0x775082,0,.012,0,.646,.031,.473);
+  for(let j=0;j<8;j++){
+   const a=pi*j/4;rock(g,j%2?0xff8214:0xf7650a,.252*Math.sin(a),.398,.252*Math.cos(a),.313,.43,.313)
+  }
+  cone(g,0x47704a,0,.849,0,.099,.294,.75,7).rotation.z=-.35;
+  ball(g,0x6eaa35,.149,.839,.053,.158,.054,.088).rotation.z=.36;
+  for(const d of [-1,1]){
+   ball(g,ink,d*.199,.514,.507,.114,.135,.054);
+   ball(g,lemon,d*.199,.512,.557,.069,.085,.024);
+  }
+  for(let j=-2;j<=2;j++)box(g,ink,j*.098,.304+.022*j*j,.572-.011*j*j,.104,.088,.071);
+  box(g,lemon,.103,.328,.612,.063,.085,.022)
+ }
+ for(const d of [-1,1]){
+  for(const [x,z,k] of [[1.19,4.87,1.38],[1.94,5.2,.77],[4.13,3.51,1.02],[5.73,-.81,.89],[2.42,-3.8,.91],[1.71,-3.31,.52]])lantern(d*x,z,k,-d*.185);
+ }
+ for(let i=0;i<8;i++){const [x,z]=locations[i];lantern(x-1.54,z+2.12,.89,.18);lantern(x+1.54,z+2.12,.89,-.18)}
+ batch(layer,haunt);
+ const wing=new T.Shape();wing.moveTo(0,.04);wing.quadraticCurveTo(.32,.59,.81,.32);
+ wing.quadraticCurveTo(.5,.14,.55,-.127);wing.quadraticCurveTo(.32,.05,.269,-.228);wing.quadraticCurveTo(.11,-.091,0,-.18);
+ const flap=new T.ShapeGeometry(wing,6),membrane=new T.MeshBasicMaterial({color:0x34164e,side:T.DoubleSide});
+ for(let i=0;i<6;i++){
+  const g=group(haunt);g.rotation.x=-.54;g.scale.setScalar(.57+(i%3)*.08);
+  const wings=[];ball(g,ink,0,0,0,.165,.185,.124);
+  for(const d of [-1,1]){
+   const w=new T.Mesh(flap,membrane);w.scale.x=d;g.add(w);wings.push(w);
+   cone(g,ink,d*.09,.149,0,.073,.195,0,5);ball(g,lemon,d*.063,.026,.107,.033)
+  }
+  flock.push({g,wings})
+ }
+ const pixels=new Uint8Array(64*64*4);
+ for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+  const a=Math.max(0,1-((x-31.5)**2+(y-31.5)**2)/992);
+  pixels.set([255,255,255,Math.round(255*a*a)],(64*y+x)*4)
+ }
+ const haze=new T.DataTexture(pixels,64,64);haze.needsUpdate=true;haze.magFilter=T.LinearFilter;
+ for(let i=0;i<10;i++){
+  const s=new T.Sprite(new T.SpriteMaterial({map:haze,color:0xf2e6ff,transparent:true,opacity:.28,depthWrite:false}));
+  s.scale.set(5.4,.93,1);haunt.add(s);wisps.push(s)
+ }
+ for(let i=0;i<20;i++){
+  const s=new T.Sprite(new T.SpriteMaterial({map:haze,color:0xffaf34,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));
+  haunt.add(s);sparks.push(s)
+ }
+}
+function costumeOn(on){
+ if(on&&!haunted)midnightFair();
+ haunt.visible=on;
+ for(const obj of [...costume,...candies])obj.visible=on;
+ for(const obj of headphones)obj.visible=!on;
+ if(on){
+  cat.children[1].visible=cat.children[2].visible=false;
+  stars.forEach(({obj})=>obj.children.slice(0,2).forEach(m=>m.visible=false))
+ }
+}
+function trickFlight(){
+ if(!haunt.visible)return;
+ const t=document.documentElement.dataset.flakes==='yes'?clock:0;
+ flock.forEach(({g,wings},i)=>{
+  const a=t*.33+i*1.047;
+  g.position.set(Math.sin(a)*8.2,1.47+.4*Math.sin(i+t*1.7),Math.cos(a)*5.89);
+  wings.forEach((w,j)=>w.rotation.z=(j?1:-1)*.52*Math.sin(t*8+i))
+ });
+ wisps.forEach((s,i)=>{const a=i*.628+t*.039;s.position.set(7.57*Math.sin(a),.24,7.57*Math.cos(a))});
+ sparks.forEach((s,i)=>{const a=i*2.4;s.position.set(5.65*Math.sin(a),.71+.28*Math.cos(t+i),5.65*Math.cos(a));s.scale.setScalar(.13+.09*Math.sin(t*2+i))})
+}
+
 function paintSeason(){
- const tet=document.documentElement.dataset.season==='tet';setFestival(tet);const sakura=document.documentElement.dataset.season==='sakura';setSpring(sakura);const beach=document.documentElement.dataset.season==='beach';beachOn(beach);
+ const tet=document.documentElement.dataset.season==='tet';setFestival(tet);const sakura=document.documentElement.dataset.season==='sakura';setSpring(sakura);const beach=document.documentElement.dataset.season==='beach';beachOn(beach);const halloween=document.documentElement.dataset.season==='halloween';costumeOn(halloween);
 
  const winter=document.documentElement.dataset.season==='christmas',dark=document.documentElement.classList.contains('dark');
  winterRoot.visible=winter;
  scene.children[0].intensity=dark?.82:1.75;sun.intensity=dark?1.14:2.32;
  sun.color.setHex(dark?(tet?0xffc89b:0xafdfff):0xfff7e2);
  for(const [mesh,colors] of paintBatches){
-  colors.forEach((c,j)=>{const v=(beach?sandPaint.get(c):null)??(sakura?springPaint.get(c):null)??(tet?festiveColors.get(c):null)??(winter?winterPaint.get(c):null)??(dark?nightPaint.get(c):null)??c;
+  colors.forEach((c,j)=>{const v=(halloween?pumpkinPaint.get(c):null)??(beach?sandPaint.get(c):null)??(sakura?springPaint.get(c):null)??(tet?festiveColors.get(c):null)??(winter?winterPaint.get(c):null)??(dark?nightPaint.get(c):null)??c;
    const tint=new T.Color(v);
    if(dark&&[0xffc789,0xffdf91,0xff4933,0xff6c28,0xffba29,0xffce61,0xffd067,0xffe488,0xffbe34,0xfff7a6,0xffda82,0xffecaa].includes(v))tint.multiplyScalar(3.2);
    mesh.setColorAt(j,tint)
@@ -818,7 +934,7 @@ function motion(dt){
  limbs.forEach((l,i)=>l.rotation.x=(i===0||i===3?1:-1)*(y?.72:gait*.79));
  tail.rotation.y=Math.sin(clock*4)*.47;head.position.y=1.68+(reduce?0:.026*Math.sin(clock*3));
 }
-function render(dt){breeze();
+function render(dt){breeze();trickFlight();
  tilt=wide?(portrait?.89:.69):Math.atan2(23,29);
  const fit=Math.min(width/(2*X+10),(height-(width<760?160:148))/((2*Z+8)*Math.sin(tilt)+2.95));
  const half=width<height?Math.min(23,9.75*height/width):Math.max(11.6,Math.min(15.8,19.4*height/width));

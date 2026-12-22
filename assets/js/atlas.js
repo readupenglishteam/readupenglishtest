@@ -25,6 +25,14 @@ const tasks=[
  ['Look! Mochi ___ over the stars.','is jumping','jumps','jump']
 ];
 window.campusAreas=areas;
+const spookyTime=()=>document.documentElement.dataset.season==='halloween';
+const candyTasks=[
+ ["Mochi wears a tall purple ___ on his head.","hat","scarf","glove"],
+ ["Which animal has wings and often flies at night?","A bat","A rabbit","A fox"],
+ ["Last night, we ___ a funny face into a pumpkin.","carved","carve","carving"],
+ ["Mochi has six sweets. He gives two away. How many are left?","Four","Eight","Three"],
+ ["Listen! Someone ___ on the door.","is knocking","are knocking","knock"]
+];
 const beachTime=()=>document.documentElement.dataset.season==='beach';
 const beachTasks=[
  ["Mochi packed a towel ___ his beach bag.","in","between","through"],
@@ -49,7 +57,7 @@ const luckyTasks=[
  ["Which wish welcomes the new year?","Happy New Year!","Good night!","Get well soon!"],
  ["Look! Mochi ___ a red áo dài.","is wearing","wear","wearing"]
 ];
-const badge=()=>beachTime()?'🥥 ':springTime()?'🌸 ':tetTime()?'🧧 ':'⭐ ';
+const badge=() =>spookyTime()?'🍬 ':beachTime()?'🥥 ':springTime()?'🌸 ':tetTime()?'🧧 ':'⭐ ';
 const done=new Set();
 const localDay=()=>new Date(Date.now()+7*3600000).toISOString().slice(0,10);
 let day='',busy=false,localCoins=0;
@@ -76,11 +84,11 @@ function room(title,msg,choices){
 function visit(i){
  const a=areas[i],items=[];
  if(!demo)items.push([t('Vào khu học','Enter')+' →',()=>location.href=a[4]]);
- items.push([(beachTime()?t('🥥 Thử thách trái dừa','🥥 Coconut challenge'):springTime()?t('🌸 Thử thách bánh mochi','🌸 Mochi challenge'):tetTime()?t('🧧 Mở lì xì','🧧 Open lucky envelope'):t('Thử thách tiếng Anh','English challenge'))+(done.has(i)?' ✓':'　+5 🪙'),()=>question(i)],[t('Tiếp tục khám phá','Keep exploring'),dismiss]);
+ items.push([(spookyTime()?t('🍬 Thử thách Trick or Treat','🍬 Trick or Treat'):beachTime()?t('🥥 Thử thách trái dừa','🥥 Coconut challenge'):springTime()?t('🌸 Thử thách bánh mochi','🌸 Mochi challenge'):tetTime()?t('🧧 Mở lì xì','🧧 Open lucky envelope'):t('Thử thách tiếng Anh','English challenge'))+(done.has(i)?' ✓':'　+5 🪙'),()=>question(i)],[t('Tiếp tục khám phá','Keep exploring'),dismiss]);
  room(a[en?3:2],t('Mỗi nhà tặng 5 xu cho câu trả lời đúng đầu tiên trong ngày.','Earn 5 coins for your first correct answer here each day.'),items)
 }
 function question(i){
- const [q,answer,...list]= (beachTime()?beachTasks:springTime()?springTasks:tetTime()?luckyTasks:tasks)[i];list.splice((2*i+1)%3,0,answer);
+ const [q,answer,...list]= (spookyTime()?candyTasks:beachTime()?beachTasks:springTime()?springTasks:tetTime()?luckyTasks:tasks)[i];list.splice((2*i+1)%3,0,answer);
  room(badge()+areas[i][en?3:2],q,list.map(a=>[a,async b=>{
   if(busy)return;
   if(a!==answer){b.disabled=true;b.textContent+=' ×';return}
