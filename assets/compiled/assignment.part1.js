@@ -259,7 +259,8 @@
     // Khi đang mở trực tiếp 1 bài làm (có token) thì KHÔNG hiện toast để không làm gián đoạn việc làm bài
     // (banner đổi mật khẩu phía trên vẫn hiển thị).
     try {
-      if (token) await loadAttempt(token);
+      if (params.get('preview')==='staff'&&!isStaffRole()) { notify(T('Chỉ giáo viên và trợ giảng có thể xem thử.','Staff preview only.'));await loadClassPicker(); }
+      else if (token) await loadAttempt(token);
       else if (classId) await loadList(classId);
       else await loadClassPicker();
     } catch (err) {
@@ -1036,7 +1037,14 @@
     atSetup(a);
     // giờ bắt đầu: bản nháp giữ giờ cũ (bản nháp cũ chưa có thì để trống), bài mới lấy giờ hiện tại
     AT.started = draft ? (draft.progress && draft.progress.started) || null : new Date().toISOString();
-    if (staff) atStaffSetup();
+    if (staff) {
+      atStaffSetup();
+      if(new URLSearchParams(location.search).get('preview')==='staff'){
+        for(const id of ['backToListLink1','backToListLink1m','backToListLink2'])if(pel(id))pel(id).href='teacher.html';
+        const help=pel('atStaffNote');
+        if(help&&!pel('cwFill')&&!pel('atFillBtn')?.getClientRects().length)help.insertAdjacentHTML('beforeend',' <button type="button" id="cwFill" class="underline" onclick="atAutoFillAnswers()">'+T('Điền đáp án','Fill answers')+'</button>')
+      }
+    }
     if (draft) {
       // cờ + vị trí đang làm
       if (draft.flags && typeof draft.flags === 'object') { AT.flags = draft.flags; try { sessionStorage.setItem(AT.fkey, JSON.stringify(AT.flags)); } catch (e) {} AT.nav.forEach(o => atPaintFlag(o.id)); }
@@ -1064,6 +1072,7 @@
         notify('💾 ' + T(`Đã khôi phục bài làm dở đã lưu${when ? ' lúc ' + when : ''}.`, `Restored your saved work${when ? ' from ' + when : ''}.`) + left);
       }
       draftStartAuto();
+      if(!draft && !draftState.off) atSaveDraft(false,true);
     }
   }
 
@@ -1124,16 +1133,18 @@
     };
   }
   // manual = true khi học sinh bấm "Lưu bài" (có thông báo + ghi lịch sử); false = tự động lưu ngầm
-  async function atSaveDraft(manual) {
+  async function atSaveDraft(manual,initial=false) {
     if (isStaffRole() || !currentAssignment || pel('attemptView').classList.contains('hidden')) return false;
-    if (draftState.saving) { if (manual) draftState.again = true; return false; }
+    if (draftState.submitting) return false; if (draftState.saving) { draftState.again = true; return false; }
     clearTimeout(draftState.timer); draftState.timer = null;
     draftState.saving = true; draftStatus('saving');
     const bt = pel('atSaveBtnTop'); if (manual && bt) bt.disabled = true;
     try {
-      const { error } = await sbClient.from('assignment_drafts').upsert(draftPayload(), { onConflict: 'assignment_id,student_id' });
+      const payload=draftPayload();
+      const {error}=await sbClient.from('assignment_drafts').upsert(payload,{onConflict:'assignment_id,student_id',ignoreDuplicates:initial});
+      if(!error && (draftState.submitting || !currentAssignment || String(currentAssignment.id)!==payload.assignment_id || pel('attemptView').classList.contains('hidden')))return true;
       if (error) throw error;
-      draftState.lastSaved = new Date(); draftState.dirty = false; draftState.off = false;
+      if(AT){AT.syncedCur=payload.progress.cur;AT.syncedPart=payload.progress.part;AT.syncedPage=payload.progress.page} draftState.lastSaved = new Date(); draftState.dirty = !!draftState.again; draftState.off = false;
       draftStatus('saved');
       if (manual) { notify('💾 ' + T('Đã lưu bài. Lần sau vào lại (kể cả máy khác) bạn sẽ làm tiếp đúng chỗ này.', 'Saved. Next time you open it (even on another device) you will continue right here.')); actLog('save', currentAssignment, true); }
       return true;
@@ -1144,23 +1155,25 @@
       return false;
     } finally {
       draftState.saving = false; if (bt) bt.disabled = false;
-      if (draftState.again) { draftState.again = false; draftMarkDirty(); }
+      if (draftState.again) { draftState.again = false; if(!draftState.submitting)draftMarkDirty(); }
     }
   }
   // Có thay đổi -> tự động lưu sau vài giây
   function draftMarkDirty() {
-    if (isStaffRole() || !currentAssignment) return;
-    draftState.dirty = true; draftStatus('dirty');
+    if (isStaffRole() || !currentAssignment || draftState.submitting) return;
+    if(draftState.saving) draftState.again=true; draftState.dirty = true; draftStatus('dirty');
     clearTimeout(draftState.timer);
-    draftState.timer = setTimeout(() => atSaveDraft(false), 4000);
+    draftState.timer = setTimeout(() => atSaveDraft(false), 1500);
   }
   function draftStartAuto() {
     if (draftState.interval) clearInterval(draftState.interval);
     // mỗi 30 giây lưu lại thời gian còn lại (nếu bài có giờ và đã có bản nháp / đã có thay đổi)
     draftState.interval = setInterval(() => {
       if (!currentAssignment || pel('attemptView').classList.contains('hidden')) return;
-      if (draftState.dirty || (timerRemain != null && draftState.lastSaved)) atSaveDraft(false);
-    }, 30000);
+      if(draftState.submitting||document.hidden)return;
+      if(draftState.off&&!draftState.dirty)return;
+      if(draftState.dirty || (timerRemain!=null && draftState.lastSaved) || (AT && (AT.cur!==AT.syncedCur||AT.part!==AT.syncedPart||AT.page!==AT.syncedPage))) atSaveDraft(false);
+    }, 8000);
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && draftState.dirty) atSaveDraft(false); });
   window.addEventListener('pagehide', () => { if (draftState.dirty) atSaveDraft(false); });

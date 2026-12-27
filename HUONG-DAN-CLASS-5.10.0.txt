@@ -1,0 +1,15 @@
+ReadUp 5.10.0 • Lớp học
+
+Nâng cấp từ 5.9.9
+1. Sao lưu website và dữ liệu Supabase. Giữ nguyên dự án, khóa cấu hình, dữ liệu riêng và các chính sách hiện có.
+2. Trong SQL Editor, chạy UPDATE-CLASS-5.10.0.sql một lần. Hàm ru_class_work chỉ đọc tiến độ và kiểm tra quyền quản lý lớp. Không cấp quyền đọc trực tiếp bảng cho học sinh. Bài nộp và điểm vẫn lưu bằng cơ chế cũ.
+3. Dùng gói patch chép đè từ thư mục có index.html của 5.9.9, hoặc triển khai gói full. Tải lại các tab của cả giáo viên lẫn học sinh.
+4. Kiểm tra bằng lớp thử trước khi triển khai cho lớp thật. Cần assignment_drafts (answers, progress, updated_at), test_progress (session_id, trạng thái có ans), teacher_test_sessions(p_assignment_id) và các bảng lớp của bản trước. Bản ZIP cũ không có toàn bộ schema của Supabase. Nếu báo lỗi đồng bộ, kiểm tra các thành phần này và quyền quản lý lớp. Không tắt RLS.
+
+Giáo viên
+• Xem thử · Đề / Đáp án mở tab Assignment cho cả Test và Assignment. Dùng Điền đáp án hoặc tự làm rồi Nộp bài để xem kết quả mẫu. Không ghi vào lượt làm học sinh.
+• Results → Bài đang làm → Xem bài. Đọc số câu đã điền ít nhất một đáp án, vị trí gần nhất, điểm tự động tạm tính theo đề hiện hành và thời điểm lưu. Câu tự luận chưa cộng điểm. Vị trí có thể thay đổi khi cuộn. Nếu đang ở tab khác hoặc mất mạng, bản lưu có thể cũ. Đây không phải trạng thái trực tuyến.
+• Khi cửa sổ kết quả đang hiện, hệ thống kiểm tra lại sau mỗi 5 giây. Test gửi tiến độ định kỳ khoảng 8 giây hoặc sau khi đổi đáp án. Assignment lưu sau khi ngừng nhập khoảng 1,5 giây và kiểm tra vị trí mỗi 8 giây. Bản nháp chưa nộp có thể còn từ lần học trước. Dữ liệu chỉ ở máy học sinh chưa đồng bộ sẽ chưa hiện.
+• Bài đã nộp → Chấm tự luận hoặc Xem bài làm. Bấm số câu để nhảy đến câu, đối chiếu đáp án, nhập điểm trong giới hạn và nhận xét rồi Lưu điểm. Trong lúc chấm hệ thống tạm dừng làm mới để bảo vệ nội dung đang nhập. Thử mở lại và kiểm tra phía học sinh.
+• Thử thêm một tài khoản giáo viên ngoài lớp để xác nhận không đọc được bản nháp. Với học sinh, thử làm, xem từ tab giáo viên, nộp và kiểm tra bản nháp biến mất.
+• HTML mẫu ReadUp-Teacher-5.10.0.html chạy riêng với dữ liệu giả, tải lại sẽ mất điểm mẫu.

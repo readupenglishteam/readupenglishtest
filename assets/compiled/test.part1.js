@@ -21,7 +21,7 @@ function loadSaved(sid){
     if(r&&r.v===1&&String(r.sid)===String(sid)&&me&&r.email===mailKey(me.email)) return r; }catch(e){}
   return null;
 }
-const snapshot=()=>({v:1,sid:X.sid,email:mailKey(me&&me.email),remainMs:Math.max(0,X.deadline-nowMs()),ans:X.ans,flags:X.flags,viol:X.viol,page:X.page||0,savedAt:Date.now()});
+const snapshot=()=>({v:1,sid:X.sid,email:mailKey(me&&me.email),remainMs:Math.max(0,X.deadline-nowMs()),ans:X.ans,flags:X.flags,viol:X.viol,page:X.page||0,cur:X.cur||1,part:X.parts?X.part:null,savedAt:Date.now()});
 function persist(){
   if(!X||X.done||!X.sid) return;
   lsSet(SAVE_PREFIX+X.sid,JSON.stringify(snapshot()));
@@ -224,7 +224,7 @@ function startExam(d,aid,srv){
   if(X.parts) showPart(X.parts.of[X.nav.length?0:0]||0,true); else $('exPartBox').innerHTML='';
   if(sv&&X.paged&&+sv.page>0) gotoPage(+sv.page,true);
   if(!sv) lsSet(timesKey(aid),JSON.stringify({sid:String(d.session_id),started:new Date(nowMs()).toISOString()}));
-  persist(); guardStart(); tick(); X.timer=setInterval(tick,500); X.push=setInterval(pushProgress,8000);
+  persist(); pushProgress(); guardStart(); tick(); X.timer=setInterval(tick,500); X.push=setInterval(pushProgress,8000);
   if(sv) toast(`Đã khôi phục bài làm đã lưu. Thời gian còn lại: ${$('exTimer').textContent} (thời gian lúc thoát không bị tính).`,'arrow-counterclockwise');
 }
 const rng=(a,b)=>b<a?'Questions':(a===b?`Question ${a}`:`Questions ${a}–${b}`);
