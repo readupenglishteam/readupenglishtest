@@ -1,0 +1,15 @@
+html body #attemptView #questionArea textarea.fillbox,
+html body #questionArea textarea[data-gap].fillbox {
+ width:min(7rem,calc(100% - 8px))!important;min-width:0!important;max-width:calc(100% - 8px)!important;
+ min-height:34px!important;box-sizing:border-box!important;padding:4px 8px!important;line-height:1.4!important;font-size:16px!important;
+ margin:3px 2px!important;vertical-align:middle;overflow-wrap:anywhere;white-space:pre-wrap;resize:none;
+}
+html body :is(#attemptView,#questionArea,#questionsForm,#exQs,#gmList) select.ruhi-select,html body select.ruhi-select {
+ width:var(--ru-fit,auto)!important;min-width:min(46px,100%)!important;max-width:calc(100% - 4px)!important;
+ box-sizing:border-box!important;min-height:34px!important;height:auto!important;
+ padding:4px 5px 4px 9px!important;margin:3px 2px!important;line-height:1.4!important;vertical-align:middle;
+ font-size:16px!important;white-space:normal;appearance:auto;field-sizing:content
+}
+html body .rusr-pair .rusr-field.rusr-dropdown{min-width:min(46px,100%)!important;width:max-content!important;max-width:100%!important;padding:5px 24px 5px 9px;min-height:34px}
+html body .rusr-pair .rusr-field:not(.rusr-dropdown){min-width:min(7rem,100%);padding:5px 8px;min-height:34px}
+@media(pointer:coarse){html body #attemptView #questionArea textarea.fillbox,html body :is(#questionArea,#questionsForm,#exQs) select.ruhi-select{min-height:40px!important}}

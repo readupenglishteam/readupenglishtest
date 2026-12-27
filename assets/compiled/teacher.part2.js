@@ -1728,14 +1728,11 @@ async function cwFetch(){
  }finally{if(cwBusy===id+1)cwBusy=false;if(id===cwEpoch)cwList()}
 }
 function cwDecorate(r,live){
- const el=pel('gmList'),m=cwStats(cwQuestions(),r),score=live?m.auto:scoreOf(r);
- const cards=[...el.querySelectorAll('section.gm-card')];
- const colors=cards.map(c=>[...c.querySelector('.gm-card-head .gm-tag')?.classList||[]].find(x=>x!=='gm-tag')||'gm-empty');
- el.insertAdjacentHTML('afterbegin','<div class="ru-summary"><div><b>'+esc(currentResultsAssignment.title)+'</b><br>'+ (live?cwT('Chỉ xem · Lưu gần nhất','Read only · Last saved'):cwT('Đã nộp','Submitted'))+' · '+esc(cwTime(live?r.updated:r.submitted_at))+'<br>'+(live?esc(cwPosition(r)):r.started_at?cwT('Bắt đầu','Started')+' · '+esc(cwTime(r.started_at)):'')+'</div><div>'+cwT('Đã trả lời','Answered')+' · '+m.count+' / '+m.total+'<br>'+cwT('Tự luận chờ chấm','Essays pending')+' · <span id="cwPending">'+m.pending+'</span></div><div>'+(live?cwT('Điểm tạm tính','Provisional score'):cwT('Điểm bài làm','Grade'))+'<br><strong id="cwScore">'+score+' / '+r.total_points+'</strong></div></div><nav class="ru-jump">'+cards.map((c,i)=>'<button type="button" class="'+colors[i]+'">'+(i+1)+'</button>').join('')+'</nav>');
- el.querySelectorAll('.ru-jump button').forEach((b,i)=>b.onclick=()=>cards[i].scrollIntoView({block:'start'}));
- if(live)el.querySelectorAll('[data-essay-score],[data-essay-comment]').forEach(i=>i.parentElement.remove());
- pel('gradeModal').dataset.live=live?'yes':'no';
- pel('cwHeading').textContent=live?cwT('Đang làm','In progress'):cwT('Chấm bài','Grade submission')
+ const el=pel('gmList'),modal=pel('gradeModal');
+ modal.dataset.live=live?'yes':'no';
+ pel('cwHeading').textContent=live?cwT('Đang làm','In progress'):cwT('Xem bài','Review');
+ modal.querySelector('button[onclick="saveGrade()"]').hidden=live||!el.querySelector('[data-essay-score]');
+ RUParts.wireReview(el)
 }
 function cwOpen(key,refresh=false){
  const r=cwRows.find(x=>x.key===key);if(!r||currentGradingAttempt)return;
@@ -1744,7 +1741,7 @@ function cwOpen(key,refresh=false){
  const panes=Array.from(list.querySelectorAll('.gm-pane'),p=>p.scrollTop);
  cwKey=key;cwStamp=JSON.stringify(r);
  pel('gmStudentName').textContent=r.name;pel('gmWarn').textContent=cwError;
- list.innerHTML=gmReviewHTML(cwQuestions(),r);cwDecorate(r,true);
+ list.innerHTML=gmReviewHTML(cwQuestions(),r,true);cwDecorate(r,true);
  pel('gmTotalPreview').textContent=r.auto_score+' / '+r.total_points;
  modal.classList.remove('hidden');modal.classList.add('flex');
  if(refresh){
@@ -1891,6 +1888,8 @@ function cwOpen(key,refresh=false){
     const search = (pel('rmSearchName').value || '').toLowerCase().trim();
     const sort = pel('rmSort').value;
     // Gộp bài đã nộp + phiên làm bài (đang làm / đã hủy) của bài thi
+    const essayItems=cwQuestions().flatMap(q=>q.type==='reading'?q.sub_blocks||[]:q).filter(q=>q.type==='essay');
+    const expanded=new Set(Array.from(pel('rmList').querySelectorAll('details[open][data-report]'),d=>d.dataset.report));
     const sessByAtt = {}; currentSessions.forEach(x => { if (x.attempt_id) sessByAtt[x.attempt_id] = x; });
     let list = currentAttemptsList.map(r => ({ r, s: sessByAtt[r.id] || null, name: r.profiles?.full_name || 'N/A' }));
     const attIds = new Set(currentAttemptsList.map(r => r.id));
@@ -1940,11 +1939,12 @@ function cwOpen(key,refresh=false){
       </div>`;
       }
       const finalScore = scoreOf(r);
+      const pendingEssay=essayItems.some(q=>r.manual_scores?.[q.id]==null);
       return `
-      <div class="${rowCls}">
+      <div class="${rowCls} cw-line">
         <div>
           <p class="font-bold text-gray-900 dark:text-white">${esc(name)} ${attTag(ss, r)} ${retook}</p>
-          <p class="text-[10px] text-gray-400">${fmtT(r.submitted_at)} ${r.has_essay ? '· có câu tự luận cần chấm tay' : ''}</p>
+          <p class="text-[10px] text-gray-400">${fmtT(r.submitted_at)} ${pendingEssay ? cwT('· Chờ chấm tự luận','· Awaiting grading') : ''}</p>
         </div>
         <div class="flex items-center gap-3">
           ${warn}
@@ -1952,8 +1952,17 @@ function cwOpen(key,refresh=false){
           <span class="font-extrabold text-[#cf1717]">${finalScore}/${r.total_points}</span>
         </div>
         ${ss && latestSid[ss.student_id] === ss.session_id ? actionBtns(ss, name) : ''}
+        <details data-report="${esc(r.id)}" ${expanded.has(String(r.id))?'open':''}><summary>${cwT('Chi tiết lượt làm','Attempt details')}</summary><div></div></details>
       </div>`;
     }).join('') || '<p class="text-gray-400 italic">Không có học sinh nào khớp với bộ lọc.</p>';
+    pel('rmList').querySelectorAll('details[data-report]').forEach(d=>{
+      const fill=()=>{
+        if(!d.open || d.lastElementChild.childElementCount)return;
+        const r=currentAttemptsList.find(x=>String(x.id)===d.dataset.report);
+        if(r)d.lastElementChild.innerHTML=gmTable(r,false,true);
+      };
+      d.ontoggle=fill;fill();
+    });
   }
   function closeResultsModal() { cwEpoch++;cwRows=[];cwKey=null;pel('cwWork').replaceChildren();clearInterval(resultsTimer); pel('resultsModal').classList.add('hidden'); pel('resultsModal').classList.remove('flex'); }
 
@@ -1961,89 +1970,47 @@ function cwOpen(key,refresh=false){
   let currentGradingAttempt = null;
 
   // Presentation only: stored auto_score and manual grading remain unchanged.
-  function gmReviewHTML(questions, r) {
-    const t = (vi, en) => window.RULang ? window.RULang.t(en, vi) : vi;
-    const asArray = v => Array.isArray(v) ? v : [];
-    const str = v => (v == null || typeof v === 'object') ? '' : String(v);
-    const norm = v => str(v).trim().toLowerCase();
-    const has = v => str(v).trim() !== '';
-    const labels = {ok:t('Đúng','Correct'),wrong:t('Sai','Incorrect'),empty:t('Bỏ trống','Unanswered'),partial:t('Chưa hoàn toàn đúng','Partially matched'),unknown:t('Chưa có đáp án chuẩn','No answer key'),pending:t('Chờ chấm','Awaiting grading'),graded:t('Đã chấm','Graded')};
-    const icons = {ok:'check-circle-fill',wrong:'x-circle-fill',empty:'dash-circle',partial:'exclamation-circle',unknown:'question-circle',pending:'clock',graded:'check-circle-fill'};
-    const badge = (s, label=labels[s]) => `<span class="gm-tag gm-${s}"><i class="bi bi-${icons[s]}" aria-hidden="true"></i> ${esc(label)}</span>`;
-    const answer = (v, fallback) => has(v) ? esc(str(v)) : `<span class="gm-muted">${esc(fallback)}</span>`;
-    const empty = t('Không trả lời','No answer');
-    const noKey = t('Chưa thiết lập','Not configured');
-    const compare = (v, accepted) => !has(v) ? 'empty' : !accepted.length ? 'unknown' : accepted.some(a=>norm(a)===norm(v)) ? 'ok' : 'wrong';
-    const blanksOf = q => Array.isArray(q.blanks) ? q.blanks.map(b=>({gap:String(b.gap),accepted:asArray(b.accepted_answers).filter(has)})) : Object.entries(q.blanks||{}).map(([gap,v])=>({gap,accepted:String(v||'').split(';').map(x=>x.trim()).filter(Boolean)}));
-    const htmlPresent = html => { const d=document.createElement('template');d.innerHTML=String(html||'');return !!(d.content.textContent.trim()||d.content.querySelector('img,audio,video,iframe,table,hr,svg')); };
-    const textBlock = q => htmlPresent(q.content) ? `<section class="gm-instruction"><div class="gm-section-label"><i class="bi bi-info-circle"></i> ${t('Hướng dẫn / Nội dung chung','Instructions / Context')}</div><div class="qeditor gm-content ${q.two_col?'qeditor-2col':''}">${q.content||''}</div></section>` : '';
-    // Replace gap tokens in the question without changing its saved HTML or answer data.
-    const inlineAnswers = (q, rows) => {
-      const d=document.createElement('template');d.innerHTML=q.content||'';
-      const walker=document.createTreeWalker(d.content,NodeFilter.SHOW_TEXT), nodes=[];
-      while(walker.nextNode())nodes.push(walker.currentNode);
-      for(const node of nodes){
-        if(node.parentElement?.closest('style,script,textarea')||!/\{\{\s*\d+\s*\}\}/.test(node.nodeValue))continue;
-        const f=document.createDocumentFragment();let last=0;
-        for(const m of node.nodeValue.matchAll(/\{\{\s*(\d+)\s*\}\}/g)){
-          f.append(document.createTextNode(node.nodeValue.slice(last,m.index)));
-          const row=rows.find(x=>x.gap===m[1]);const s=document.createElement('span');s.className='gm-inline gm-'+(row?.status||'unknown');
-          s.textContent=`${t('Ô','Blank')} ${m[1]}: ${has(row?.given)?str(row.given):empty}`;f.append(s);last=m.index+m[0].length;
-        }
-        f.append(document.createTextNode(node.nodeValue.slice(last)));node.replaceWith(f);
-      }
-      for(const slot of d.content.querySelectorAll('.ruhi-slot'))slot.replaceWith(...slot.childNodes);
-      return d.innerHTML;
-    };
-    const pair = (student, key, status, title) => `<div class="gm-answer-pair gm-pair-${status}"><div class="gm-pair-head"><b>${esc(title)}</b>${badge(status)}</div><div class="gm-pair-grid"><div class="gm-student-cell"><div class="gm-section-label"><i class="bi bi-person-fill"></i> ${t('Học sinh trả lời','Student answer')}</div><div class="gm-value" data-ru-i18n-skip>${student}</div></div><div class="gm-key-cell"><div class="gm-section-label"><i class="bi bi-key-fill"></i> ${t('Đáp án chuẩn','Answer key')}</div><div class="gm-value" data-ru-i18n-skip>${key}</div></div></div></div>`;
-    let qNo=0;
-    const qCard = q => {
-      qNo++;const given=r.answers?.[q.id];let body='',status='unknown',summary='',content=q.content||'';
-      const typeNames={mcq:'Multiple Choice',tf:'True / False',multi:'Multiple Answers',fill:window.RUHTML?.active(q)?'Dropdown':'Fill in the Blanks',essay:'Essay'};
-      if(['mcq','tf','multi'].includes(q.type)){
-        const opts=asArray(q.options);const picked=(Array.isArray(given)?given:has(given)?[given]:[]).map(String);
-        const keys=opts.filter(o=>o.correct).map(o=>String(o.id));
-        const good=picked.filter(v=>keys.includes(v)).length,wrong=picked.filter(v=>!keys.includes(v)).length,missed=keys.filter(v=>!picked.includes(v)).length;
-        status=!picked.length?'empty':!keys.length?'unknown':!wrong&&!missed?'ok':good?'partial':'wrong';
-        summary=q.type==='multi'?`${t('Chọn đúng','Correct selections')}: ${good}/${keys.length} · ${t('Chọn sai','Wrong selections')}: ${wrong} · ${t('Thiếu','Missed')}: ${missed}`:'';
-        const optionText=o=>q.type==='tf'?({'đúng':'True','dung':'True','sai':'False'}[norm(o.text)]||o.text):o.text;
-        const selectedList=picked.map(id=>{const o=opts.find(o=>String(o.id)===id);return o?str(optionText(o)):id;});
-        const listHtml=arr=>arr.length?`<ul class="gm-answer-list">${arr.map(v=>`<li>${esc(v)}</li>`).join('')}</ul>`:'';
-        body=pair(listHtml(selectedList)||answer('',empty),listHtml(opts.filter(o=>o.correct).map(optionText))||answer('',noKey),status,t('Đối chiếu đáp án','Answer comparison'));
-        body+=`<div class="gm-section-label gm-options-label">${t('Tất cả lựa chọn','All options')}</div><div class="gm-options">${opts.map((o,i)=>{
-          const sel=picked.includes(String(o.id)), key=!!o.correct;
-          const state=sel?(key?'ok':'wrong'):key?'partial':'neutral';
-          const verdict=sel?(key?t('Chọn đúng','Correctly selected'):t('Chọn sai','Incorrectly selected')):key?t('Đáp án đúng bị bỏ sót','Correct option missed'):t('Không chọn','Not selected');
-          return `<div class="gm-option gm-opt-${state}"><span class="gm-option-letter">${i<26?String.fromCharCode(65+i):i+1}</span><div class="gm-option-text"><div data-ru-i18n-skip>${esc(optionText(o))}</div><div class="gm-option-meta">${sel?`<span class="gm-selected"><i class="bi bi-person-check-fill"></i> ${t('HS đã chọn','Student selected')}</span>`:''}${key?`<span class="gm-key-mark"><i class="bi bi-key-fill"></i> ${t('Đáp án chuẩn','Answer key')}</span>`:''}</div></div><span class="gm-option-verdict">${esc(verdict)}</span></div>`;
-        }).join('')}</div>`;
-      }else if(q.type==='fill'){
-        let rows=blanksOf(q);const obj=given&&typeof given==='object'&&!Array.isArray(given)?given:{};
-        if(rows.length){rows=rows.map(b=>({...b,given:obj[b.gap],status:compare(obj[b.gap],b.accepted)}));content=inlineAnswers(q,rows);}
-        else{rows=[{gap:'',given,accepted:asArray(q.accepted_answers).filter(has),status:compare(given,asArray(q.accepted_answers).filter(has))}];}
-        const ok=rows.filter(x=>x.status==='ok').length,bl=rows.filter(x=>x.status==='empty').length,unknown=rows.filter(x=>x.status==='unknown').length;
-        status=bl===rows.length?'empty':ok===rows.length?'ok':ok?'partial':unknown?'unknown':'wrong';
-        if(rows.length>1)summary=`${t('Ô đúng','Correct blanks')}: ${ok}/${rows.length} · ${t('Bỏ trống','Unanswered')}: ${bl}`;
-        body=`<div class="gm-pairs">${rows.map(b=>pair(answer(b.given,empty),b.accepted.length?`<ul class="gm-answer-list">${b.accepted.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>`:answer('',noKey),b.status,b.gap?t('Ô','Blank')+' '+b.gap:t('Đối chiếu đáp án','Answer comparison'))).join('')}</div>`;
-      }else if(q.type==='essay'){
-        const currentVal=r.manual_scores?.[q.id]??'',currentComment=r.manual_comments?.[q.id]||'';
-        status=currentVal!==''?'graded':'pending';
-        body=`<div class="gm-essay"><div class="gm-section-label"><i class="bi bi-person-fill"></i> ${t('Bài làm của học sinh','Student response')}${!has(given)?' · '+empty:''}</div><div class="gm-essay-answer" data-ru-i18n-skip>${answer(given,empty)}</div></div>
-          <div class="flex items-center gap-2 mt-2 flex-wrap"><label class="text-xs font-bold text-gray-600 dark:text-gray-300">${t('Điểm giáo viên chấm (tối đa','Teacher score (max')} ${esc(q.points)}):</label><input type="number" min="0" max="${esc(q.points)}" step="0.25" value="${esc(currentVal)}" data-essay-score="${esc(q.id)}" oninput="updateGmTotal()" class="w-20 p-1.5 rounded border dark:bg-zinc-800 dark:border-zinc-700 text-sm"></div>
-          <div class="mt-2"><label class="text-xs font-bold text-gray-600 dark:text-gray-300 block mb-1"><i class="bi bi-pencil"></i> ${t('Nhận xét của giáo viên (học sinh sẽ thấy sau khi chấm)','Teacher feedback (visible to student after grading)')}</label><textarea rows="2" data-essay-comment="${esc(q.id)}" placeholder="${t('Nhập nhận xét...','Enter feedback...')}" class="w-full p-2 rounded border dark:bg-zinc-800 dark:border-zinc-700 text-sm">${esc(currentComment)}</textarea></div>`;
-      }else{body=`<div class="gm-essay-answer">${answer(given,empty)}</div>`;}
-      const explain=htmlPresent(q.explanation)?`<details class="gm-explain"><summary>${t('Giải thích / Gợi ý của đề','Explanation / Model guidance')}</summary><div class="qeditor gm-content">${q.explanation}</div></details>`:'';
-      return `<section class="gm-card"><div class="gm-card-head"><div><div class="gm-qtitle">${t('Câu','Question')} ${qNo} <span>· ${esc(typeNames[q.type]||q.type||'')} · ${questionEarned(q,given,r)??'…'} / ${esc(q.points??0)} ${t('điểm','points')}</span></div>${summary?`<div class="gm-summary">${esc(summary)}</div>`:''}</div>${badge(status)}</div><div class="qeditor gm-content">${content}</div><div class="gm-body">${body}</div>${explain}</section>`;
-    };
-    const items=asArray(questions).map(q=>{
-      if(q.part===true)return '<h3 class="gm-head">'+esc(q.title||q.name||'Part')+'</h3>';
-      if(q.type==='reading'){
-        const start=qNo+1;const subs=asArray(q.sub_blocks).map(sb=>sb.type==='text'?textBlock(sb):qCard(sb)).join('');
-        return `<div class="gm-split"><div class="gm-pane"><div class="gm-head"><i class="bi bi-book"></i> Reading</div><div class="gm-card qeditor gm-content">${q.content||''}</div></div><div class="gm-pane"><div class="gm-head"><i class="bi bi-list-check"></i> ${t('Câu','Questions')} ${start}${qNo>start?'–'+qNo:''}</div>${subs}</div></div>`;
-      }return q.type==='text'?textBlock(q):qCard(q);
-    }).join('');
-    return `<div class="gm-legend"><span>${t('Đối chiếu bài làm với đáp án hiện tại','Compare submitted answers with the current answer key')}</span><div>${badge('ok')}${badge('wrong')}${badge('empty')}${badge('partial')}${badge('pending')}</div><small>${t('Trạng thái đối chiếu không thay đổi điểm đã lưu.','Comparison indicators do not change saved grades.')}</small></div>${items||`<p class="gm-muted">${t('Không có câu hỏi để hiển thị.','No questions to display.')}</p>`}`;
+  function gmTable(r,live,summary=false){
+    const vi=cwT(true,false),m=cwStats(cwQuestions(),r);
+    const session=live?null:sessionOfAttempt(r);
+    const siblings=live||!r.student_id?[]:currentAttemptsList.filter(x=>x.student_id===r.student_id);
+    const num=session?.attempt_no||(siblings.length?siblings.length-siblings.findIndex(x=>x.id===r.id):1);
+    const status=live?cwT('Đang làm · Điểm tạm tính','In progress · Provisional marks')+' · '+cwPosition(r)+' · '+cwT('Lưu gần nhất ','Last saved ')+cwTime(r.updated):
+       m.pending?cwT('Đã nộp · Chờ chấm tự luận','Finished · essay not yet graded'):cwT('Đã nộp','Finished');
+    const ix=summary?currentAttemptsList.indexOf(r):-1;
+    return RUAttempts.html([{label:live?cwT('Bài đang làm','Work in progress'):cwT('Lần làm bài ','Attempt ')+num,
+      status,started:r.started_at||r.started||session?.started_at,completed:live?null:r.submitted_at,
+      marks:live?m.auto:scoreOf(r),total:r.total_points??m.max,
+      review:summary?'openGradeAttempt(currentAttemptsList['+ix+'].id)':"document.getElementById('gmPaper').scrollIntoView({block:'start'})"}],vi)
   }
-
+  function gmPill(score,max){
+    const cls=score==null?'pending':score>=max?'ok':score>0?'partial':'wrong';
+    return '<span class="gm-tag gm-'+cls+'"><i class="bi bi-bullseye"></i> '+(score==null?cwT('Chờ chấm','Pending'):score)+' / '+max+' '+cwT('điểm','marks')+'</span>'
+  }
+  function gmReviewHTML(questions,r,live=false){
+    let no=0;
+    const vi=cwT(true,false);
+    function card(q){
+      if(q.part===true)return RUParts.reviewHTML(q);
+      if(q.type==='text')return q.content?'<div class="gm-instruction gm-content qeditor">'+q.content+'</div>':'';
+      if(q.type==='reading')return '<div class="gm-split"><div class="gm-pane"><article class="gm-card gm-content qeditor">'+(q.content||'')+'</article></div><div class="gm-pane">'+(q.sub_blocks||[]).map(card).join('')+'</div></div>';
+      const given=r.answers?.[q.id],pts=Number(q.points)||0;
+      let content=q.content||'',body='';
+      if(q.type==='fill'){
+        const f=RUStudentReview.fill(q,given,true,vi);
+        content=f.content;body=f.body
+      }else if(['mcq','multi','tf'].includes(q.type)){
+        body=RUStudentReview.options(q,given,true,vi,o=>esc(o.text))
+      }else{
+        body='<div class="gm-response" data-ru-i18n-skip>'+esc(given||cwT('Bỏ trống','No answer'))+'</div>';
+        if(q.type==='essay'&&!live){
+          body+='<div class="gm-fields"><label>'+cwT('Điểm','Marks')+' / '+pts+'<input type="number" min="0" max="'+pts+'" step="0.25" value="'+esc(r.manual_scores?.[q.id]??'')+'" data-essay-score="'+esc(q.id)+'" oninput="updateGmTotal()"></label><label>'+cwT('Nhận xét cho học sinh','Feedback for student')+'<textarea rows="2" data-essay-comment="'+esc(q.id)+'">'+esc(r.manual_comments?.[q.id]||'')+'</textarea></label></div>'
+        }
+      }
+      return '<section class="gm-card"><div class="gm-card-head"><b>'+cwT('Câu ','Question ')+(++no)+'</b><span class="gm-earned">'+gmPill(questionEarned(q,given,r),pts)+'</span></div><div class="qeditor gm-content" data-ru-i18n-skip>'+content+'</div>'+(body?'<div class="gm-response-area">'+body+'</div>':'')+(q.explanation?'<details class="gm-explain"><summary>'+cwT('Giải thích','Explanation')+'</summary><div class="gm-content">'+q.explanation+'</div></details>':'')+'</section>'
+    }
+    return '<div id="gmAttempt">'+gmTable(r,live)+'</div><div id="gmPaper">'+questions.map(card).join('')+'</div>'
+  }
   function openGradeAttempt(attemptId) {
     const r = currentAttemptsList.find(x => x.id === attemptId); if (!r || !currentResultsAssignment) return;
     cwKey=null;currentGradingAttempt = r;
@@ -2058,10 +2025,16 @@ function cwOpen(key,refresh=false){
   function updateGmTotal() {
     if (!currentGradingAttempt || !currentResultsAssignment) return;
     let essaySum = 0;
-    document.querySelectorAll('[data-essay-score]').forEach(inp => { essaySum += parseFloat(inp.value) || 0; });
+    pel('gmList').querySelectorAll('[data-essay-score]').forEach(inp => { essaySum += parseFloat(inp.value) || 0; });
     const total = Math.round(((currentGradingAttempt.auto_score || 0) + essaySum) * 100) / 100;
-    if(pel('cwScore'))pel('cwScore').textContent=total+' / '+currentGradingAttempt.total_points;
-    if(pel('cwPending'))pel('cwPending').textContent=Array.from(pel('gmList').querySelectorAll('[data-essay-score]')).filter(i=>i.value==='').length;
+    const scores={...currentGradingAttempt.manual_scores};
+    pel('gmList').querySelectorAll('[data-essay-score]').forEach(i=>{
+      const k=i.dataset.essayScore;
+      if(i.value==='')delete scores[k];else scores[k]=Number(i.value);
+      i.closest('.gm-card').querySelector('.gm-earned').innerHTML=gmPill(scores[k],Number(i.max))
+    });
+    const summary=pel('gmAttempt');
+    if(summary)summary.innerHTML=gmTable({...currentGradingAttempt,manual_scores:scores},false);
     pel('gmTotalPreview').innerText = `${total} / ${currentGradingAttempt.total_points}`;
   }
   async function saveGrade() {
@@ -2072,11 +2045,11 @@ function cwOpen(key,refresh=false){
     if(saveButton.disabled)return;saveButton.disabled=true;
     const manual_scores = { ...(currentGradingAttempt.manual_scores || {}) };
     const manual_comments = { ...(currentGradingAttempt.manual_comments || {}) };
-    document.querySelectorAll('[data-essay-score]').forEach(inp => {
+    pel('gmList').querySelectorAll('[data-essay-score]').forEach(inp => {
       const qid = inp.getAttribute('data-essay-score');
       if (inp.value !== '') manual_scores[qid] = parseFloat(inp.value) || 0;else delete manual_scores[qid];
     });
-    document.querySelectorAll('[data-essay-comment]').forEach(ta => {
+    pel('gmList').querySelectorAll('[data-essay-comment]').forEach(ta => {
       const qid = ta.getAttribute('data-essay-comment');
       manual_comments[qid] = ta.value.trim();
     });

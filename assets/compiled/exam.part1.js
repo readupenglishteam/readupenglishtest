@@ -1574,7 +1574,7 @@ function exApplyProgress(p) {
     const v = p.ans[q._key]; if (v == null) return;
     const named = document.querySelectorAll(`input[name="q_idx_${i}"]`);
     if (Array.isArray(v)) named.forEach(inp => { inp.checked = v.map(String).includes(inp.value); });
-    else if (v && typeof v === 'object') document.querySelectorAll(`input[name^="q_idx_${i}_blank_"],select[name^="q_idx_${i}_blank_"]`).forEach(inp => { const x = v[inp.getAttribute('data-blank')]; if (x != null) inp.value = x; });
+    else if (v && typeof v === 'object') document.querySelectorAll(`input[name^="q_idx_${i}_blank_"],select[name^="q_idx_${i}_blank_"]`).forEach(inp => { const x = v[inp.getAttribute('data-blank')]; if (x != null){inp.value=x;window.ruFitChoice?.(inp)} });
     else if (named.length && (named[0].type === 'radio' || named[0].type === 'checkbox')) named.forEach(inp => { inp.checked = inp.value === String(v); });
     else { const el = document.querySelector(`textarea[name="q_idx_${i}"], input[name="q_idx_${i}"]`); if (el) el.value = v; }
   });

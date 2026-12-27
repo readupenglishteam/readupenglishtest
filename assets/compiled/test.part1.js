@@ -346,7 +346,7 @@ function setGap(q,g,v){ if(typeof X.ans[q]!=='object'||Array.isArray(X.ans[q])) 
 function restoreAnswers(){
   for(const [q,v] of Object.entries(X.ans)){
     document.querySelectorAll(`[data-q="${q}"]`).forEach(l=>{const i=l.querySelector('input'),on=Array.isArray(v)?v.includes(l.dataset.o):v===l.dataset.o;i.checked=on;l.classList.toggle('sel',on);});
-    if(v&&typeof v==='object'&&!Array.isArray(v)) Object.entries(v).forEach(([g,t])=>{const e=document.querySelector(`[data-fq="${q}"][data-g="${g}"]`);if(e){if(e.tagName==='SELECT')e.value=t;else e.textContent=t;}});
+    if(v&&typeof v==='object'&&!Array.isArray(v)) Object.entries(v).forEach(([g,t])=>{const e=document.querySelector(`[data-fq="${q}"][data-g="${g}"]`);if(e){if(e.tagName==='SELECT'){e.value=t;window.ruFitChoice?.(e)}else e.textContent=t;}});
     const ta=document.querySelector(`[data-essay="${q}"]`); if(ta&&typeof v==='string') ta.value=v;
   }
   RUClearChoice.refresh();

@@ -1,0 +1,7 @@
+ReadUp 5.10.1 • Ô trả lời và chấm bài
+Từ 5.10.0, sao lưu rồi chép đè gói patch vào thư mục chứa index.html, giữ cấu hình riêng. Hoặc dùng bản full. Không cần chạy SQL mới. Nếu chưa cài theo dõi bài đang làm của 5.10.0, xem HUONG-DAN-CLASS-5.10.0.txt. Tải lại trang để nhận bản mới.
+• Assignment dùng ô điền ngắn 7rem như Exam và tự tăng chiều cao. Ô tự luận giữ nguyên.
+• Danh sách đáp án thay đổi chiều rộng theo nội dung đang hiển thị. Thử đổi từ một chữ sang cả cụm từ rồi đổi lại.
+• Giáo viên → Results → Chi tiết lượt làm để mở bảng điểm từng lượt. Chọn Xem lại hoặc Chấm tự luận. Chạm hoặc rê chuột lên biểu tượng dưới đáp án để xem đáp án đúng.
+• Điểm, phần trăm và trạng thái đổi khi nhập điểm tự luận. Bấm Lưu điểm trước khi đóng. Bản đang làm chỉ cho xem. Dữ liệu thiếu mốc thời gian sẽ hiện dấu gạch ngang.
+• Bản HTML mẫu mở thẳng màn hình chấm. Đóng để thử ô nhập, dropdown hoặc xem bài đang làm. Dữ liệu mẫu chỉ lưu trong phiên mở trang.

@@ -51,3 +51,42 @@ html body #exBody :is(#questionsForm,#passageContent),html body #exBody :is(#que
 #gradeModal .gm-qtitle{font-size:16px}
 #cwWork{max-height:32vh;overflow:auto}
 #gradeModal #gmList .gm-essay-answer{white-space:pre-wrap;overflow-wrap:anywhere}
+/* 5.10.1 · Use the student review layout */
+#gradeModal{--gm-soft:#f6f0ff;--gm-border:#e6e3eb}
+.dark #gradeModal{--gm-soft:#181527;--gm-border:#423a54;--gm-surface:#262339}
+#gradeModal>div{padding-inline:clamp(6px,1vw,18px)!important}
+#gradeModal>div>:is(:first-child,:last-child){z-index:8;padding:10px 2px}
+#gradeModal>div>div:first-child h3{font-size:16px;color:var(--gm-ink)}
+#gradeModal>div>div:last-child p{font-size:14px}
+#gradeModal #gmList{margin:0}
+#gmList .rua h3,#rmList .rua h3{display:none}
+#gmList .rua-card{padding:clamp(9px,1.3vw,20px)}
+#gmList .rua-card table{font-size:clamp(14px,1vw,16px)}
+#gmList .rua-card td,#rmList .rua-card td{overflow-wrap:anywhere}
+#gmPaper{scroll-margin-top:72px;padding-bottom:12px}
+#gmPaper .rp-head{margin:18px 0 8px}
+#gmPaper .gm-card,#gmPaper .gm-instruction{padding:clamp(14px,1.5vw,24px);margin:14px 0;box-shadow:0 2px 7px #382b5d05}
+#gmPaper .gm-card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-size:14px;color:var(--gm-red)}
+#gmPaper .gm-tag{border-radius:22px;font-size:13px;padding:5px 11px}
+#gmPaper .gm-content{font-size:16px;line-height:1.65;overflow-wrap:anywhere}
+#gmPaper .gm-response-area{display:grid;gap:8px;min-width:0;margin-top:14px}
+#gmPaper .gm-response{border:1px solid var(--gm-border);border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;line-height:1.6}
+#gmPaper .gm-fields{display:grid;grid-template-columns:8rem 1fr;gap:14px;margin-top:5px}
+#gmPaper label{font-size:13px;font-weight:700}
+#gmPaper .gm-fields :is(input,textarea){display:block;width:100%;background:var(--gm-surface);border:1px solid var(--gm-border);border-radius:9px;padding:9px;font-size:16px;font-weight:400;margin-top:6px;color:var(--gm-ink)}
+#gmPaper .gm-fields :focus{outline:2px solid #7172be}
+#gmPaper .gm-pane{display:block}
+#gmPaper .gm-pane:first-child{top:62px}
+#rmList .cw-line{padding:12px;font-size:14px}
+#rmList .cw-line summary{font-weight:700;cursor:pointer;color:var(--blue,#315c98)}
+#rmList .cw-line details{flex-basis:100%}
+#rmList .cw-line .rua{margin-top:10px}
+#rmList .cw-line button{font-size:13px}
+#gradeModal button[hidden]{display:none!important}
+@media(max-width:650px){
+ #gmPaper .gm-fields{grid-template-columns:1fr}
+ #gmPaper .gm-fields input{max-width:9rem}
+ #gradeModal>div>div:last-child button{padding:8px;font-size:13px}
+ #gradeModal>div>div:last-child{gap:6px}
+ #gradeModal>div>div:last-child p{font-size:12px}
+}

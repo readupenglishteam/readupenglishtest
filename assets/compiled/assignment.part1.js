@@ -1369,7 +1369,7 @@
           class="fillbox mx-1 px-2 py-1 rounded-lg border-2 border-[#cf1717]/40 dark:bg-zinc-800 dark:border-red-900 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#cf1717]"></textarea>`;
       });
     } else {
-      contentHtml = `${q.content || ''}<div class="mt-3"><textarea id="ans-${q.id}" rows="2" oninput="autoGrowFillInput(this)" placeholder="Nhập câu trả lời..." class="w-full p-2.5 rounded-xl border dark:bg-zinc-800 dark:border-zinc-700 text-sm resize-none overflow-hidden"></textarea></div>`;
+      contentHtml = `${q.content || ''}<div class="mt-3"><textarea id="ans-${q.id}" rows="1" oninput="autoGrowFillInput(this)" placeholder="…" class="fillbox p-2.5 rounded-xl border dark:bg-zinc-800 dark:border-zinc-700 text-sm resize-none overflow-hidden"></textarea></div>`;
     }
     return `
       <div id="qn_${qNo}" data-qn="${qNo}" data-qid="${q.id}" class="atq bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm ru-written-group" data-q="${q.id}">
@@ -1382,6 +1382,7 @@
   // Ô điền khuyết tự nới rộng theo độ dài học sinh đang gõ: rộng ra tới một mức rồi tự xuống hàng như văn bản thường,
   // và tự cao lên theo số dòng — không còn giới hạn 1 đoạn ngắn như trước.
   function autoGrowFillInput(el) {
+    if(el?.tagName==='SELECT'){window.ruFitChoice?.(el);return}
     if (!el || el.tagName !== 'TEXTAREA') return;
     // Hidden pages have no layout: never save a zero scrollHeight.
     if (!el.getClientRects().length || !el.clientWidth) return;
