@@ -26,6 +26,14 @@ const tasks=[
 ];
 window.campusAreas=areas;
 const diving=()=>document.documentElement.dataset.season==='underwater';
+const fallTime=()=>document.documentElement.dataset.season==='autumn';
+const fallTasks=[
+ ["One leaf, two ___.","leaves","leafs","leaf"],
+ ["Mochi wears a scarf to keep ___.","warm","warmly","warmth"],
+ ["Last night the wind ___ the leaves away.","blew","blow","blown"],
+ ["A squirrel hid six chestnuts and ate two. How many are left?","Four","Seven","Three"],
+ ["Look! The leaves ___ from the trees.","are falling","falls","has fallen"]
+];
 const reefTasks=[
  ["A sea turtle has a hard ___ on its back.","shell","feather","wing"],
  ["Clownfish often live ___ the tentacles of sea anemones.","among","during","until"],
@@ -82,7 +90,7 @@ const luckyTasks=[
  ["Which wish welcomes the new year?","Happy New Year!","Good night!","Get well soon!"],
  ["Look! Mochi ___ a red áo dài.","is wearing","wear","wearing"]
 ];
-const badge=() =>diving()?'🫧 ':midAutumn()?'🥮 ':galaxyTime()?'💎 ':spookyTime()?'🍬 ':beachTime()?'🥥 ':springTime()?'🌸 ':tetTime()?'🧧 ':'⭐ ';
+const badge=() =>fallTime()?'🌰 ':diving()?'🫧 ':midAutumn()?'🥮 ':galaxyTime()?'💎 ':spookyTime()?'🍬 ':beachTime()?'🥥 ':springTime()?'🌸 ':tetTime()?'🧧 ':'⭐ ';
 const done=new Set();
 const localDay=()=>new Date(Date.now()+7*3600000).toISOString().slice(0,10);
 let day='',busy=false,localCoins=0;
@@ -109,11 +117,11 @@ function room(title,msg,choices){
 function visit(i){
  const a=areas[i],items=[];
  if(!demo)items.push([t('Vào khu học','Enter')+' →',()=>location.href=a[4]]);
- items.push([(diving()?t('🪸 Mở rương kho báu','🪸 Open treasure chest'):midAutumn()?t('🥮 Thử thách bánh Trung thu','🥮 Mooncake challenge'):galaxyTime()?t('💎 Thử thách tinh thể','💎 Crystal challenge'):spookyTime()?t('🍬 Thử thách Trick or Treat','🍬 Trick or Treat'):beachTime()?t('🥥 Thử thách trái dừa','🥥 Coconut challenge'):springTime()?t('🌸 Thử thách bánh mochi','🌸 Mochi challenge'):tetTime()?t('🧧 Mở lì xì','🧧 Open lucky envelope'):t('Thử thách tiếng Anh','English challenge'))+(done.has(i)?' ✓':'　+5 🪙'),()=>question(i)],[t('Tiếp tục khám phá','Keep exploring'),dismiss]);
+ items.push([(fallTime()?t('🌰 Nhặt hạt dẻ','🌰 Collect a chestnut'):diving()?t('🪸 Mở rương kho báu','🪸 Open treasure chest'):midAutumn()?t('🥮 Thử thách bánh Trung thu','🥮 Mooncake challenge'):galaxyTime()?t('💎 Thử thách tinh thể','💎 Crystal challenge'):spookyTime()?t('🍬 Thử thách Trick or Treat','🍬 Trick or Treat'):beachTime()?t('🥥 Thử thách trái dừa','🥥 Coconut challenge'):springTime()?t('🌸 Thử thách bánh mochi','🌸 Mochi challenge'):tetTime()?t('🧧 Mở lì xì','🧧 Open lucky envelope'):t('Thử thách tiếng Anh','English challenge'))+(done.has(i)?' ✓':'　+5 🪙'),()=>question(i)],[t('Tiếp tục khám phá','Keep exploring'),dismiss]);
  room(a[en?3:2],t('Mỗi nhà tặng 5 xu cho câu trả lời đúng đầu tiên trong ngày.','Earn 5 coins for your first correct answer here each day.'),items)
 }
 function question(i){
- const [q,answer,...list]= (diving()?reefTasks:midAutumn()?cakeTasks:galaxyTime()?crystalTasks:spookyTime()?candyTasks:beachTime()?beachTasks:springTime()?springTasks:tetTime()?luckyTasks:tasks)[i];list.splice((2*i+1)%3,0,answer);
+ const [q,answer,...list]= (fallTime()?fallTasks:diving()?reefTasks:midAutumn()?cakeTasks:galaxyTime()?crystalTasks:spookyTime()?candyTasks:beachTime()?beachTasks:springTime()?springTasks:tetTime()?luckyTasks:tasks)[i];list.splice((2*i+1)%3,0,answer);
  room(badge()+areas[i][en?3:2],q,list.map(a=>[a,async b=>{
   if(busy)return;
   if(a!==answer){b.disabled=true;b.textContent+=' ×';return}
@@ -138,7 +146,7 @@ function question(i){
     room(t('🏮 Trăng tròn, hội mở!','🏮 Full moon festival!'),msg,[[document.documentElement.dataset.flakes==='yes'?t('Thả đèn và xem pháo hoa','Launch lanterns and fireworks'):t('Trở về đảo','Return to the island'),dismiss]]);
     return
    }
-   room(done.size===5&&diving()?t('🐚 Đã tìm đủ 5 viên ngọc!','🐚 All five pearls found!'):done.size===5&&galaxyTime()?t('✨ Chòm sao đã sáng!','✨ Constellation complete!'):done.size===5?badge()+'5 / 5':t('Chính xác!','Correct!'),msg,[[t('Tiếp tục khám phá','Keep exploring'),dismiss],[t('Xem tám đảo','See all islands'),()=>{dismiss();trip.overview()}]])
+   room(done.size===5&&fallTime()?t('🍁 Thu đủ 5 hạt dẻ!','🍁 All five chestnuts collected!'):done.size===5&&diving()?t('🐚 Đã tìm đủ 5 viên ngọc!','🐚 All five pearls found!'):done.size===5&&galaxyTime()?t('✨ Chòm sao đã sáng!','✨ Constellation complete!'):done.size===5?badge()+'5 / 5':t('Chính xác!','Correct!'),msg,[[t('Tiếp tục khám phá','Keep exploring'),dismiss],[t('Xem tám đảo','See all islands'),()=>{dismiss();trip.overview()}]])
   }finally{busy=false}
  }]))
 }
@@ -271,7 +279,8 @@ function chapter(i){
  if(board.hidden||region!==-1)atlas();region=i;
  stop();trip?.pause(true);page.replaceChildren();$('#missions').append(page);page.hidden=false;
  arrival.showModal();arrival.scrollTop=0;
- try{show3D??=window.drawIslands();show3D?.(i)}catch{}
+ $('#display').hidden=false;arrival.classList.remove('plain');
+ try{show3D??=window.drawIslands();show3D(i)}catch(err){console.warn('Island preview',err);show3D=null}
  $('#display').hidden=!show3D;arrival.classList.toggle('plain',!show3D);
  arrival.querySelector('.dismiss').ariaLabel=t('Đóng','Close');
  page.insertAdjacentHTML('beforeend','<h2>'+data[i][0]+'</h2><p>'+place(i)+' · '+(show3D?t('Kéo để xoay đảo','Drag to rotate'):t('Chọn màn chơi','Choose a mission'))+'</p>');

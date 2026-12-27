@@ -1198,15 +1198,57 @@ function reefFrame(){
  bub.instanceMatrix.needsUpdate=true
 }
 
+const fallInk=new Map([[0x91d962,0xebb865],[0x63b978,0xb06434],[0x248968,0xbb3e1b],[0x3ab668,0xf4731a],[0x78ce56,0xffbb23],[0xffbed1,0xff7746],[0xff99b2,0xd83819],[0xe97797,0x972725],[0xffd393,0xffdf97],[0xcc9156,0x954727],[0x73e3e2,0xf5cf91],[0xb6f7ed,0xffecac]]);
+const fallGear=[],fallNuts=[];
+let drift=null;
+function wearFall(on){
+ if(on&&!drift){
+  const knit=group(cat);fallGear.push(knit);
+  ball(knit,0xffe7bc,0,.79,.05,.56,.61,.534);
+  cone(knit,0xad2019,0,1.17,.03,.63,.225,.96,24);
+  box(knit,0xb52d1a,-.24,.93,.54,.21,.54,.08).rotation.z=-.26;
+  for(let i=0;i<3;i++)box(knit,0xffb636,-.28+i*.031,.76+i*.12,.591,.21,.036,.02).rotation.z=-.26;
+  stars.forEach(({obj})=>{
+   const g=group(obj);fallNuts.push(g);
+   ball(g,0xe37922,0,-.05,0,.414,.51,.416);
+   cone(g,0x824021,0,.239,0,.487,.29,.69,12);
+   ball(g,0x8e4526,0,.353,0,.36,.115,.35);
+   box(g,0x64301d,0,.5,0,.101,.235,.101).rotation.z=.31;
+   ball(g,0x99bf30,.192,.49,0,.226,.071,.099).rotation.z=.28;
+   ball(g,0xffcf6b,-.18,-.03,.367,.06,.11,.03)
+  });
+  const shape=new T.Shape();
+  [[0,1],[.22,.46],[.47,.64],[.39,.13],[.89,.36],[.79,.04],[1,-.1],[.36,-.49],[.46,-.68],[.06,-.59],[.03,-1],[-.04,-1],[-.06,-.59],[-.46,-.68],[-.36,-.49],[-1,-.1],[-.79,.04],[-.89,.36],[-.39,.13],[-.47,.64],[-.22,.46]].forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();
+  drift=new T.InstancedMesh(new T.ShapeGeometry(shape),new T.MeshBasicMaterial({side:T.DoubleSide}),innerWidth<640?30:68);
+  drift.frustumCulled=false;scene.add(drift);
+  for(let i=0;i<drift.count;i++)drift.setColorAt(i,new T.Color([0xffb715,0xdf4020,0xf78214][i%3]))
+ }
+ if(drift)drift.visible=on;
+ for(const o of [...fallGear,...fallNuts])o.visible=on;
+ if(on)stars.forEach(({obj})=>obj.children.slice(0,2).forEach(m=>m.visible=false))
+}
+const twig=new T.Object3D();
+function fallFrame(){
+ if(!drift?.visible)return;
+ const t=reduce||document.documentElement.dataset.flakes!=='yes'?0:clock;
+ for(let i=0;i<drift.count;i++){
+  const a=i*2.4+t*.129,r=2.2+i*7.33%6.7;
+  twig.position.set(r*Math.cos(a)+Math.sin(t+i)*.45,t?5.3-(i*1.39+t*(.46+.081*(i%4)))%5.2:.12,r*Math.sin(a));
+  twig.rotation.set(t?-.78+.45*Math.sin(t*2+i):-pi/2,0,a+t);twig.scale.setScalar(.066+i%5*.014);twig.updateMatrix();drift.setMatrixAt(i,twig.matrix)
+ }
+ drift.instanceMatrix.needsUpdate=true
+}
+
 function paintSeason(){
- const tet=document.documentElement.dataset.season==='tet';setFestival(tet);const sakura=document.documentElement.dataset.season==='sakura';setSpring(sakura);const beach=document.documentElement.dataset.season==='beach';beachOn(beach);const halloween=document.documentElement.dataset.season==='halloween';costumeOn(halloween);const galaxy=document.documentElement.dataset.season==='galaxy';orbitMode(galaxy);const harvest=document.documentElement.dataset.season==='midautumn';moonMode(harvest);const underwater=document.documentElement.dataset.season==='underwater';reefMode(underwater);
+ const autumn=document.documentElement.dataset.season==='autumn';
+ const tet=document.documentElement.dataset.season==='tet';setFestival(tet);const sakura=document.documentElement.dataset.season==='sakura';setSpring(sakura);const beach=document.documentElement.dataset.season==='beach';beachOn(beach);const halloween=document.documentElement.dataset.season==='halloween';costumeOn(halloween);const galaxy=document.documentElement.dataset.season==='galaxy';orbitMode(galaxy);const harvest=document.documentElement.dataset.season==='midautumn';moonMode(harvest);const underwater=document.documentElement.dataset.season==='underwater';reefMode(underwater);wearFall(autumn);
 
  const winter=document.documentElement.dataset.season==='christmas',dark=document.documentElement.classList.contains('dark');
  winterRoot.visible=winter;
  scene.children[0].intensity=dark?.82:1.75;sun.intensity=dark?1.14:2.32;
  sun.color.setHex(dark?(tet?0xffc89b:0xafdfff):0xfff7e2);
  for(const [mesh,colors] of paintBatches){
-  colors.forEach((c,j)=>{const v=(underwater?lagoon.get(c):null)??(harvest?harvestColors.get(c):null)??(galaxy?cosmicInk.get(c):null)??(halloween?pumpkinPaint.get(c):null)??(beach?sandPaint.get(c):null)??(sakura?springPaint.get(c):null)??(tet?festiveColors.get(c):null)??(winter?winterPaint.get(c):null)??(dark?nightPaint.get(c):null)??c;
+  colors.forEach((c,j)=>{const v=(autumn?fallInk.get(c):null)??(underwater?lagoon.get(c):null)??(harvest?harvestColors.get(c):null)??(galaxy?cosmicInk.get(c):null)??(halloween?pumpkinPaint.get(c):null)??(beach?sandPaint.get(c):null)??(sakura?springPaint.get(c):null)??(tet?festiveColors.get(c):null)??(winter?winterPaint.get(c):null)??(dark?nightPaint.get(c):null)??c;
    const tint=new T.Color(v);
    if(dark&&[0x61ffe2,0x5cfff9,0xffc789,0xffdf91,0xff4933,0xff6c28,0xffba29,0xffce61,0xffd067,0xffe488,0xffbe34,0xfff7a6,0xffda82,0xffecaa].includes(v))tint.multiplyScalar(3.2);
    mesh.setColorAt(j,tint)
@@ -1342,7 +1384,7 @@ function motion(dt){
  }
  tail.rotation.y=Math.sin(clock*4)*.47;head.position.y=1.68+(reduce?0:.026*Math.sin(clock*3));
 }
-function render(dt){reefFrame();festivalLights();starlight();breeze();trickFlight();
+function render(dt){fallFrame();reefFrame();festivalLights();starlight();breeze();trickFlight();
  tilt=wide?(portrait?.89:.69):Math.atan2(23,29);
  const fit=Math.min(width/(2*X+10),(height-(width<760?160:148))/((2*Z+8)*Math.sin(tilt)+2.95));
  const half=width<height?Math.min(23,9.75*height/width):Math.max(11.6,Math.min(15.8,19.4*height/width));

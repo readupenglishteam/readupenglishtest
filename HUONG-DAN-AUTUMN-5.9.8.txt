@@ -1,0 +1,5 @@
+ReadUp 5.9.8 • Autumn Wonderland
+Sao lưu bản 5.9.7 và dữ liệu. Dùng SQL Editor của Supabase cũ đã cài Pet, chạy UPDATE-AUTUMN-5.9.8.sql một lần. Chép đè patch vào thư mục chứa index.html của 5.9.7 hoặc dùng gói full, giữ cấu hình riêng. Làm mới trang.
+Bảng màu → Admin · Toàn website → Mùa thu → Lưu cho web. Chọn Theo web để theo chủ đề chung hoặc chọn riêng trên thiết bị. Hỗ trợ sáng và tối.
+Ảnh Mochi ở image/reader-autumn.webp. Đến 5 nhà hoặc nhảy chạm hạt dẻ. Mỗi nhà 5 xu khi đúng lần đầu trong ngày, tối đa 25 xu chung cho các theme.
+Popup 8 đảo dùng ảnh đầu tích hợp trong assets/js/islands.js. Tải đủ image/island-0.webp đến island-7.webp để xoay bằng kéo, vuốt hoặc phím mũi tên khi khung được chọn. Không đổi tên ảnh. Khi thiếu tệp xoay, ảnh đầu vẫn hiển thị. Demo HTML riêng không ghi dữ liệu thật.
