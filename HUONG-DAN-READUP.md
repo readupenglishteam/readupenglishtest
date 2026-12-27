@@ -263,6 +263,7 @@ Thay tệp trong image/ bằng tệp có cùng tên, đúng định dạng. Đă
 | reader-midautumn.webp | Trang chủ, đăng nhập và Dashboard · Trung thu Việt Nam | Mochi đọc sách, 640 × 640, nền trong suốt |
 | reader-underwater.webp | Trang chủ, đăng nhập và Dashboard · Đại dương | Mochi đọc sách, 640 × 640, nền trong suốt |
 | reader-autumn.webp | Trang chủ, đăng nhập và Dashboard · Mùa thu | Mochi đọc sách, 640 × 640, nền trong suốt |
+| reader-candy.webp | Trang chủ, đăng nhập và Dashboard · Xứ sở bánh kẹo | Mochi đọc sách, 640 × 640, nền trong suốt |
 | reading.png | Minh họa làm bài | Ngang 2:1 |
 | dictionary.png | Minh họa tra từ | Ngang 2:1 |
 | news.png | Minh họa thông báo | Ngang 2:1 |

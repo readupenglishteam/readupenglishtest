@@ -1239,16 +1239,74 @@ function fallFrame(){
  drift.instanceMatrix.needsUpdate=true
 }
 
+const sugarInk=new Map([[0x91d962,0xffc4d8],[0x63b978,0xeb84b3],[0xcc9156,0xbd6f52],[0xffd393,0xffdc9b],[0x73e3e2,0xffedeb],[0xb6f7ed,0xff99ca],[0xcd7540,0x773829],[0xe29a55,0x9c5136],[0xeeb065,0xa75a3f],[0xd98b4f,0x88412b],[0x80402c,0x4d2333],[0x995232,0xfff2df],[0x8e462d,0x793e34],[0xffda82,0xff659a],[0x905337,0xffefb2],[0x3977c3,0x5073e8],[0xed6791,0xff528a],[0x7455bd,0x9555de],[0x1aab93,0x08b697],[0xe64344,0xeb2458]]);
+const candyPark=group(scene),chefKit=[];
+function candyVillage(){
+ const cream=0xfffaf2,pink=0xff386e,mint=0x36e2be,chip=0x54242b;
+ const cap=group(head,0,.72,0),coat=group(cat);
+ chefKit.push(cap,coat);
+ cone(cap,cream,0,.096,0,.622,.39,1.02,24);
+ cone(cap,pink,0,-.016,0,.645,.099,1,24);
+ for(let i=-1;i<=1;i++)ball(cap,cream,i*.39,.42-Math.abs(i)*.1,0,.403,.36,.582);
+ ball(cap,pink,0,.146,.617,.139,.152,.09);
+ ball(cap,mint,.031,.287,.627,.115,.051,.06);
+ ball(coat,cream,0,.77,0,.58,.56,.526);
+ ball(coat,pink,0,.698,.312,.435,.429,.308);
+ for(const d of [-1,1])ball(coat,mint,.14*d,1.047,.58,.16,.11,.093).rotation.z=d*.36;
+ stars.forEach(({obj})=>{
+  const cookie=group(obj);chefKit.push(cookie);
+  cone(cookie,0xed933e,0,0,0,.53,.196,1,20).rotation.x=pi/2;
+  cone(cookie,0xffc063,0,0,.089,.47,.068,1,20).rotation.x=pi/2;
+  for(const [x,y] of [[-.24,.18],[.09,.29],[.26,.01],[-.06,-.02],[-.29,-.18],[.091,-.29]])ball(cookie,chip,x,y,.122,.069,.066,.044)
+ });
+ const root=new T.Group(),flavors=[pink,mint,0x9465ff,0xff941a,0x41adf9];
+ const swirl=new T.CatmullRomCurve3(Array.from({length:54},(_,i)=>new T.Vector3(Math.cos(i*.25)*i*.008,Math.sin(i*.25)*i*.008,.094)));
+ const spiral=new T.TubeGeometry(swirl,58,.057,6,false);
+ for(let i=0;i<32;i++){
+  const a=i*pi/16,x=6.19*Math.sin(a),z=6.19*Math.cos(a);
+  if(Math.min(Math.abs(x),Math.abs(z))<.85||areas.some(b=>Math.hypot(x-b[0]/2,z-b[1]/2)<1.34))continue;
+  const g=group(root,x,.01,z),c=flavors[i%5];
+  g.scale.setScalar(.87+.14*(i%3));g.rotation.y=-x*.058;
+  if(i%2){
+   for(let j=0;j<3;j++){
+    const h=.168+j*.296;
+    cone(g,cream,0,h,0,.397,.109,1,18);
+    for(const d of [-1,1])ball(g,flavors[(i+j)%5],0,h+.077*d,0,.431,.102,.431)
+   }
+  }else{
+   cone(g,cream,0,.717,0,.061,1.44);
+   cone(g,c,0,1.48,0,.51,.18,1,32).rotation.x=pi/2;
+   mesh(g,spiral,cream,0,1.48,0,1,1,1);
+   for(const d of [-1,1])ball(g,c,d*.106,.886,0,.143,.084,.073).rotation.z=d*.42
+  }
+ }
+ for(let i=0;i<85;i++){
+  const a=i*2.4,r=2.42+i*2.48%3.43,x=r*Math.cos(a),z=r*Math.sin(a);
+  if(Math.abs(x)<.72||Math.abs(z)<.65)continue;
+  box(root,flavors[i%5],x,.112,z,.135,.036,.047).rotation.y=a
+ }
+ batch(root,candyPark)
+}
+function setCandy(on){
+ if(on&&!chefKit.length)candyVillage();
+ candyPark.visible=on;chefKit.forEach(o=>o.visible=on);
+ if(on){
+  normalTrees.visible=false;headphones.forEach(o=>o.visible=false);
+  stars.forEach(({obj})=>obj.children.slice(0,2).forEach(o=>o.visible=false))
+ }
+}
+
 function paintSeason(){
+ const bakery=document.documentElement.dataset.season==='candy';
  const autumn=document.documentElement.dataset.season==='autumn';
- const tet=document.documentElement.dataset.season==='tet';setFestival(tet);const sakura=document.documentElement.dataset.season==='sakura';setSpring(sakura);const beach=document.documentElement.dataset.season==='beach';beachOn(beach);const halloween=document.documentElement.dataset.season==='halloween';costumeOn(halloween);const galaxy=document.documentElement.dataset.season==='galaxy';orbitMode(galaxy);const harvest=document.documentElement.dataset.season==='midautumn';moonMode(harvest);const underwater=document.documentElement.dataset.season==='underwater';reefMode(underwater);wearFall(autumn);
+ const tet=document.documentElement.dataset.season==='tet';setFestival(tet);const sakura=document.documentElement.dataset.season==='sakura';setSpring(sakura);const beach=document.documentElement.dataset.season==='beach';beachOn(beach);const halloween=document.documentElement.dataset.season==='halloween';costumeOn(halloween);const galaxy=document.documentElement.dataset.season==='galaxy';orbitMode(galaxy);const harvest=document.documentElement.dataset.season==='midautumn';moonMode(harvest);const underwater=document.documentElement.dataset.season==='underwater';reefMode(underwater);wearFall(autumn);setCandy(bakery);
 
  const winter=document.documentElement.dataset.season==='christmas',dark=document.documentElement.classList.contains('dark');
  winterRoot.visible=winter;
  scene.children[0].intensity=dark?.82:1.75;sun.intensity=dark?1.14:2.32;
  sun.color.setHex(dark?(tet?0xffc89b:0xafdfff):0xfff7e2);
  for(const [mesh,colors] of paintBatches){
-  colors.forEach((c,j)=>{const v=(autumn?fallInk.get(c):null)??(underwater?lagoon.get(c):null)??(harvest?harvestColors.get(c):null)??(galaxy?cosmicInk.get(c):null)??(halloween?pumpkinPaint.get(c):null)??(beach?sandPaint.get(c):null)??(sakura?springPaint.get(c):null)??(tet?festiveColors.get(c):null)??(winter?winterPaint.get(c):null)??(dark?nightPaint.get(c):null)??c;
+  colors.forEach((c,j)=>{const v=(bakery?sugarInk.get(c):null)??(autumn?fallInk.get(c):null)??(underwater?lagoon.get(c):null)??(harvest?harvestColors.get(c):null)??(galaxy?cosmicInk.get(c):null)??(halloween?pumpkinPaint.get(c):null)??(beach?sandPaint.get(c):null)??(sakura?springPaint.get(c):null)??(tet?festiveColors.get(c):null)??(winter?winterPaint.get(c):null)??(dark?nightPaint.get(c):null)??c;
    const tint=new T.Color(v);
    if(dark&&[0x61ffe2,0x5cfff9,0xffc789,0xffdf91,0xff4933,0xff6c28,0xffba29,0xffce61,0xffd067,0xffe488,0xffbe34,0xfff7a6,0xffda82,0xffecaa].includes(v))tint.multiplyScalar(3.2);
    mesh.setColorAt(j,tint)
