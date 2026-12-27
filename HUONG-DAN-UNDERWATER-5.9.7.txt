@@ -1,0 +1,13 @@
+ReadUp 5.9.7 • Đại dương
+
+Nâng cấp từ 5.9.6
+1. Sao lưu mã nguồn và dữ liệu. Dùng lại dự án Supabase hiện có đã cài ReadUp Pet.
+2. Mở SQL Editor, chạy UPDATE-UNDERWATER-5.9.7.sql một lần. Giữ nguyên các tài khoản và lựa chọn hiện tại.
+3. Chép đè các tệp trong gói patch vào thư mục chứa index.html của bản 5.9.6 hoặc dùng gói full. Giữ cấu hình riêng của bạn. Tải lại trang để nhận bản mới.
+4. Mở bảng màu, chọn Admin · Toàn website → Đại dương → Lưu cho web. Tài khoản có lựa chọn riêng cần chọn Theo web để dùng chủ đề chung. Có thể chọn Đại dương riêng cho mình và chuyển sáng hoặc tối.
+5. Thay ảnh Mochi đọc sách tại image/reader-underwater.webp bằng ảnh cùng tên, nền trong suốt.
+
+ReadUp World
+Di chuyển bằng WASD hoặc cần điều khiển. Nhấn phím cách hoặc chạm Bơi theo nhịp để bơi lên. Ngừng chạm để hạ xuống. Đến gần rương trước mỗi căn nhà và trả lời câu hỏi. Mỗi đáp án đúng lần đầu trong ngày thắp sáng một viên ngọc và nhận 5 xu, tối đa 25 xu chung với 5 nhiệm vụ ở các chủ đề khác. Ngày mới tính theo giờ Việt Nam. Qua cầu để đến các đảo học tập.
+
+Có thể mở riêng ReadUp-World-5.9.7.html để chơi thử và ReadUp-Mochi-5.9.7.html để xem bộ ảnh. Bản thử độc lập không cộng xu vào tài khoản thật.

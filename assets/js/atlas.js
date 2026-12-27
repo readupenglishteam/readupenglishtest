@@ -25,6 +25,14 @@ const tasks=[
  ['Look! Mochi ___ over the stars.','is jumping','jumps','jump']
 ];
 window.campusAreas=areas;
+const diving=()=>document.documentElement.dataset.season==='underwater';
+const reefTasks=[
+ ["A sea turtle has a hard ___ on its back.","shell","feather","wing"],
+ ["Clownfish often live ___ the tentacles of sea anemones.","among","during","until"],
+ ["Yesterday, Mochi ___ a treasure chest.","found","finds","finding"],
+ ["Six fish swim past. Two turn back. How many keep going?","Four","Three","Eight"],
+ ["Look! The dolphins ___ beside our boat.","are swimming","is swimming","swims"]
+];
 const midAutumn=()=>document.documentElement.dataset.season==='midautumn';
 const cakeTasks=[
  ["Mochi carries a star-shaped ___ that glows at night.","lantern","umbrella","pillow"],
@@ -74,7 +82,7 @@ const luckyTasks=[
  ["Which wish welcomes the new year?","Happy New Year!","Good night!","Get well soon!"],
  ["Look! Mochi ___ a red áo dài.","is wearing","wear","wearing"]
 ];
-const badge=() =>midAutumn()?'🥮 ':galaxyTime()?'💎 ':spookyTime()?'🍬 ':beachTime()?'🥥 ':springTime()?'🌸 ':tetTime()?'🧧 ':'⭐ ';
+const badge=() =>diving()?'🫧 ':midAutumn()?'🥮 ':galaxyTime()?'💎 ':spookyTime()?'🍬 ':beachTime()?'🥥 ':springTime()?'🌸 ':tetTime()?'🧧 ':'⭐ ';
 const done=new Set();
 const localDay=()=>new Date(Date.now()+7*3600000).toISOString().slice(0,10);
 let day='',busy=false,localCoins=0;
@@ -101,11 +109,11 @@ function room(title,msg,choices){
 function visit(i){
  const a=areas[i],items=[];
  if(!demo)items.push([t('Vào khu học','Enter')+' →',()=>location.href=a[4]]);
- items.push([(midAutumn()?t('🥮 Thử thách bánh Trung thu','🥮 Mooncake challenge'):galaxyTime()?t('💎 Thử thách tinh thể','💎 Crystal challenge'):spookyTime()?t('🍬 Thử thách Trick or Treat','🍬 Trick or Treat'):beachTime()?t('🥥 Thử thách trái dừa','🥥 Coconut challenge'):springTime()?t('🌸 Thử thách bánh mochi','🌸 Mochi challenge'):tetTime()?t('🧧 Mở lì xì','🧧 Open lucky envelope'):t('Thử thách tiếng Anh','English challenge'))+(done.has(i)?' ✓':'　+5 🪙'),()=>question(i)],[t('Tiếp tục khám phá','Keep exploring'),dismiss]);
+ items.push([(diving()?t('🪸 Mở rương kho báu','🪸 Open treasure chest'):midAutumn()?t('🥮 Thử thách bánh Trung thu','🥮 Mooncake challenge'):galaxyTime()?t('💎 Thử thách tinh thể','💎 Crystal challenge'):spookyTime()?t('🍬 Thử thách Trick or Treat','🍬 Trick or Treat'):beachTime()?t('🥥 Thử thách trái dừa','🥥 Coconut challenge'):springTime()?t('🌸 Thử thách bánh mochi','🌸 Mochi challenge'):tetTime()?t('🧧 Mở lì xì','🧧 Open lucky envelope'):t('Thử thách tiếng Anh','English challenge'))+(done.has(i)?' ✓':'　+5 🪙'),()=>question(i)],[t('Tiếp tục khám phá','Keep exploring'),dismiss]);
  room(a[en?3:2],t('Mỗi nhà tặng 5 xu cho câu trả lời đúng đầu tiên trong ngày.','Earn 5 coins for your first correct answer here each day.'),items)
 }
 function question(i){
- const [q,answer,...list]= (midAutumn()?cakeTasks:galaxyTime()?crystalTasks:spookyTime()?candyTasks:beachTime()?beachTasks:springTime()?springTasks:tetTime()?luckyTasks:tasks)[i];list.splice((2*i+1)%3,0,answer);
+ const [q,answer,...list]= (diving()?reefTasks:midAutumn()?cakeTasks:galaxyTime()?crystalTasks:spookyTime()?candyTasks:beachTime()?beachTasks:springTime()?springTasks:tetTime()?luckyTasks:tasks)[i];list.splice((2*i+1)%3,0,answer);
  room(badge()+areas[i][en?3:2],q,list.map(a=>[a,async b=>{
   if(busy)return;
   if(a!==answer){b.disabled=true;b.textContent+=' ×';return}
@@ -130,7 +138,7 @@ function question(i){
     room(t('🏮 Trăng tròn, hội mở!','🏮 Full moon festival!'),msg,[[document.documentElement.dataset.flakes==='yes'?t('Thả đèn và xem pháo hoa','Launch lanterns and fireworks'):t('Trở về đảo','Return to the island'),dismiss]]);
     return
    }
-   room(done.size===5&&galaxyTime()?t('✨ Chòm sao đã sáng!','✨ Constellation complete!'):done.size===5?badge()+'5 / 5':t('Chính xác!','Correct!'),msg,[[t('Tiếp tục khám phá','Keep exploring'),dismiss],[t('Xem tám đảo','See all islands'),()=>{dismiss();trip.overview()}]])
+   room(done.size===5&&diving()?t('🐚 Đã tìm đủ 5 viên ngọc!','🐚 All five pearls found!'):done.size===5&&galaxyTime()?t('✨ Chòm sao đã sáng!','✨ Constellation complete!'):done.size===5?badge()+'5 / 5':t('Chính xác!','Correct!'),msg,[[t('Tiếp tục khám phá','Keep exploring'),dismiss],[t('Xem tám đảo','See all islands'),()=>{dismiss();trip.overview()}]])
   }finally{busy=false}
  }]))
 }
@@ -188,6 +196,10 @@ for(const d of [arrival,manual]){
 }
 $('#guide').onclick=()=>{
  trip.pause(true);
+ if(diving()){
+  manual.querySelector('div').innerHTML='<h2>'+t('Lặn cùng Mochi','Dive with Mochi')+'</h2><p>'+t('Dùng cần điều khiển, WASD hoặc phím mũi tên. Nhấn Bơi hoặc phím cách để bơi lên. Nhấn tiếp để giữ độ cao. Khi ngừng bơi, Mochi sẽ hạ xuống.','Use the joystick, WASD or arrow keys. Tap Swim or press Space to rise. Repeat to stay up. Stop stroking to sink gently.')+'</p><p>'+t('Bơi lên cạnh rương hoặc chạm tên nhà để trả lời câu hỏi và nhận ngọc. Chạm tên đảo để đi theo cầu.','Swim up beside a chest or tap a house name to answer a question and earn a pearl. Tap an island to follow the bridges.')+'</p>';
+  manual.showModal();return
+ }
  manual.querySelector('div').innerHTML='<h2>'+t('Khám phá quần đảo','Explore the islands')+'</h2><p>'+t('Dùng WASD, phím mũi tên hoặc cần điều khiển. Nhấn phím cách để nhảy. Đi trên cầu gỗ để sang đảo khác.','Use WASD, arrows or the joystick. Press Space to jump. Follow the bridges to visit an island.')+'</p><p>'+t('Chạm vào đảo hoặc tên đảo để Mochi tự đi. Đến nơi, chọn nhiệm vụ để chơi. Bấm × để đi tiếp, hoặc E để mở lại.','Tap a landmark or label to walk there. Pick a mission on arrival. Close with × to explore or press E to reopen.')+'</p><p>'+galaxyHelp()+t('Nhảy cạnh vật phẩm hoặc chạm tên nhà để trả lời và kiếm xu. Bấm biểu tượng bản đồ để đổi giữa toàn cảnh và góc nhìn theo Mochi.','Jump near a collectible or tap a house label to earn coins. Use the map button to switch between overview and follow mode.')+'</p>';
  manual.showModal()
 };
