@@ -1,0 +1,15 @@
+ReadUp 5.9.6 • Trung thu Việt Nam
+
+Chơi thử
+Mở ReadUp-World-5.9.6.html bằng trình duyệt có WebGL. Nếu đã chọn một chủ đề cá nhân, bấm bảng màu rồi chọn Trung thu Việt Nam. Xu trong bản thử chỉ lưu trên máy.
+Mở ReadUp-Mochi-5.9.6.html để xem ảnh Mochi và bấm Xem hội trăng rằm để xem thử hiệu ứng. Trang này không tính điểm.
+
+Nâng cấp từ 5.9.5a
+1. Sao lưu mã nguồn và cơ sở dữ liệu hiện tại. Giải nén một trong hai gói. Gói patch áp dụng cho 5.9.5a, gói full chứa trọn bộ mã nguồn. So sánh trước nếu đã chỉnh riêng.
+2. Trong Supabase SQL Editor của dự án đang dùng đã cài Pet, chạy UPDATE-TRUNG-THU-5.9.6.sql một lần. Không cần chạy lại các tệp SQL cũ. Bản cập nhật giữ nguyên lựa chọn chủ đề hiện tại và lịch sử nhận xu.
+3. Đăng mã nguồn lên hosting theo cấu trúc thư mục cũ. Vào Admin → bảng màu → Admin · Toàn website → Trung thu Việt Nam → Lưu cho web. Tải lại trang. Chọn Theo web để theo cài đặt chung hoặc chọn chủ đề riêng.
+4. Ảnh đại diện đọc sách nằm trong image/reader-midautumn.webp. Thay bằng ảnh WebP nền trong suốt 640 × 640 cùng tên.
+
+Đêm hội trăng rằm
+Di chuyển bằng cần điều khiển hoặc WASD. Nhảy cạnh bánh bằng nút Nhảy hoặc phím cách. Cũng có thể chạm tên mỗi nhà rồi chọn Thử thách bánh Trung thu. Trả lời đúng nhận 5 xu cho mỗi nhà mỗi ngày, tối đa 25 xu, dùng chung giữa mọi chủ đề. Mốc ngày tính theo giờ Việt Nam.
+Khi đủ 5 nhà, đóng bảng kết quả để xem đèn trời và pháo hoa. Có thể mở lại câu hỏi qua tên nhà để xem lại lễ hội mà không nhận thêm xu. Khi tắt hiệu ứng theo mùa hoặc bật giảm chuyển động trên thiết bị, trò chơi chỉ hiện lời chúc.

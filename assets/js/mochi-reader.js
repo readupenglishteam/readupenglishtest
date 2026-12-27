@@ -1,10 +1,10 @@
-// ReadUp 5.9.5a. Use the season chosen by season.js, including site-wide changes.
+// ReadUp 5.9.6. Use the season chosen by season.js, including site-wide changes.
 (()=>{
  'use strict';
  const root=document.documentElement;
- const variants=new Set(['christmas','tet','sakura','beach','halloween','galaxy']);
- const fallback='image/reader.png?v=595a';
- const url=()=>variants.has(root.dataset.season)?'image/reader-'+root.dataset.season+'.webp?v=595a':fallback;
+ const variants=new Set(['christmas','tet','sakura','beach','halloween','galaxy','midautumn']);
+ const fallback='image/reader.png?v=596';
+ const url=()=>variants.has(root.dataset.season)?'image/reader-'+root.dataset.season+'.webp?v=596':fallback;
  const initial=document.createElement('link');
  initial.rel='preload';initial.as='image';initial.href=url();initial.fetchPriority='high';
  document.head.append(initial);

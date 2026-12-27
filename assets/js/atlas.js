@@ -25,7 +25,15 @@ const tasks=[
  ['Look! Mochi ___ over the stars.','is jumping','jumps','jump']
 ];
 window.campusAreas=areas;
-const galaxyHelp=()=>galaxyTime()?t('Trong Galaxy, Mochi nhảy lâu hơn. Thu thập 5 tinh thể để thắp sáng chòm sao ở quảng trường. ','In Galaxy, Mochi stays airborne longer. Collect all five crystals to light up the constellation in the plaza. '):'';
+const midAutumn=()=>document.documentElement.dataset.season==='midautumn';
+const cakeTasks=[
+ ["Mochi carries a star-shaped ___ that glows at night.","lantern","umbrella","pillow"],
+ ["We share mooncakes ___ our friends.","with","across","from"],
+ ["Last night, the children ___ in a lantern parade.","walked","walk","walking"],
+ ["Four friends share eight mooncakes equally. How many does each friend get?","Two","Four","Three"],
+ ["Look! The Jade Rabbit ___ under the full moon.","is dancing","are dancing","dance"]
+];
+const galaxyHelp=()=>midAutumn()?t('Nhảy cạnh bánh Trung thu. Hoàn thành 5 nhà để mở hội trăng rằm. ','Jump near a mooncake. Complete all five houses for a lantern festival. '):galaxyTime()?t('Trong Galaxy, Mochi nhảy lâu hơn. Thu thập 5 tinh thể để thắp sáng chòm sao ở quảng trường. ','In Galaxy, Mochi stays airborne longer. Collect all five crystals to light up the constellation in the plaza. '):'';
 const galaxyTime=()=>document.documentElement.dataset.season==='galaxy';
 const crystalTasks=[
  ["Mochi wears a space suit to stay safe ___ space.","in","at","onto"],
@@ -66,7 +74,7 @@ const luckyTasks=[
  ["Which wish welcomes the new year?","Happy New Year!","Good night!","Get well soon!"],
  ["Look! Mochi ___ a red áo dài.","is wearing","wear","wearing"]
 ];
-const badge=() =>galaxyTime()?'💎 ':spookyTime()?'🍬 ':beachTime()?'🥥 ':springTime()?'🌸 ':tetTime()?'🧧 ':'⭐ ';
+const badge=() =>midAutumn()?'🥮 ':galaxyTime()?'💎 ':spookyTime()?'🍬 ':beachTime()?'🥥 ':springTime()?'🌸 ':tetTime()?'🧧 ':'⭐ ';
 const done=new Set();
 const localDay=()=>new Date(Date.now()+7*3600000).toISOString().slice(0,10);
 let day='',busy=false,localCoins=0;
@@ -93,11 +101,11 @@ function room(title,msg,choices){
 function visit(i){
  const a=areas[i],items=[];
  if(!demo)items.push([t('Vào khu học','Enter')+' →',()=>location.href=a[4]]);
- items.push([(galaxyTime()?t('💎 Thử thách tinh thể','💎 Crystal challenge'):spookyTime()?t('🍬 Thử thách Trick or Treat','🍬 Trick or Treat'):beachTime()?t('🥥 Thử thách trái dừa','🥥 Coconut challenge'):springTime()?t('🌸 Thử thách bánh mochi','🌸 Mochi challenge'):tetTime()?t('🧧 Mở lì xì','🧧 Open lucky envelope'):t('Thử thách tiếng Anh','English challenge'))+(done.has(i)?' ✓':'　+5 🪙'),()=>question(i)],[t('Tiếp tục khám phá','Keep exploring'),dismiss]);
+ items.push([(midAutumn()?t('🥮 Thử thách bánh Trung thu','🥮 Mooncake challenge'):galaxyTime()?t('💎 Thử thách tinh thể','💎 Crystal challenge'):spookyTime()?t('🍬 Thử thách Trick or Treat','🍬 Trick or Treat'):beachTime()?t('🥥 Thử thách trái dừa','🥥 Coconut challenge'):springTime()?t('🌸 Thử thách bánh mochi','🌸 Mochi challenge'):tetTime()?t('🧧 Mở lì xì','🧧 Open lucky envelope'):t('Thử thách tiếng Anh','English challenge'))+(done.has(i)?' ✓':'　+5 🪙'),()=>question(i)],[t('Tiếp tục khám phá','Keep exploring'),dismiss]);
  room(a[en?3:2],t('Mỗi nhà tặng 5 xu cho câu trả lời đúng đầu tiên trong ngày.','Earn 5 coins for your first correct answer here each day.'),items)
 }
 function question(i){
- const [q,answer,...list]= (galaxyTime()?crystalTasks:spookyTime()?candyTasks:beachTime()?beachTasks:springTime()?springTasks:tetTime()?luckyTasks:tasks)[i];list.splice((2*i+1)%3,0,answer);
+ const [q,answer,...list]= (midAutumn()?cakeTasks:galaxyTime()?crystalTasks:spookyTime()?candyTasks:beachTime()?beachTasks:springTime()?springTasks:tetTime()?luckyTasks:tasks)[i];list.splice((2*i+1)%3,0,answer);
  room(badge()+areas[i][en?3:2],q,list.map(a=>[a,async b=>{
   if(busy)return;
   if(a!==answer){b.disabled=true;b.textContent+=' ×';return}
@@ -117,6 +125,11 @@ function question(i){
    counter();window.RUSound?.fx(done.size===5?'level-up':'reward');
    if(!b.isConnected||!manual.open)return;
    const msg=offline?t('Chưa đồng bộ xu. Kiểm tra kết nối và SETUP-HOUSES.sql rồi thử lại.','Coins not synced. Check the connection and SETUP-HOUSES.sql, then retry.'):coins?'+5 🪙 '+(demo?t('· Ví chơi thử','· Demo wallet'):t('· Ví Pet','· Pet wallet')):t('Hôm nay bạn đã nhận xu ở nhà này.','Already rewarded today.');
+   if(done.size===5&&midAutumn()){
+    moonPending=true;
+    room(t('🏮 Trăng tròn, hội mở!','🏮 Full moon festival!'),msg,[[document.documentElement.dataset.flakes==='yes'?t('Thả đèn và xem pháo hoa','Launch lanterns and fireworks'):t('Trở về đảo','Return to the island'),dismiss]]);
+    return
+   }
    room(done.size===5&&galaxyTime()?t('✨ Chòm sao đã sáng!','✨ Constellation complete!'):done.size===5?badge()+'5 / 5':t('Chính xác!','Correct!'),msg,[[t('Tiếp tục khám phá','Keep exploring'),dismiss],[t('Xem tám đảo','See all islands'),()=>{dismiss();trip.overview()}]])
   }finally{busy=false}
  }]))
@@ -127,9 +140,48 @@ $('#stars').onclick=async()=>{
  room(badge()+done.size+' / 5',t('Mỗi nhà 5 xu mỗi ngày · Đặt lại lúc 0h Việt Nam.','5 coins per house daily · Resets at midnight in Vietnam.'),areas.map((a,i)=>[(done.has(i)?'✓ ':'☆ ')+a[en?3:2],()=>visit(i)]))
 };
 try{trip=window.woodenBridges(chapter,visit,question,done)}catch(err){console.warn(err)}
+let moonPending=false;
+function lightSky(){
+ if(!midAutumn()||document.documentElement.dataset.flakes!=='yes'||document.getElementById('moon-finale'))return;
+ const c=document.createElement('canvas');c.id='moon-finale';c.setAttribute('aria-hidden','true');
+ c.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5000';
+ const ctx=c.getContext('2d');if(!ctx)return;
+ (document.fullscreenElement||document.body).append(c);
+ const w=innerWidth,h=innerHeight,k=Math.min(1.5,devicePixelRatio||1);
+ c.width=w*k;c.height=h*k;ctx.scale(k,k);
+ const start=performance.now(),colors=['#ffe480','#88ffdf','#ff947e','#fff3b3','#ffc2ef'];
+ function frame(ms){
+  const t=(ms-start)/1000;
+  if(t>8.4||!midAutumn()||document.documentElement.dataset.flakes!=='yes'||manual.open||arrival.open||!c.isConnected){c.remove();return}
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle='rgba(7,15,54,'+.29*Math.min(1,t*2,8.4-t)+')';ctx.fillRect(0,0,w,h);
+  for(let i=0;i<18;i++){
+   const f=(t-(i%6)*.39)/5.95;if(f<0||f>1)continue;
+   ctx.save();ctx.translate(w*((i*.381966+.03)%1)+Math.sin(t+i)*17,h*(1.1-1.26*f));ctx.scale(.44+i%4*.21,.44+i%4*.21);
+   const light=ctx.createRadialGradient(0,5,0,0,0,53);light.addColorStop(0,'#ffca58b0');light.addColorStop(1,'#ff9f3300');
+   ctx.fillStyle=light;ctx.fillRect(-56,-56,112,112);
+   const paper=ctx.createLinearGradient(0,-22,0,19);
+   paper.addColorStop(0,'#eb3623');paper.addColorStop(.58,'#ff9028');paper.addColorStop(1,'#fff799');
+   ctx.fillStyle=paper;ctx.beginPath();ctx.moveTo(-10,18);ctx.lineTo(-16,-15);ctx.quadraticCurveTo(0,-28,16,-15);ctx.lineTo(10,18);ctx.fill();
+   ctx.fillStyle='#fff5bd';ctx.beginPath();ctx.ellipse(0,18,10,3,0,0,7);ctx.fill();ctx.restore()
+  }
+  for(let i=0;i<8;i++){
+   const u=t-.48-i*.82;if(u<0||u>1.8)continue;
+   const x=w*(.15+((i*.437)%1)*.72),y=h*(.19+.087*(i%3)),r=Math.min(w,h)*.205;
+   ctx.save();ctx.strokeStyle=colors[i%5];ctx.lineWidth=2;ctx.lineCap='round';ctx.globalAlpha=Math.min(1,1.8-u);
+   for(let j=0;j<48;j++){
+    const a=j*2.4,rad=r*(.46+.54*(j%4)/3),point=v=>[x+Math.cos(a)*rad*(1-Math.exp(-2*v)),y+Math.sin(a)*rad*(1-Math.exp(-2*v))+v*v*32];
+    ctx.beginPath();ctx.moveTo(...point(Math.max(0,u-.104)));ctx.lineTo(...point(u));ctx.stroke()
+   }ctx.restore()
+  }
+  requestAnimationFrame(frame)
+ }
+ requestAnimationFrame(frame)
+}
+
 function closeSheet(){if(arrival.open)arrival.close();if(manual.open)manual.close();show3D?.(-2);trip?.pause(false)}
 function exitGame(){if(ownScreen&&document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});ownScreen=false}
-function dismiss(){closeSheet();if(page.parentNode===$('#missions')){page.hidden=true;page.replaceChildren();document.querySelector('main').append(page)}region=-1;trip?.labels(en)}
+function dismiss(){closeSheet();if(page.parentNode===$('#missions')){page.hidden=true;page.replaceChildren();document.querySelector('main').append(page)}region=-1;trip?.labels(en);if(moonPending){moonPending=false;lightSky()}}
 for(const d of [arrival,manual]){
  d.querySelector('button').onclick=dismiss;d.oncancel=e=>{e.preventDefault();dismiss()};
  d.onclick=e=>{if(e.target===d)dismiss()}
