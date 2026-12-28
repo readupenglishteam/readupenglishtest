@@ -1035,6 +1035,7 @@
     if (window.RUClearChoice) RUClearChoice.refresh();
     if (!staff) { try { sessionStorage.removeItem('ru_aflag_' + a.id + '_' + currentUser.id); } catch (e) {} }
     atSetup(a);
+    window.RUHighlight?.restore(); RUAnswers.refresh();
     // giờ bắt đầu: bản nháp giữ giờ cũ (bản nháp cũ chưa có thì để trống), bài mới lấy giờ hiện tại
     AT.started = draft ? (draft.progress && draft.progress.started) || null : new Date().toISOString();
     if (staff) {
@@ -1364,12 +1365,11 @@
     if (q.blanks && q.blanks.length) {
       contentHtml = RUHTML.active(q) ? RUHTML.render(q,n=>`id="ans-${esc(q.id)}-${n}" data-gap="${n}"`) : (q.content || '').replace(/\{\{(\d+)\}\}/g, (m, n) => {
         const bl = q.blanks.find(b => String(b.gap) === n);
-        // Mọi ô điền khuyết có CÙNG chiều rộng (đặt ở CSS .fillbox) — không phụ thuộc độ dài đáp án / nội dung gõ
-        return `<textarea id="ans-${q.id}-${n}" data-gap="${n}" placeholder="…" rows="1" oninput="autoGrowFillInput(this)"
+        return `<textarea id="ans-${q.id}-${n}" data-gap="${n}" placeholder="…" rows="1" data-ru-grow
           class="fillbox mx-1 px-2 py-1 rounded-lg border-2 border-[#cf1717]/40 dark:bg-zinc-800 dark:border-red-900 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#cf1717]"></textarea>`;
       });
     } else {
-      contentHtml = `${q.content || ''}<div class="mt-3"><textarea id="ans-${q.id}" rows="1" oninput="autoGrowFillInput(this)" placeholder="…" class="fillbox p-2.5 rounded-xl border dark:bg-zinc-800 dark:border-zinc-700 text-sm resize-none overflow-hidden"></textarea></div>`;
+      contentHtml = `${q.content || ''}<div class="mt-3"><textarea id="ans-${q.id}" rows="1" data-ru-grow placeholder="…" class="fillbox p-2.5 rounded-xl border dark:bg-zinc-800 dark:border-zinc-700 text-sm resize-none overflow-hidden"></textarea></div>`;
     }
     return `
       <div id="qn_${qNo}" data-qn="${qNo}" data-qid="${q.id}" class="atq bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm ru-written-group" data-q="${q.id}">
@@ -1384,14 +1384,7 @@
   function autoGrowFillInput(el) {
     if(el?.tagName==='SELECT'){window.ruFitChoice?.(el);return}
     if (!el || el.tagName !== 'TEXTAREA') return;
-    // Hidden pages have no layout: never save a zero scrollHeight.
-    if (!el.getClientRects().length || !el.clientWidth) return;
-    el.style.height = 'auto';
-    const css = getComputedStyle(el);
-    const border = (parseFloat(css.borderTopWidth) || 0) + (parseFloat(css.borderBottomWidth) || 0);
-    const padding = (parseFloat(css.paddingTop) || 0) + (parseFloat(css.paddingBottom) || 0);
-    const height = el.scrollHeight + (css.boxSizing === 'border-box' ? border : -padding);
-    if (height > 0) el.style.height = Math.ceil(height) + 'px';
+    RUAnswers.size(el);
   }
 
   let fillResizeFrame = 0;
@@ -1399,7 +1392,7 @@
     if (fillResizeFrame) cancelAnimationFrame(fillResizeFrame);
     fillResizeFrame = requestAnimationFrame(() => {
       fillResizeFrame = 0;
-      document.querySelectorAll('textarea[oninput="autoGrowFillInput(this)"]').forEach(autoGrowFillInput);
+      document.querySelectorAll('textarea[data-ru-grow]').forEach(autoGrowFillInput);
     });
   }
   window.addEventListener('resize', refreshVisibleFillInputs);
@@ -2101,8 +2094,8 @@
   function targetFromNode(node){const el=node && (node.nodeType===3?node.parentElement:node);return el?.closest?.('[data-rd-passage],#passageContent,#questionsForm,#questionArea');}
   function selection(){const s=w.getSelection();if(!s||s.isCollapsed||!s.rangeCount||!s.toString().trim())return null;const r=s.getRangeAt(0);const target=targetFromNode(r.commonAncestorContainer);if(!target || target.closest('[contenteditable="true"],input,textarea'))return null;return r;}
   function capture(){const r=selection();if(!r)return false;selectedRange=r.cloneRange();selectedText=r.toString().trim();currentMark=null;const boxes=r.getClientRects();anchorRect=(boxes.length?boxes[0]:r.getBoundingClientRect());return true;}
-  function chosenText(){return currentMark?.textContent?.trim()||selectedText||selectedRange?.toString().trim()||'';}
-  function closeMenu(){menu.classList.add('hidden');}
+  function chosenText(){return selectedText||currentMark?.textContent?.trim()||selectedRange?.toString().trim()||'';}
+  function closeMenu(){clearTimeout(touchTimer);menu.classList.add('hidden');}
   function closePanel(){ /* global dictionary is independent of highlight menu */ }
   function closeNote(){notes.classList.add('hidden');}
   // Place the UI away from the selection. Side positions take priority; never center it on the text.
@@ -2123,37 +2116,49 @@
     el.style.left=Math.round(left)+'px';el.style.top=Math.round(top)+'px';
   }
   function openMenu(){if(!anchorRect)return;closePanel();closeNote();menu.querySelector('[data-ruhl-action="remove"]').hidden=!currentMark;place(menu,anchorRect,true);}
+  const ink=RUInk.create(()=>currentUser?.id && AT?.a?.id ? 'ru-ink-v1:assignment:'+currentUser.id+':'+AT?.a?.id : null,palette);
   function paint(color){
-    if(!palette[color])return;
-    if(currentMark?.isConnected){currentMark.style.backgroundColor=palette[color];currentMark.dataset.ruhlColor=color;closeMenu();return;}
-    const r=selectedRange;if(!r || r.collapsed)return;
-    const m=document.createElement('mark');m.className='highlight-item';m.dataset.ruhlColor=color;m.style.backgroundColor=palette[color];m.style.color='#18202c';m.style.padding='0 2px';m.style.borderRadius='3px';
-    try{m.appendChild(r.extractContents());r.insertNode(m);currentMark=m;selectedText=m.textContent.trim();selectedRange=null;w.getSelection()?.removeAllRanges();}catch(e){console.warn('[ReadUp] Highlight không áp dụng cho vùng DOM này:',e);}
+    if(!Object.hasOwn(palette,color))return;
+    if(currentMark?.isConnected)ink.edit(currentMark,{c:color});
+    else if(selectedRange&&!selectedRange.collapsed){
+      currentMark=ink.paint(selectedRange,color);
+      selectedRange=null;w.getSelection()?.removeAllRanges();
+    }
     closeMenu();
   }
-  function unwrap(m){if(!m?.isConnected)return;const parent=m.parentNode;while(m.firstChild)parent.insertBefore(m.firstChild,m);m.remove();parent.normalize();}
-  function remove(){unwrap(currentMark);currentMark=null;closeMenu();}
-  function clear(){const marks=[...document.querySelectorAll('#passageContent mark.highlight-item,#questionsForm mark.highlight-item,#questionArea mark.highlight-item,[data-rd-passage] mark.highlight-item')];if(!marks.length){closeMenu();return;}if(!w.confirm(window.RULang?.current()==='vi'?'Xóa toàn bộ phần tô màu trên trang?':'Remove all highlights on this page?'))return;marks.reverse().forEach(unwrap);currentMark=null;closeMenu();}
+  function remove(){if(currentMark?.isConnected)ink.edit(currentMark,null);currentMark=null;closeMenu()}
+  function clear(){
+    if(!w.confirm(window.RULang?.current()==='vi'?'Xóa toàn bộ phần tô màu của bài này?':'Remove all highlights for this exercise?'))return;
+    ink.clear();currentMark=null;selectedRange=null;closeMenu()
+  }
   function fallbackCopy(t){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.append(a);a.select();document.execCommand('copy');a.remove();}
   function copy(t){if(!t)return;if(navigator.clipboard?.writeText)navigator.clipboard.writeText(t).catch(()=>fallbackCopy(t));else fallbackCopy(t);closeMenu();}
-  function noteKey(){return 'readup-notes:'+location.pathname+location.search;}
+  function noteKey(){return 'readup-notes:'+currentUser?.id+':'+(AT?.a?.id||location.search)+':'+location.pathname;}
   function storedNotes(){try{return JSON.parse(localStorage.getItem(noteKey())||'{}');}catch{return {};}}
   function openNote(initial){const text=chosenText();if(!text)return;closeMenu();closePanel();document.getElementById('ruhlNoteQuote').textContent=text;document.getElementById('ruhlNoteText').value=initial??currentMark?.dataset.ruhlNote??storedNotes()[text]??'';place(notes,anchorRect||{left:20,right:20,top:20,bottom:20},true);}
   function saveNote(){const text=chosenText(),value=document.getElementById('ruhlNoteText').value.trim();if(!text)return;const data=storedNotes();if(value)data[text]=value;else delete data[text];try{localStorage.setItem(noteKey(),JSON.stringify(data));}catch{}
-    if(!currentMark&&selectedRange)paint('yellow');if(currentMark?.isConnected){currentMark.dataset.ruhlNote=value;currentMark.title=value;}closeNote();}
+    if(!currentMark&&selectedRange)paint('yellow');if(currentMark?.isConnected){ink.edit(currentMark,{note:value});}closeNote();}
   function openLookup(){const t=chosenText();if(!t)return;closeMenu();closeNote();window.RUFinder?.open(t);}
   menu.addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault();});
   menu.addEventListener('click',e=>{const c=e.target.closest('[data-ruhl-color]');if(c){paint(c.dataset.ruhlColor);return;}const a=e.target.closest('[data-ruhl-action]');if(!a)return;({hide:closeMenu,copy:()=>copy(chosenText()),lookup:openLookup,note:()=>openNote(),remove,clear})[a.dataset.ruhlAction]?.();});
   notes.addEventListener('click',e=>{if(e.target.closest('[data-ruhl-noteclose]'))closeNote();else if(e.target.closest('[data-ruhl-notesave]'))saveNote();});
+  let touchTimer,dragging=false;
+  document.addEventListener('pointerdown',e=>{dragging=e.pointerType==='mouse';clearTimeout(touchTimer)},true);
+  for(const ev of ['pointerup','pointercancel'])document.addEventListener(ev,()=>{dragging=false;clearTimeout(touchTimer)},true);
+  document.addEventListener('selectionchange',()=>{
+    clearTimeout(touchTimer);
+    if(dragging||!selection()||isOpen(notes))return;
+    touchTimer=setTimeout(()=>{if(capture())openMenu()},230);
+  });
   document.addEventListener('pointerup',e=>{if(e.target.closest?.('#textSelectionMenu,#ru-dictionary-root,#ruhlNote'))return;
-    const hit=e.target.closest?.('mark.highlight-item');if(hit&&targetFromNode(hit)){currentMark=hit;selectedText=hit.textContent.trim();selectedRange=null;anchorRect=hit.getBoundingClientRect();openMenu();return;}
+    const hit=e.target.closest?.('mark.highlight-item');if(hit&&!selection()&&targetFromNode(hit)){currentMark=hit;selectedText=[...document.querySelectorAll('mark[data-ru-group]')].filter(m=>m.dataset.ruGroup===hit.dataset.ruGroup).map(m=>m.textContent).join(' ').replace(/\s+/g,' ').trim();selectedRange=null;anchorRect=hit.getBoundingClientRect();openMenu();return;}
     // pointerup is fired for mouse, pen and touch, including scrollable reading panes.
     if(capture()){openMenu();return;}
     closeMenu();
   });
   document.addEventListener('click',e=>{if(e.target.closest?.('#textSelectionMenu,#ru-dictionary-root,#ruhlNote'))return;if(!e.target.closest?.('mark.highlight-item')&&!selection()){closeMenu();closeNote();}});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenu();closeNote();}});
-  w.RUHighlight={paint,remove,clear,lookup:openLookup};
+  w.RUHighlight={paint,remove,clear,restore:ink.restore,lookup:openLookup};
 })(window);
 
 ;

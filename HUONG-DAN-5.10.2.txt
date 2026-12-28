@@ -1,0 +1,6 @@
+ReadUp Campus 5.10.2
+Đang dùng 5.10.1 thì giải nén patch, chép đè đúng cấu trúc vào thư mục chứa exam.html. Nếu cài mới thì dùng full. Không cần chạy SQL. Tải lại trang để nhận phiên bản mới.
+Exam và Assignment tự giãn ô điền theo nội dung và căn trái. Test cũng căn trái. Ô tự luận giữ chiều rộng cũ.
+Chọn chữ qua hai câu hoặc nhiều dòng rồi chọn màu. Chạm lại vùng tô để đổi màu hoặc xóa cả nhóm đã tô. Clear all xóa mọi màu của bài, kể cả phần đọc đang ẩn.
+Màu được ghi vào localStorage theo tài khoản và mã bài trên cùng trình duyệt, cùng địa chỉ website. Các lần làm lại cùng đề dùng chung màu. Xóa dữ liệu trang, đổi thiết bị, đổi trình duyệt hoặc đóng phiên riêng tư có thể làm mất màu. Nếu giáo viên sửa đoạn văn thì vị trí cũ có thể không khôi phục được.
+Thiết lập chống sao chép vẫn giữ nguyên. Khi đề khóa chọn văn bản, công cụ tô không thể chọn chữ ở đó.

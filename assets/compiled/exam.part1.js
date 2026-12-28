@@ -64,7 +64,7 @@
       if (t === 'multi') return Array.from(document.querySelectorAll(`input[name="q_idx_${idx}"]:checked`)).map(i => i.value);
       if (t === 'mcq' || t === 'tf') { const r = document.querySelector(`input[name="q_idx_${idx}"]:checked`); return r ? r.value : ''; }
       if (t === 'essay') { const e = document.querySelector(`textarea[name="q_idx_${idx}"]`); return e ? e.value.trim() : ''; }
-      const blanks = document.querySelectorAll(`input[name^="q_idx_${idx}_blank_"],select[name^="q_idx_${idx}_blank_"]`);
+      const blanks = document.querySelectorAll(`textarea[name^="q_idx_${idx}_blank_"],input[name^="q_idx_${idx}_blank_"],select[name^="q_idx_${idx}_blank_"]`);
       if (blanks.length) { const o = {}; blanks.forEach(i => { o[i.getAttribute('data-blank')] = i.value.trim(); }); return o; }
       if (t === 'fill') return {};
       if (q.options && Array.isArray(q.options) && q.options.length > 0) {
@@ -158,7 +158,7 @@
       }
       if (q.type === 'fill') {
         const html = RUHTML.active(q) ? RUHTML.render(q,n=>`name="q_idx_${idx}_blank_${n}" data-qidx="${idx}" data-blank="${n}"`) : String(q.content || '').replace(/\{\{\s*(\d+)\s*\}\}/g, (m, n) =>
-          `<input type="text" name="q_idx_${idx}_blank_${n}" data-qidx="${idx}" data-blank="${n}" placeholder="(${n})" autocomplete="off" class="fill-auto inline-block mx-1 px-2 py-0.5 text-xs sm:text-sm rounded border border-gray-300 dark:border-zinc-600 border-b-2 border-b-[#cf1717] bg-white dark:bg-zinc-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#cf1717]">`);
+          `<textarea rows="1" name="q_idx_${idx}_blank_${n}" data-qidx="${idx}" data-blank="${n}" placeholder="(${n})" autocomplete="off" class="fill-auto inline-block mx-1 px-2 py-0.5 text-xs sm:text-sm rounded border border-gray-300 dark:border-zinc-600 border-b-2 border-b-[#cf1717] bg-white dark:bg-zinc-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#cf1717]"></textarea>`);
         return `<div class="${box} ru-written-group">${head(html)}${RUClearChoice.writtenButton()}</div>`;
       }
       const type = q.type === 'multi' ? 'checkbox' : 'radio';
@@ -515,19 +515,6 @@
       const form = document.getElementById('questionsForm');
       if (!form) return;
       form.onsubmit = e => e.preventDefault();
-      // Auto-size fill-in inputs to their text (min width = default box)
-      const fitInput = inp => {
-        const probe = fitInput.probe || (fitInput.probe = document.createElement('span'));
-        const cs = getComputedStyle(inp);
-        probe.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;left:-9999px;top:0;font:' + cs.font + ';letter-spacing:' + cs.letterSpacing;
-        probe.textContent = inp.value || '';
-        document.body.appendChild(probe);
-        const w = probe.offsetWidth + 12;
-        document.body.removeChild(probe);
-        inp.style.width = Math.max(112, w) + 'px';
-      };
-      form.addEventListener('input', e => { if (e.target.classList && e.target.classList.contains('fill-auto')) fitInput(e.target); });
-
       form.innerHTML = questions.map((q, idx) => {
         if (isBlockQ(q)) return renderBlockQuestionHTML(q, idx);
         const qNum = q._num || (idx + 1);
@@ -569,12 +556,12 @@
                 ${blankNumbers.map(num => `
                   <div class="flex items-center gap-2 bg-white dark:bg-zinc-800/80 p-1.5 sm:p-2 rounded-lg border border-gray-200 dark:border-zinc-700">
                     <span class="font-black text-xs sm:text-sm text-[#cf1717] min-w-[28px] text-center">(${num})</span>
-                    <input type="text" 
+                    <textarea rows="1" 
                            name="q_idx_${idx}_blank_${num}" 
                            data-qidx="${idx}" 
                            data-blank="${num}"
-                           placeholder="Enter answer for (${num})..." 
-                           class="w-full text-xs sm:text-sm bg-transparent focus:outline-none dark:text-white">
+                           aria-label="Answer ${num}" placeholder="…" 
+                           class="fill-auto text-xs sm:text-sm bg-transparent focus:outline-none dark:text-white"></textarea>
                   </div>
                 `).join('')}
               </div>
@@ -585,11 +572,14 @@
         return `
           <div class="p-3 sm:p-4 rounded-xl border border-gray-100 dark:border-zinc-800 bg-gray-50/50 dark:bg-zinc-800/40 space-y-2 sm:space-y-3 ru-written-group">
             ${qHead(qNum, q.question)}
-            <input type="text" name="q_idx_${idx}" placeholder="Type your answer..." class="w-full p-2 sm:p-2.5 text-xs sm:text-sm rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 focus:outline-none focus:ring-2 focus:ring-[#cf1717]">
+            <textarea rows="1" name="q_idx_${idx}" aria-label="Answer" placeholder="…" class="fill-auto p-2 sm:p-2.5 text-xs sm:text-sm rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 focus:outline-none focus:ring-2 focus:ring-[#cf1717]"></textarea>
             ${RUClearChoice.writtenButton()}
           </div>`;
       }).join('');
+      Array.from(form.children).forEach((el,i)=>el.dataset.ruQuestion=questions[i]?.id||questions[i]?._key||String(i));
       exSetupNav(questions);
+      window.RUHighlight?.restore();
+      RUAnswers.refresh();
     }
 
     function cleanIELTSAnswer(str) {
@@ -1076,8 +1066,8 @@ async function onExamFinished(score, totalQuestions, timeInSeconds) {
   function targetFromNode(node){const el=node && (node.nodeType===3?node.parentElement:node);return el?.closest?.('[data-rd-passage],#passageContent,#questionsForm,#questionArea');}
   function selection(){const s=w.getSelection();if(!s||s.isCollapsed||!s.rangeCount||!s.toString().trim())return null;const r=s.getRangeAt(0);const target=targetFromNode(r.commonAncestorContainer);if(!target || target.closest('[contenteditable="true"],input,textarea'))return null;return r;}
   function capture(){const r=selection();if(!r)return false;selectedRange=r.cloneRange();selectedText=r.toString().trim();currentMark=null;const boxes=r.getClientRects();anchorRect=(boxes.length?boxes[0]:r.getBoundingClientRect());return true;}
-  function chosenText(){return currentMark?.textContent?.trim()||selectedText||selectedRange?.toString().trim()||'';}
-  function closeMenu(){menu.classList.add('hidden');}
+  function chosenText(){return selectedText||currentMark?.textContent?.trim()||selectedRange?.toString().trim()||'';}
+  function closeMenu(){clearTimeout(touchTimer);menu.classList.add('hidden');}
   function closePanel(){ /* global dictionary is independent of highlight menu */ }
   function closeNote(){notes.classList.add('hidden');}
   // Place the UI away from the selection. Side positions take priority; never center it on the text.
@@ -1098,37 +1088,49 @@ async function onExamFinished(score, totalQuestions, timeInSeconds) {
     el.style.left=Math.round(left)+'px';el.style.top=Math.round(top)+'px';
   }
   function openMenu(){if(!anchorRect)return;closePanel();closeNote();menu.querySelector('[data-ruhl-action="remove"]').hidden=!currentMark;place(menu,anchorRect,true);}
+  const ink=RUInk.create(()=>currentUser?.id && currentExam?.id ? 'ru-ink-v1:exam:'+currentUser.id+':'+currentExam?.id : null,palette);
   function paint(color){
-    if(!palette[color])return;
-    if(currentMark?.isConnected){currentMark.style.backgroundColor=palette[color];currentMark.dataset.ruhlColor=color;closeMenu();return;}
-    const r=selectedRange;if(!r || r.collapsed)return;
-    const m=document.createElement('mark');m.className='highlight-item';m.dataset.ruhlColor=color;m.style.backgroundColor=palette[color];m.style.color='#18202c';m.style.padding='0 2px';m.style.borderRadius='3px';
-    try{m.appendChild(r.extractContents());r.insertNode(m);currentMark=m;selectedText=m.textContent.trim();selectedRange=null;w.getSelection()?.removeAllRanges();}catch(e){console.warn('[ReadUp] Highlight không áp dụng cho vùng DOM này:',e);}
+    if(!Object.hasOwn(palette,color))return;
+    if(currentMark?.isConnected)ink.edit(currentMark,{c:color});
+    else if(selectedRange&&!selectedRange.collapsed){
+      currentMark=ink.paint(selectedRange,color);
+      selectedRange=null;w.getSelection()?.removeAllRanges();
+    }
     closeMenu();
   }
-  function unwrap(m){if(!m?.isConnected)return;const parent=m.parentNode;while(m.firstChild)parent.insertBefore(m.firstChild,m);m.remove();parent.normalize();}
-  function remove(){unwrap(currentMark);currentMark=null;closeMenu();}
-  function clear(){const marks=[...document.querySelectorAll('#passageContent mark.highlight-item,#questionsForm mark.highlight-item,#questionArea mark.highlight-item,[data-rd-passage] mark.highlight-item')];if(!marks.length){closeMenu();return;}if(!w.confirm(window.RULang?.current()==='vi'?'Xóa toàn bộ phần tô màu trên trang?':'Remove all highlights on this page?'))return;marks.reverse().forEach(unwrap);currentMark=null;closeMenu();}
+  function remove(){if(currentMark?.isConnected)ink.edit(currentMark,null);currentMark=null;closeMenu()}
+  function clear(){
+    if(!w.confirm(window.RULang?.current()==='vi'?'Xóa toàn bộ phần tô màu của bài này?':'Remove all highlights for this exercise?'))return;
+    ink.clear();currentMark=null;selectedRange=null;closeMenu()
+  }
   function fallbackCopy(t){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.append(a);a.select();document.execCommand('copy');a.remove();}
   function copy(t){if(!t)return;if(navigator.clipboard?.writeText)navigator.clipboard.writeText(t).catch(()=>fallbackCopy(t));else fallbackCopy(t);closeMenu();}
-  function noteKey(){return 'readup-notes:'+location.pathname+location.search;}
+  function noteKey(){return 'readup-notes:'+currentUser?.id+':'+(currentExam?.id||location.search)+':'+location.pathname;}
   function storedNotes(){try{return JSON.parse(localStorage.getItem(noteKey())||'{}');}catch{return {};}}
   function openNote(initial){const text=chosenText();if(!text)return;closeMenu();closePanel();document.getElementById('ruhlNoteQuote').textContent=text;document.getElementById('ruhlNoteText').value=initial??currentMark?.dataset.ruhlNote??storedNotes()[text]??'';place(notes,anchorRect||{left:20,right:20,top:20,bottom:20},true);}
   function saveNote(){const text=chosenText(),value=document.getElementById('ruhlNoteText').value.trim();if(!text)return;const data=storedNotes();if(value)data[text]=value;else delete data[text];try{localStorage.setItem(noteKey(),JSON.stringify(data));}catch{}
-    if(!currentMark&&selectedRange)paint('yellow');if(currentMark?.isConnected){currentMark.dataset.ruhlNote=value;currentMark.title=value;}closeNote();}
+    if(!currentMark&&selectedRange)paint('yellow');if(currentMark?.isConnected){ink.edit(currentMark,{note:value});}closeNote();}
   function openLookup(){const t=chosenText();if(!t)return;closeMenu();closeNote();window.RUFinder?.open(t);}
   menu.addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault();});
   menu.addEventListener('click',e=>{const c=e.target.closest('[data-ruhl-color]');if(c){paint(c.dataset.ruhlColor);return;}const a=e.target.closest('[data-ruhl-action]');if(!a)return;({hide:closeMenu,copy:()=>copy(chosenText()),lookup:openLookup,note:()=>openNote(),remove,clear})[a.dataset.ruhlAction]?.();});
   notes.addEventListener('click',e=>{if(e.target.closest('[data-ruhl-noteclose]'))closeNote();else if(e.target.closest('[data-ruhl-notesave]'))saveNote();});
+  let touchTimer,dragging=false;
+  document.addEventListener('pointerdown',e=>{dragging=e.pointerType==='mouse';clearTimeout(touchTimer)},true);
+  for(const ev of ['pointerup','pointercancel'])document.addEventListener(ev,()=>{dragging=false;clearTimeout(touchTimer)},true);
+  document.addEventListener('selectionchange',()=>{
+    clearTimeout(touchTimer);
+    if(dragging||!selection()||isOpen(notes))return;
+    touchTimer=setTimeout(()=>{if(capture())openMenu()},230);
+  });
   document.addEventListener('pointerup',e=>{if(e.target.closest?.('#textSelectionMenu,#ru-dictionary-root,#ruhlNote'))return;
-    const hit=e.target.closest?.('mark.highlight-item');if(hit&&targetFromNode(hit)){currentMark=hit;selectedText=hit.textContent.trim();selectedRange=null;anchorRect=hit.getBoundingClientRect();openMenu();return;}
+    const hit=e.target.closest?.('mark.highlight-item');if(hit&&!selection()&&targetFromNode(hit)){currentMark=hit;selectedText=[...document.querySelectorAll('mark[data-ru-group]')].filter(m=>m.dataset.ruGroup===hit.dataset.ruGroup).map(m=>m.textContent).join(' ').replace(/\s+/g,' ').trim();selectedRange=null;anchorRect=hit.getBoundingClientRect();openMenu();return;}
     // pointerup is fired for mouse, pen and touch, including scrollable reading panes.
     if(capture()){openMenu();return;}
     closeMenu();
   });
   document.addEventListener('click',e=>{if(e.target.closest?.('#textSelectionMenu,#ru-dictionary-root,#ruhlNote'))return;if(!e.target.closest?.('mark.highlight-item')&&!selection()){closeMenu();closeNote();}});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenu();closeNote();}});
-  w.RUHighlight={paint,remove,clear,lookup:openLookup};
+  w.RUHighlight={paint,remove,clear,restore:ink.restore,lookup:openLookup};
 })(window);
 
 ;
@@ -1361,7 +1363,7 @@ function exShowSection(i, opts) {
   const mt = $ex('exMobileTabs'); if (mt) mt.classList.toggle('ex-hide', s.kind !== 'reading');
   if (s.kind === 'reading') {
     const vocab = (currentExam && (currentExam.vocab_list || currentExam.vocab || currentExam.vocabularies || currentExam.vocabulary)) || [];
-    const pb = $ex('passageContent'); if (pb) pb.innerHTML = renderPassageWithVocab(s.content, vocab);
+    const pb = $ex('passageContent'); if (pb) {pb.dataset.ruSection=String(s.id??i);pb.innerHTML = renderPassageWithVocab(s.content, vocab);window.RUHighlight?.restore(pb)}
     const t = $ex('exPassageTitleText'); if (t) t.textContent = s.title || 'Reading Passage';
     const rs = $ex('readingSection'); if (rs) rs.scrollTop = 0;
   }
@@ -1464,7 +1466,7 @@ function exEnterReview() {
       if (s.kind === 'listening') return head + (s.audio_url ? `<audio controls preload="none" src="${escHTML(s.audio_url)}" class="w-full"></audio>` : '') + (s.note ? `<p class="text-xs italic text-gray-500 mt-1">${escHTML(s.note)}</p>` : '');
       return '';
     }).join('');
-    const pb = $ex('passageContent'); if (pb) pb.innerHTML = html;
+    const pb = $ex('passageContent'); if (pb) {pb.dataset.ruSection='review';pb.innerHTML = html;window.RUHighlight?.restore(pb)}
     const t = $ex('exPassageTitleText'); if (t) t.textContent = 'Passages & Audio';
     const qh = document.querySelector('#questionsSection h2'); if (qh) qh.lastChild.textContent = 'Questions';
     const ct = $ex('questionCountTag'); if (ct && currentExam) ct.innerText = (currentExam.questions || []).filter(q => !isTextBlock(q)).length + ' questions';
@@ -1574,11 +1576,11 @@ function exApplyProgress(p) {
     const v = p.ans[q._key]; if (v == null) return;
     const named = document.querySelectorAll(`input[name="q_idx_${i}"]`);
     if (Array.isArray(v)) named.forEach(inp => { inp.checked = v.map(String).includes(inp.value); });
-    else if (v && typeof v === 'object') document.querySelectorAll(`input[name^="q_idx_${i}_blank_"],select[name^="q_idx_${i}_blank_"]`).forEach(inp => { const x = v[inp.getAttribute('data-blank')]; if (x != null){inp.value=x;window.ruFitChoice?.(inp)} });
+    else if (v && typeof v === 'object') document.querySelectorAll(`textarea[name^="q_idx_${i}_blank_"],input[name^="q_idx_${i}_blank_"],select[name^="q_idx_${i}_blank_"]`).forEach(inp => { const x = v[inp.getAttribute('data-blank')]; if (x != null){inp.value=x;window.ruFitChoice?.(inp)} });
     else if (named.length && (named[0].type === 'radio' || named[0].type === 'checkbox')) named.forEach(inp => { inp.checked = inp.value === String(v); });
     else { const el = document.querySelector(`textarea[name="q_idx_${i}"], input[name="q_idx_${i}"]`); if (el) el.value = v; }
   });
-  RUClearChoice.refresh();
+  RUAnswers.refresh(); RUClearChoice.refresh();
   timeSpentSeconds = p.spent || 0;
   if (EX) { EX.flags = p.flags || {}; Object.keys(EX.flags).forEach(n => exPaintFlag(+n)); }
   if (EXS && p.sec) exShowSection(p.sec, { noScroll: true });

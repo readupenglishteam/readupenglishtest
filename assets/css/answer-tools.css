@@ -1,0 +1,18 @@
+html body #attemptView #questionArea textarea.fillbox,
+html body #exBody #questionsForm textarea.fill-auto,
+html body #questionsForm textarea.fill-auto {
+ display:inline-block!important;box-sizing:border-box!important;vertical-align:middle!important;
+ width:max(7rem,var(--answer-width,0px))!important;min-width:0!important;max-width:calc(100% - 8px)!important;
+ min-height:34px!important;max-height:none!important;resize:none!important;overflow:hidden!important;
+ padding:4px 8px!important;margin:3px 2px!important;line-height:1.4!important;font-size:16px!important;
+ white-space:pre-wrap!important;overflow-wrap:anywhere!important;word-break:break-word!important;
+ text-align:left!important;text-align-last:auto!important;transition-property:background-color,border-color,box-shadow!important;
+}
+html body :is(#questionArea,#questionsForm,#exQs,#app) :is(textarea,.gap[contenteditable],.gap[contenteditable] *){text-align:left!important;text-align-last:auto!important}
+html body :is(#questionArea,#questionsForm,#passageContent) mark.highlight-item[data-ru-group]{
+ display:inline!important;position:static!important;float:none!important;padding:0!important;margin:0!important;
+ border:0!important;border-radius:2px!important;font:inherit!important;line-height:inherit!important;letter-spacing:inherit!important;
+ word-spacing:inherit!important;white-space:inherit!important;vertical-align:baseline!important;color:#172337!important;
+ -webkit-box-decoration-break:clone;box-decoration-break:clone;cursor:pointer
+}
+@media(pointer:coarse){html body #attemptView #questionArea textarea.fillbox,html body #exBody #questionsForm textarea.fill-auto{min-height:40px!important}}
