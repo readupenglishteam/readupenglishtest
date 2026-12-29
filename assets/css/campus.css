@@ -246,3 +246,29 @@ html body[data-campus=dashboard] #wordDesk .cu-search{background:var(--sheet)}
  body[data-campus=dashboard] .study-banner img{width:39%;right:-3%}
  body.ru-dash #wordDesk input{font-size:13px}
 }
+
+/* My Desk — Liquid Glass */
+.cu-rail{isolation:isolate;overflow-anchor:none}
+.cu-rail .cu-glass{
+ display:none;position:absolute;top:0;left:0;pointer-events:none;transform-origin:0 0;
+ border-radius:999px;box-sizing:border-box;overflow:hidden;
+ background:
+ radial-gradient(ellipse at 18% -30%,#ffffff50,transparent 60%),
+ radial-gradient(ellipse at 92% 125%,#77e9ff43,transparent 56%),
+ linear-gradient(115deg,#ffffff12,transparent 53%,#ffffff0a),var(--board,#153868);
+ box-shadow:inset 0 1.5px 1px #ffffff8c,inset 0 -1.5px 2px #ffffff30,inset 0 0 0 1px #ffffff28,0 3px 8px #0d254325
+}
+.cu-rail.cu-liquid .cu-glass{display:block}
+.cu-rail.cu-liquid :is(a,strong){position:relative;z-index:1}
+.cu-rail.cu-liquid a{border-radius:999px;transition:color .12s,background-color .16s}
+.cu-rail.cu-liquid a[aria-current]{background:transparent;color:white}
+.cu-rail.cu-liquid a[aria-current] i{color:var(--sun)}
+.cu-rail.cu-in-flight a[aria-current],.cu-rail.cu-in-flight a[aria-current] i{color:var(--pen);animation:cu-ink-in .24s step-end forwards}
+@keyframes cu-ink-in{to{color:white}}
+.cu-rail.cu-in-flight .cu-glass:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 32%,#ffffff45 48%,transparent 62%);animation:cu-sheen .45s ease-out both}
+@keyframes cu-sheen{from{transform:translateX(-90%)}to{transform:translateX(90%)}}
+@media(min-width:1001px){
+ .cu-rail a{white-space:normal;line-height:1.4;gap:8px;padding-inline:10px}
+ .cu-rail a span{min-width:0;overflow-wrap:anywhere}
+}
+@media(prefers-reduced-motion:reduce){.cu-rail.cu-liquid a,.cu-rail.cu-liquid a i,.cu-rail.cu-liquid .cu-glass:after{animation:none!important;transition:none!important}}
