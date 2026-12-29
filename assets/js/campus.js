@@ -139,7 +139,7 @@ const slideDesk=(()=>{
   if(!a||!chosen||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target==='_blank')return;
   if(a.pathname!==location.pathname){
    try{sessionStorage.setItem(key,JSON.stringify({route:chosen.dataset.route,url:a.href,time:Date.now()}))}catch{}
-  }else if(a.href===location.href&&a===chosen&&!reduce.matches){
+  }else if(a.href===location.href&&a===chosen&&last&&!reduce.matches){
    lens.animate?.([{scale:'1'},{scale:'.96 1.04'},{scale:'1'}],{duration:260});
   }
  });
@@ -154,6 +154,13 @@ const slideDesk=(()=>{
  function place(a,motion){
   if(!a||!a.offsetWidth||!rail.clientWidth){
    stop();last='';rail.classList.remove('cu-liquid');chosen=a;return;
+  }
+  if(document.documentElement.dataset.ruLiquid==='off'){
+   stop();last='';chosen=a;pending=null;rail.classList.remove('cu-liquid');
+   const [left,top,w,h]=box(a);
+   if(innerWidth<=1000)rail.scrollLeft=Math.max(0,left-(rail.clientWidth-w)/2);
+   else if(top<rail.scrollTop||top+h>rail.scrollTop+rail.clientHeight)rail.scrollTop=Math.max(0,top-(rail.clientHeight-h)/2);
+   return;
   }
   const horizontal=innerWidth<=1000;
   const to=box(a),[x,y,w,h]=to;
@@ -199,6 +206,7 @@ const slideDesk=(()=>{
   const observer=new ResizeObserver(sync);observer.observe(rail);
   links().forEach(a=>observer.observe(a));
  }
+ window.addEventListener('ru-liquid-change',sync);
  window.addEventListener('resize',sync);
  window.addEventListener('pageshow',sync);
  reduce.addEventListener?.('change',()=>{if(reduce.matches)stop()});
