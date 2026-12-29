@@ -52,6 +52,7 @@ function setLiquid(on){
   window.dispatchEvent(new CustomEvent('ru-liquid-change'));
  }
  const toggle=panel?.querySelector('#liquidToggle');
+ dialog?.classList.toggle("gloss",enabled);
  if(toggle){toggle.checked=on;toggle.disabled=less.matches}
 }
 function readLiquid(){setLiquid(get(liquidKey)!=='off')}
@@ -70,15 +71,16 @@ function pulse(e){
  const dark=root.classList.contains('dark');
  const tint=dark?'167,221,255':'62,151,235';
  const light=(x,a,b)=>'inset '+(dir*x)+'px 1px 10px rgba(255,255,255,'+a+'),inset '+(-dir*x)+'px -2px 14px rgba('+tint+','+b+')'+(shadow&&shadow!=='none'?','+shadow:'');
- const dx=Math.min(.06,3.6/rect.width),dy=Math.min(.08,3.4/rect.height);
+ const dx=Math.min(.08,6/rect.width),dy=Math.min(.105,5/rect.height);
  const scale=(x,y)=>style.scale&&style.scale!=='none'?style.scale:(1+dx*x)+' '+(1+dy*y);
+ const ray=(x,alpha)=>({'--ru-ray':(dir*x)+'px','--ru-flash':String(alpha)});
  const fx=el.animate([
-  {offset:0,scale:scale(0,0),boxShadow:light(1,0,0)},
-  {offset:.21,scale:scale(-1,-1),boxShadow:light(6,.47,.24)},
-  {offset:.52,scale:scale(.55,.27),boxShadow:light(-4,.32,.13)},
-  {offset:.76,scale:scale(-.16,-.16),boxShadow:light(-1,.13,.07)},
-  {offset:1,scale:scale(0,0),boxShadow:light(0,0,0)}
- ],{duration:360,easing:'ease-out'});
+  {...ray(0,0),offset:0,scale:scale(0,0),boxShadow:light(1,0,0)},
+  {...ray(12,0.56),offset:.21,scale:scale(-1,-1),boxShadow:light(6,.47,.24)},
+  {...ray(-9,0.38),offset:.52,scale:scale(.55,.27),boxShadow:light(-4,.32,.13)},
+  {...ray(3,0.13),offset:.76,scale:scale(-.16,-.16),boxShadow:light(-1,.13,.07)},
+  {...ray(0,0),offset:1,scale:scale(0,0),boxShadow:light(0,0,0)}
+ ],{duration:460,easing:'cubic-bezier(.23,.58,.37,1)'});
  running.set(el,fx);
  fx.oncancel=fx.onfinish=()=>{if(running.get(el)===fx)running.delete(el)};
 }
@@ -161,6 +163,11 @@ function mount(){
  #liquidToggle:disabled{opacity:.55;cursor:default}
  #liquidToggle:focus-visible{outline:2px solid var(--active);outline-offset:3px}
  @media(prefers-reduced-motion:no-preference){#liquidToggle:before{transition:transform .28s cubic-bezier(.2,1.5,.4,1)}}
+ :host-context(html[data-ru-liquid=on]) dialog{border:1px solid #ffffff66;box-shadow:inset 1px 2px 2px #ffffff66,0 28px 90px #00133399}
+ dialog.gloss button{border-radius:16px;box-shadow:inset 0 2px 2px #ffffff60,inset 0 -3px 5px #419fe930,inset var(--ru-ray,0px) 0 10px rgba(255,255,255,var(--ru-flash,0)),0 2px 3px #0b1e3a20,0 5px 10px -3px #0b1e3a40}
+ dialog.gloss .close,dialog.gloss [data-mode]{border-radius:999px}
+ dialog.gloss button[aria-pressed=true]{outline:2px solid var(--active);outline-offset:-2px}
+ dialog.gloss .glass-setting{box-shadow:inset 0 2px 2px #ffffff77,inset 0 -4px 6px #098f7b25,0 4px 12px #081d3a20}
  </style><dialog aria-labelledby="name"><section></section></dialog>`;
  dialog=shadow.querySelector('dialog');dialog.addEventListener('keydown',e=>e.stopPropagation());dialog.addEventListener('keyup',e=>e.stopPropagation());panel=shadow.querySelector('section');dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
  apply()
