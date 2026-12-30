@@ -312,7 +312,9 @@
     await loadClasses();
     const backClass = new URLSearchParams(location.search).get('class');
     if(backClass && myClasses.some(c=>String(c.id)===backClass)){
-      pel('assignClassFilter').value=backClass;loadAssignmentsForClass();
+      pel('assignClassFilter').value=backClass;await loadAssignmentsForClass();
+      const summary=new URLSearchParams(location.search).get('summary');
+      if(summary){const a=currentAssignments.find(r=>String(r.id)===summary);if(a)openResultsModal(a.id)}
       pel('assignClassFilter').scrollIntoView({block:'center'});
     }
     loadNotifCounts();
@@ -1520,7 +1522,7 @@
         </p>
         <div class="flex flex-wrap gap-3 pt-1">
           <button onclick="editAssignment('${a.id}')" class="text-xs font-bold text-blue-500 hover:underline">Sửa</button>
-          <button onclick="openResultsModal('${a.id}')" class="text-xs font-bold text-amber-500 hover:underline">Kết quả</button>
+          <button onclick="goGrading('${a.id}')" class="text-xs font-bold text-amber-500 hover:underline">Kết quả</button>
           <button onclick="openCopyToClassPrompt('${a.id}')" class="text-xs font-bold text-indigo-500 hover:underline">Sao chép sang lớp khác</button>
           <button type="button" onclick="previewTeacherAssignment('${a.id}')" class="text-xs font-bold text-[#cf1717] hover:underline">Xem thử · Đề / Đáp án</button>
           <button onclick="deleteAssignment('${a.id}')" class="text-xs font-bold text-red-500 hover:underline">Xóa</button>
@@ -1751,6 +1753,9 @@ function cwOpen(key,refresh=false){
  modal.scrollTop=y
 }
 
+  function goGrading(id){
+    location.assign('grading.html?'+new URLSearchParams({class:currentClassForAssignments,work:id}))
+  }
   async function openResultsModal(assignmentId) {
     const a = currentAssignments.find(x => x.id === assignmentId); if (!a) return;
     clearInterval(resultsTimer);cwEpoch++;cwKey=null;cwError='';cwRows=[];currentSessions=[];currentAttemptsList=[];

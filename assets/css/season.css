@@ -561,54 +561,7 @@ html.dark[data-ru-liquid=on]{
  --ru-rim:rgba(177,214,255,.24);--ru-reflex:rgba(91,188,252,.42);
  --ru-halo:rgba(255,255,255,.64);--ru-fill:rgba(39,59,87,.65);
 }
-@layer ruCrystal{
- html[data-ru-liquid=on] :is(button,input[type=submit],input[type=reset],input[type=button],[role=button],[role=tab],a:is(.ri-btn,.ri-login,.cu-bell,.cu-resume,.btn,.pill,[class*="rounded-"][class*="px-"]),.cu-jumps a,.cu-glass,.study-links a):not(:disabled,[aria-disabled=true],.disabled,.inset-0,.backdrop,.overlay,[contenteditable=true],.cu-rail a,[data-no-glass]){
-   --ru-radius:18px;--ru-y:5px;--ru-blur:11px;
-   border-radius:var(--ru-radius)!important;
-   box-shadow:
-    inset 0 0 0 1px #ffffff4d,
-    inset 1px 2px 1px -1px var(--ru-halo),
-    inset -1px -2px 2px -1px var(--ru-reflex),
-    inset 0 6px 9px -5px #ffffff65,
-    inset 0 -5px 8px -5px #102d6359,
-    inset var(--ru-ray,0px) 0 12px rgba(255,255,255,var(--ru-flash,0)),
-    0 0 0 1px var(--ru-rim),
-    0 2px 3px -1px var(--ru-contact),
-    0 var(--ru-y) var(--ru-blur) -3px var(--ru-drop)!important;
- }
- html[data-ru-liquid=on] body :is(button.rounded-full,button:has(>i:only-child),button:has(>svg:only-child),input[type=submit],.cu-bell,.cu-glass,.ri-login,.ri-btn,.pill,.cu-resume,#btnLearnNow,#ruPalette,.ex-act,.cu-jumps a,button[type=submit],.samples button,.bar button){--ru-radius:999px}
- html[data-ru-liquid=on] body :is(.ex-nav-strip,.at-nav,.at-strip,.ex-secbar,.ruhl-menu,.pagination,[role=grid],.ruhl-note,.calendar-grid,.ex-zoom) button{
-  --ru-y:3px;--ru-blur:6px;--ru-radius:11px
- }
- html[data-ru-liquid=on] body :is(.study-links a,.w-full:not(.rounded-full),[role=tab]){--ru-radius:16px}
- html[data-ru-liquid=on] :is(button,a,[role=button],[role=tab],input):focus-visible{
-   outline:3px solid var(--blue,#3789ed)!important;outline-offset:3px!important
- }
- html[data-ru-liquid=on] .cu-rail .cu-glass{
-   --ru-y:7px;--ru-blur:14px;--ru-radius:999px;
-   background:
-    radial-gradient(ellipse at 17% -15%,#ffffff91,transparent 44%),
-    radial-gradient(ellipse at 83% 114%,#80eaff85,transparent 42%),
-    linear-gradient(168deg,#ffffff24 0%,transparent 47%,#05193821 54%,transparent 88%),
-    var(--board,#153868)!important;
- }
- html[data-ru-liquid=on] body :is(.ri-btn,.cu-resume,.ri-login,#btnLearnNow,#ruPalette,.cu-bell,.ex-act,.samples button.bar button) {
-   background-image:
-    radial-gradient(ellipse at 22% -14%,#ffffff85,transparent 48%),
-    radial-gradient(ellipse at 85% 116%,#7ceaff66,transparent 40%),
-    linear-gradient(167deg,#ffffff15 5%,transparent 52%,#162d5614 64%,transparent 90%)!important;
- }
- html[data-ru-liquid=on] body :is(#ruPalette,.cu-bell,.bar button:not([aria-pressed=true]),.samples button:not(#trial,[aria-pressed=true]),.ri-icon-btn){
-   background-color:var(--ru-fill)!important;color:var(--pen,#153868)!important;
-   -webkit-backdrop-filter:blur(13px) saturate(160%);backdrop-filter:blur(13px) saturate(160%);
- }
- html[data-ru-liquid=on] .samples button:not(#trial,[aria-pressed=true]){
-  color:white!important;background-color:rgba(26,51,114,.38)!important
- }
- @media(hover:hover){
-  html[data-ru-liquid=on] body :is(button,a,input,[role=button],[role=tab]):not(:disabled):hover{
-    --ru-y:8px;--ru-blur:15px;--ru-halo:white;--ru-reflex:#83dcff99
-  }
- }
- html[data-ru-liquid=on] body :is(button,a,input,[role=button],[role=tab]):active{--ru-y:2px;--ru-blur:5px}
+html[data-ru-liquid=on] :is(.cu-rail .cu-glass,.ri-hero a.ri-btn--primary,.study-banner :is(#btnLearnNow,.cu-resume)){
+ border-radius:999px!important;
+ box-shadow:inset 1px 2px 2px -1px var(--ru-halo),inset -1px -2px 3px var(--ru-reflex),0 2px 3px -1px var(--ru-contact),0 6px 14px -4px var(--ru-drop)!important
 }

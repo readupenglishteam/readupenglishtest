@@ -1,0 +1,10 @@
+@font-face{font-family:ReadUp;src:url(../fonts/be-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:ReadUp;src:url(../fonts/be-500.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:ReadUp;src:url(../fonts/be-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:ReadUp;src:url(../fonts/be-700.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:ReadUp;src:url(../fonts/be-800.woff2) format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:ReadUp;src:url(../fonts/be-900.woff2) format("woff2");font-weight:900;font-display:swap}
+:root{--ru-font:ReadUp,Arial,sans-serif!important}
+html body,html body :is(input,button,textarea,select,option,h1,h2,h3,h4,p,span,div,label,a,section,article,header,main,footer,li,td,th,strong,small,b):not(.bi,[class*="bi-"],[class*="fa-"],.material-icons){
+ font-family:ReadUp,Arial,sans-serif!important
+}

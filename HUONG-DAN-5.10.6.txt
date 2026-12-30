@@ -1,0 +1,7 @@
+ReadUp Campus 5.10.6
+
+1. Sao lưu web và hàm ru_class_work hiện có. Trong SQL Editor của dự án Supabase ReadUp đang dùng, chạy UPDATE-GRADING-5.10.6.sql một lần. Hàm đọc tiến độ dùng các bảng assignment_drafts, test_progress và hàm teacher_test_sessions đã có. Nếu thiếu các thành phần này, cần khôi phục các cập nhật tiến độ trước.
+2. Từ bản 5.10.5, giải nén patch và chép đè đúng cấu trúc thư mục. Có thể dùng bản full thay cho patch. Không đưa file HTML demo vào trang chấm thật.
+3. Mở lại web, tải lại trang trên thiết bị học sinh và giáo viên. Vào Teacher, chọn lớp và bấm Kết quả. Chọn lớp, đề, tìm tên hoặc dùng hai nút mũi tên. Chọn Thống kê và quản lý để dùng lại các thao tác cũ.
+4. Thử với một lớp mẫu và hai tài khoản trước khi dùng cho kỳ thi. So sánh câu trả lời sau khi lưu nháp, nộp bài, chấm tự luận rồi mở lại. Kiểm tra cả Test và Assignment.
+5. Trang đọc bản lưu máy chủ mỗi 5 giây khi mở, tạm ngừng khi có điểm hoặc nhận xét chưa lưu. Bài chưa nộp chỉ xem được. Khi mạng chậm, tín hiệu đang nộp quá 45 giây hiển thị chưa xác nhận. Khi nộp nhanh có thể chuyển thẳng từ đang làm sang đã nộp. Học sinh chưa đồng bộ chưa có đáp án để xem.

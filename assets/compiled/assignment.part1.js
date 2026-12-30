@@ -1850,11 +1850,17 @@
       return;
     }
     const started = (AT && AT.started) || null;
+    try{
+      const payload=draftPayload();payload.progress.sending=true;payload.answers=answers;
+      const ctrl=new AbortController(),limit=setTimeout(()=>ctrl.abort(),1400);
+      try{await sbClient.from('assignment_drafts').upsert(payload,{onConflict:'assignment_id,student_id'}).abortSignal(ctrl.signal)}
+      finally{clearTimeout(limit)}
+    }catch{}
     const insertRow = r => sbClient.from('assignment_attempts').insert([r]).select().single();
     let { data: saved, error } = await insertRow(started ? { ...row, started_at: started } : row);
     if (error && /started_at/.test(error.message || '')) ({ data: saved, error } = await insertRow(row));   // chưa chạy sql/assignment_attempts_started_at.sql
     if (!error && saved && started) { try { localStorage.setItem('ru_att_start_' + saved.id, started); } catch (e) {} }
-    if (error) { notify('❌ Lỗi nộp bài: ' + error.message); resetBtn(); if (currentAssignment.time_limit_minutes && timerRemain > 0) { startTimer(timerRemain); } return; }
+    if (error) { notify('❌ Lỗi nộp bài: ' + error.message); resetBtn(); atSaveDraft(false); if (currentAssignment.time_limit_minutes && timerRemain > 0) { startTimer(timerRemain); } return; }
     draftState.submitting = false;
     // Nộp xong: xóa bản nháp, ghi lịch sử, đổi sang màn hình kết quả (KHÔNG sửa được nữa)
     await draftDelete(currentAssignment.id);

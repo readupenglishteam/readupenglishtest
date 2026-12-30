@@ -56,7 +56,7 @@ function setLiquid(on){
  if(toggle){toggle.checked=on;toggle.disabled=less.matches}
 }
 function readLiquid(){setLiquid(get(liquidKey)!=='off')}
-const controls='button,a[href],[role="button"],[role="tab"],[role="switch"],input:is([type=button],[type=submit],[type=reset]),label,[onclick],.cursor-pointer';
+const controls='.ri-hero a.ri-btn--primary,.study-banner :is(#btnLearnNow,.cu-resume)';
 function pulse(e){
  if(!liquidOn||e.button>0||e.isPrimary===false)return;
  const path=e.composedPath();
@@ -104,7 +104,7 @@ function open(){
  const standard=t('Mặc định','Classic'),winter=t('Giáng sinh','Christmas');
  panel.innerHTML='<button class="close" aria-label="'+t('Đóng','Close')+'">×</button><h2 id="name">'+t('Giao diện','Appearance')+'</h2><p class="status"></p><h3>'+t('Trên trình duyệt này','On this browser')+'</h3><div class="row">'+localBtn('auto',t('Theo web','Use site'))+localBtn('classic',standard)+localBtn('christmas',winter)+localBtn('tet',t('Tết Việt Nam','Vietnamese Tết'))+localBtn('sakura','Sakura')+localBtn('beach','Summer Beach')+localBtn('halloween','Halloween')+localBtn('galaxy','Galaxy')+localBtn('midautumn',t('Trung thu Việt Nam','Mid-Autumn Festival'))+localBtn('underwater',t('Đại dương','Underwater'))+localBtn('autumn',t('Mùa thu','Autumn Wonderland'))+localBtn('candy',t('Xứ sở bánh kẹo','Candy Wonderland'))+'</div><h3>'+t('Độ sáng','Display')+'</h3><div class="row"><button data-mode="light">☀　'+t('Sáng','Light')+'</button><button data-mode="dark">☾　'+t('Tối','Dark')+'</button></div><label><input type="checkbox"> '+t('Hiệu ứng theo mùa','Seasonal effects')+'</label><p class="motion">'+t('Thiết bị đang giảm chuyển động.','Reduced motion is on.')+'</p>'+
  (admin?'<hr><h3>'+t('Admin · Toàn website','Admin · Whole site')+'</h3><p>'+t('Áp dụng cho trang chủ và mọi người chọn “Theo web”.','Applies to the homepage and everyone using the site theme.')+'</p><div class="row"><select aria-label="Site theme"><option value="classic">'+standard+'</option><option value="christmas">'+winter+'</option><option value="tet">'+t('Tết Việt Nam','Vietnamese Tết')+'</option><option value="sakura">Sakura</option><option value="beach">Summer Beach</option><option value="halloween">Halloween</option><option value="galaxy">Galaxy</option><option value="midautumn">'+t('Trung thu Việt Nam','Mid-Autumn Festival')+'</option><option value="underwater">'+t('Đại dương','Underwater')+'</option><option value="autumn">'+t('Mùa thu','Autumn Wonderland')+'</option><option value="candy">'+t('Xứ sở bánh kẹo','Candy Wonderland')+'</option></select><button id="publish">'+t('Lưu cho web','Publish')+'</button></div><p role="status"></p>':'');
- panel.querySelector('.status').insertAdjacentHTML('afterend','<label class="glass-setting"><span>Liquid Glass<small>'+t('Hiệu ứng khi nhấn nút và chuyển mục My Desk','Button feedback and My Desk transitions')+'</small></span><input id="liquidToggle" type="checkbox" role="switch" aria-label="Liquid Glass"></label>');
+ panel.querySelector('.status').insertAdjacentHTML('afterend','<label class="glass-setting"><span>Liquid Glass<small>'+t('Chỉ trên My Desk và nút học chính','My Desk and primary study actions only')+'</small></span><input id="liquidToggle" type="checkbox" role="switch" aria-label="Liquid Glass"></label>');
  const toggle=panel.querySelector('#liquidToggle');
  toggle.onchange=()=>{set(liquidKey,toggle.checked?'on':'off');setLiquid(toggle.checked)};
  readLiquid();
@@ -130,7 +130,7 @@ function open(){
  sync();dialog.showModal()
 }
 function mount(){
- if(['exam','test','preview','qr-display','checkin','reader'].includes(page))return;
+ if(['grading','exam','test','preview','qr-display','checkin','reader'].includes(page))return;
  const snowfield=document.createElement('div');snowfield.id='ruSnow';snowfield.ariaHidden='true';document.body.append(snowfield);
  trigger=document.createElement('button');trigger.type='button';trigger.id='ruPalette';trigger.innerHTML=icon;trigger.onclick=open;
  const next=document.querySelector('#themeBtn,button#theme,button[onclick*="toggleDarkMode"],button[onclick*="toggleTheme"]');
@@ -163,11 +163,6 @@ function mount(){
  #liquidToggle:disabled{opacity:.55;cursor:default}
  #liquidToggle:focus-visible{outline:2px solid var(--active);outline-offset:3px}
  @media(prefers-reduced-motion:no-preference){#liquidToggle:before{transition:transform .28s cubic-bezier(.2,1.5,.4,1)}}
- :host-context(html[data-ru-liquid=on]) dialog{border:1px solid #ffffff66;box-shadow:inset 1px 2px 2px #ffffff66,0 28px 90px #00133399}
- dialog.gloss button{border-radius:16px;box-shadow:inset 0 2px 2px #ffffff60,inset 0 -3px 5px #419fe930,inset var(--ru-ray,0px) 0 10px rgba(255,255,255,var(--ru-flash,0)),0 2px 3px #0b1e3a20,0 5px 10px -3px #0b1e3a40}
- dialog.gloss .close,dialog.gloss [data-mode]{border-radius:999px}
- dialog.gloss button[aria-pressed=true]{outline:2px solid var(--active);outline-offset:-2px}
- dialog.gloss .glass-setting{box-shadow:inset 0 2px 2px #ffffff77,inset 0 -4px 6px #098f7b25,0 4px 12px #081d3a20}
  </style><dialog aria-labelledby="name"><section></section></dialog>`;
  dialog=shadow.querySelector('dialog');dialog.addEventListener('keydown',e=>e.stopPropagation());dialog.addEventListener('keyup',e=>e.stopPropagation());panel=shadow.querySelector('section');dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
  apply()

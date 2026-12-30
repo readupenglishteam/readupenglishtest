@@ -1,0 +1,31 @@
+<!doctype html><html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReadUp · Chấm bài</title><link rel="icon" href="image/favicon.png">
+<link rel="stylesheet" href="assets/css/utility.css"><link rel="stylesheet" href="assets/css/icons.css">
+<link rel="stylesheet" href="assets/css/campus.css"><link rel="stylesheet" href="assets/css/season.css?v=5106">
+<link rel="stylesheet" href="assets/css/class-work.css?v=5101"><link rel="stylesheet" href="assets/css/ru-attempts.css?v=5101">
+<link rel="stylesheet" href="assets/css/ru-parts.css?v=5101"><link rel="stylesheet" href="assets/css/ru-student-review.css?v=5101">
+<link rel="stylesheet" href="assets/css/readup-font.css?v=5106"><link rel="stylesheet" href="assets/css/grading.css?v=5106">
+<script src="assets/js/season.js?v=5106" data-page="grading"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/ru-html-interactive.js?v=4.1"></script><script src="assets/js/ru-attempts.js?v=5101"></script>
+<script src="assets/js/ru-student-review.js?v=5101"></script><script src="assets/js/ru-parts.js?v=5101"></script>
+</head><body>
+<header><a id="back" href="teacher.html"><i class="bi bi-arrow-left"></i> ReadUp</a><h1 data-en="Grading">Chấm bài</h1>
+<select id="classes" aria-label="Lớp / Class"></select><select id="works" aria-label="Đề / Exercise"></select>
+<a id="summary" hidden data-en="Overview & actions">Thống kê và quản lý</a>
+<button id="lang">EN</button></header>
+<div id="desk"><aside>
+<div class="filters"><input type="search" id="search" placeholder="Tìm học sinh…" aria-label="Tìm học sinh / Search students">
+<select id="filter" aria-label="Trạng thái / Status"><option value="" data-en="All attempts">Tất cả lần làm</option><option value="live" data-en="In progress">Đang làm</option><option value="sending" data-en="Submitting">Đang nộp</option><option value="done" data-en="Submitted">Đã nộp</option><option value="pending" data-en="Needs grading">Chờ chấm</option></select></div>
+<div id="sync" role="status"></div>
+<div id="roster"></div></aside>
+<main id="gradeModal">
+<nav><button id="prev" aria-label="Trước / Previous"><i class="bi bi-chevron-left"></i></button>
+<div><h2 id="student"></h2><small id="sub"></small></div>
+<button id="next" aria-label="Sau / Next"><i class="bi bi-chevron-right"></i></button>
+<b id="gmTotalPreview"></b><button id="commit" onclick="saveGrade()" hidden data-en="Save grade">Lưu điểm</button></nav>
+<section id="breakdown"></section>
+<section id="gmList"></section>
+</main></div><output id="msg" hidden></output>
+<script src="assets/js/grading.js?v=5106"></script></body></html>

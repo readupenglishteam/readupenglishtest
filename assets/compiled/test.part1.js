@@ -549,12 +549,19 @@ const cnt=q=>q.type==='text'?0:q.type==='reading'?(q.sub_blocks||[]).reduce((s,x
 async function submit(auto,msg){
   if(!X||X.done) return;
   if(auto&&X.retryAt&&Date.now()<X.retryAt) return;   // đang chờ thử nộp lại (mất mạng)
-  X.done=true; clearInterval(X.timer); persist();
+  persist(); X.done=true; clearInterval(X.timer);
+  if(!X.noSrv&&navigator.onLine!==false){
+    try{
+      const ctrl=new AbortController(),limit=setTimeout(()=>ctrl.abort(),1400);
+      try{await SB.rpc('test_save_progress',{p_session_id:String(X.sid),p_email:mailKey(me.email),p_state:{...snapshot(),sending:true}}).abortSignal(ctrl.signal)}
+      finally{clearTimeout(limit)}
+    }catch{}
+  }
   if(window.RUParts) RUParts.stopAll();
   let error=null;
   try{ ({error}=await SB.rpc('test_submit',{p_session_id:X.sid,p_answers:X.ans,p_violations:X.viol,p_auto:!!auto})); }catch(e){ error=e; }
   if(error){
-    X.done=false; X.retryAt=Date.now()+5000; X.timer=setInterval(tick,500);
+    X.done=false; pushProgress(); X.retryAt=Date.now()+5000; X.timer=setInterval(tick,500);
     if(!auto||!X.failShown){ X.failShown=true; toast(navigator.onLine===false?'Mất kết nối mạng — bài làm đã được lưu trên máy. Hệ thống sẽ tự nộp lại khi có mạng.':'Submit failed: '+(error.message||error)+' (please try again)','x-circle-fill'); }
     return;
   }
