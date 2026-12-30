@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    {"source":"/media/:path*", "destination":"https://readup-media-api.readupenglish-team.workers.dev/media/:path*"}
+  ]
+}
