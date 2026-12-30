@@ -233,12 +233,7 @@
     const h = e.clipboardData.getData('text/html'); if (!h) return;
     e.preventDefault(); document.execCommand('insertHTML', false, qClean(h));
   });
-  function qInsertImage(input) {
-    const file = input.files[0]; if (!file || !lastFocusedEditable) return;
-    const reader = new FileReader();
-    reader.onload = () => { lastFocusedEditable.focus(); document.execCommand('insertHTML', false, `<img src="${reader.result}">`); };
-    reader.readAsDataURL(file);
-  }
+  function qInsertImage(input){const f=input.files[0];input.value="";if(f&&lastFocusedEditable)return RUMedia.insert(lastFocusedEditable,[f])}
   function qInsertTable() {
     if (!lastFocusedEditable) return notify('⚠️ Hãy bấm vào ô câu hỏi/giải thích trước.');
     const rows = parseInt(prompt('Bảng bao nhiêu HÀNG?', '2')) || 2;
@@ -253,14 +248,7 @@
     lastFocusedEditable.focus();
     document.execCommand('insertHTML', false, html);
   }
-  function qInsertAudio(input) {
-    const file = input.files[0]; input.value = '';
-    if (!file || !lastFocusedEditable) return notify('⚠️ Hãy bấm vào ô câu hỏi/giải thích trước, sau đó chọn file âm thanh.');
-    if (file.size > 8 * 1024 * 1024) return notify('⚠️ File âm thanh quá 8MB, hãy nén nhỏ hơn rồi thử lại.');
-    const reader = new FileReader();
-    reader.onload = () => { lastFocusedEditable.focus(); document.execCommand('insertHTML', false, `<audio controls src="${reader.result}"></audio><p><br></p>`); };
-    reader.readAsDataURL(file);
-  }
+  function qInsertAudio(input){const f=input.files[0];input.value="";if(f&&lastFocusedEditable)return RUMedia.insert(lastFocusedEditable,[f])}
 
 
 

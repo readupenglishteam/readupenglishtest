@@ -20,10 +20,11 @@ try{
  const src=(typeof m.questions==='string'?JSON.parse(m.questions):m.questions)?.[0];
  if(src?.type!=='document')throw Error();
  let path=src.url;
- if(src.kind==='file'){
+ if(src.kind==='file'&&src.path){
   const signed=await sbClient.storage.from('readup-library').createSignedUrl(src.path,7200);
   if(signed.error)throw Error();path=signed.data.signedUrl;
  }
+ const mediaScope=RUMedia.scopeOf(path);if(mediaScope&&mediaScope!=='public')await RUMedia.authorize(mediaScope);
  const url=new URL(path);if(url.protocol!=='https:')throw Error();
  $('source').href=url.href;$('source').hidden=false;
  if(src.kind==='docs'){

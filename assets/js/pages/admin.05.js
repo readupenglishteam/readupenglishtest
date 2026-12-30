@@ -195,8 +195,7 @@
       formData.append("image", file);
 
       try {
-        const res = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, { method: "POST", body: formData });
-        const data = await res.json();
+        const data={success:true,data:{url:await RUMedia.upload(file)}};
         if (data.success) {
           document.getElementById(hiddenInputId).value = data.data.url;
           status.innerHTML = "<i class='bi bi-check-circle-fill'></i> Upload ảnh thành công!";
@@ -397,12 +396,7 @@ async function uploadGuideImage(input) {
   formData.append('image', file);
 
   try {
-    const response = await fetch(`https://api.imgbb.com/1/upload?key=${apiKey}`, {
-      method: 'POST',
-      body: formData
-    });
-    
-    const result = await response.json();
+    const result={success:true,data:{url:await RUMedia.upload(file)}};
 
     if (result.success) {
       const imgUrl = result.data.url;

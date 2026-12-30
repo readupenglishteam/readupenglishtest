@@ -96,12 +96,7 @@
     const h = e.clipboardData.getData('text/html'); if (!h) return;
     e.preventDefault(); document.execCommand('insertHTML', false, qClean(h));
   });
-  function qInsertImage(input) {
-    const file = input.files[0]; if (!file || !lastFocusedEditable) return;
-    const reader = new FileReader();
-    reader.onload = () => { lastFocusedEditable.focus(); document.execCommand('insertHTML', false, `<img src="${reader.result}">`); };
-    reader.readAsDataURL(file);
-  }
+  function qInsertImage(input){const file=input.files[0];input.value="";if(!file)return;if(!lastFocusedEditable)return alert("Chọn ô soạn trước.");return RUMedia.insert(lastFocusedEditable, [file])}
   function qInsertTable() {
     if (!lastFocusedEditable) return notify('⚠️ Hãy bấm vào ô câu hỏi/giải thích trước.');
     const rows = parseInt(prompt('Bảng bao nhiêu HÀNG?', '2')) || 2;
@@ -116,14 +111,7 @@
     lastFocusedEditable.focus();
     document.execCommand('insertHTML', false, html);
   }
-  function qInsertAudio(input) {
-    const file = input.files[0]; input.value = '';
-    if (!file || !lastFocusedEditable) return notify('⚠️ Hãy bấm vào ô câu hỏi/giải thích trước, sau đó chọn file âm thanh.');
-    if (file.size > 8 * 1024 * 1024) return notify('⚠️ File âm thanh quá 8MB, hãy nén nhỏ hơn rồi thử lại.');
-    const reader = new FileReader();
-    reader.onload = () => { lastFocusedEditable.focus(); document.execCommand('insertHTML', false, `<audio controls src="${reader.result}"></audio><p><br></p>`); };
-    reader.readAsDataURL(file);
-  }
+  function qInsertAudio(input){const file=input.files[0];input.value="";if(!file)return;if(!lastFocusedEditable)return alert("Chọn ô soạn trước.");return RUMedia.insert(lastFocusedEditable, [file])}
 
   // =====================================================================
   // NHẬP CÂU HỎI TỪ FILE WORD (.docx) — theo quy ước thẻ [MCQ] [MULTI] [TF] [FILL] [ESSAY]
@@ -332,13 +320,11 @@
     if (st) st.textContent = 'Đang tải lên…';
     try {
       const path = 'part/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ((f.name.split('.').pop() || 'mp3').replace(/[^a-z0-9]/gi, '').slice(0, 5) || 'mp3');
-      const { error } = await sbClient.storage.from('exam-audio').upload(path, f, { contentType: f.type || 'audio/mpeg', cacheControl: '31536000' });
-      if (error) throw error;
-      const { data } = sbClient.storage.from('exam-audio').getPublicUrl(path);
+      const data={publicUrl:await RUMedia.upload(f)};
       updateField(id, 'audio_url', data.publicUrl);
       const u = document.getElementById('pa-url-' + id); if (u) u.value = data.publicUrl;
       if (st) st.textContent = 'Đã tải lên ✔';
-    } catch (e) { if (st) st.textContent = 'Tải lên thất bại: ' + (e.message || e) + ' (cần chạy exam_audio_storage.sql trên Supabase)'; }
+    } catch (e) { if (st) st.textContent = 'Tải lên thất bại: ' + (e.message || e) + ''; }
   }
   function removeBlock(id) { blocks = blocks.filter(b => b.id !== id); renderBlocks(); }
   function moveBlock(id, dir) {
@@ -649,6 +635,7 @@
       ...((pel('asIsTest').checked && pel('asExitPass') && pel('asExitPass').value.trim()) ? { exit_password: pel('asExitPass').value.trim() } : (editingId && window.__asHadExit ? { exit_password: null } : {})),
       updated_at: new Date().toISOString()
     };
+    try{row.questions=await RUMedia.migrate(row.questions,token)}catch(err){return notify('Chưa lưu bài. '+err.message)}
     const saveRes = editingId ? await sbClient.from('assignments').update(row).eq('id', editingId).select('id, is_test') : await sbClient.from('assignments').insert([row]).select('id, is_test');
     if (saveRes.error) return notify('❌ Lỗi lưu bài tập: ' + saveRes.error.message);
     // Supabase/RLS có thể "im lặng" không cập nhật dòng nào → báo rõ thay vì hiện "Đã lưu"
@@ -663,5 +650,5 @@
       }
     } catch (e) { console.warn('Không kiểm tra lại được kiểu hiển thị:', e); }
     notify('🎉 Đã lưu bài tập! Đường dẫn: assignment.html?courses=' + token);
-    cacheDel('assign:' + currentClassForAssignments); Studio.finish();
+    cacheDel('assign6:' + currentClassForAssignments); Studio.finish();
   }

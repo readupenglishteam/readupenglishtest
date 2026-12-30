@@ -72,11 +72,7 @@ function postVideo() {
   const m = u.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/); if (!m) return alert('Link YouTube không hợp lệ');
   insertAtCursor(`<div class="video-wrap"><iframe src="https://www.youtube.com/embed/${m[1]}" allowfullscreen></iframe></div><p><br></p>`);
 }
-async function imgbbUpload(fileOrB64) {
-  const fd = new FormData(); fd.append('image', fileOrB64);
-  const r = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, { method: 'POST', body: fd });
-  const d = await r.json(); return d.success ? d.data.url : null;
-}
+async function imgbbUpload(fileOrB64){return RUMedia.upload(fileOrB64)}
 async function postImage(inp) {
   const f = inp.files[0]; if (!f) return; const st = pel('postEditorStatus');
   st.innerHTML = '<i class="bi bi-hourglass-split"></i> Đang tải ảnh...';

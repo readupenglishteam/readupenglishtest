@@ -36,10 +36,10 @@
     var h = '<div class="rp-head" data-pid="' + id + '"><div class="rp-title"><i class="bi bi-' + KIND[k][1] + '"></i> ' + title + '</div>';
     if (k === 'listening' && q.audio_url) {
       var max = Math.max(0, parseInt(q.max_plays, 10) || 0), note = q.note ? '<p class="rp-note">' + esc(q.note) + '</p>' : '';
-      if (!max || P.unlimited) h += note + '<audio controls controlsList="nodownload noplaybackrate" preload="auto" src="' + esc(q.audio_url) + '" class="rp-native"></audio>';
+      if (!max || P.unlimited) h += note + '<audio controls controlsList="nodownload noplaybackrate" preload="metadata" src="' + esc(q.audio_url) + '" class="rp-native"></audio>';
       else h += '<div class="rp-audio" data-pid="' + id + '" data-max="' + max + '"><button type="button" class="rp-play" aria-label="Play"><i class="bi bi-play-fill"></i></button>' +
         '<div class="rp-ainfo"><div class="rp-bar"><span></span></div><div class="rp-meta"><span class="rp-time">0:00</span><span class="rp-left"></span></div></div>' +
-        '<audio preload="auto" src="' + esc(q.audio_url) + '" oncontextmenu="return false"></audio></div>' + note;
+        '<audio preload="metadata" src="' + esc(q.audio_url) + '" oncontextmenu="return false"></audio></div>' + note;
     }
     return h + '</div>';
   };
@@ -91,7 +91,7 @@
     if (k === 'listening' && q.audio_url) {
       h += '<div class="rp-audio rp-review"><button type="button" class="rp-play" aria-label="Play"><i class="bi bi-play-fill"></i></button>' +
         '<div class="rp-ainfo"><div class="rp-bar" role="slider" aria-label="Seek" tabindex="0"><span></span></div><div class="rp-meta"><span class="rp-time">0:00</span><span class="rp-left">Seek freely · unlimited listening</span></div></div>' +
-        '<audio preload="auto" src="' + esc(q.audio_url) + '"></audio></div>' + (q.note ? '<p class="rp-note">' + esc(q.note) + '</p>' : '');
+        '<audio preload="metadata" src="' + esc(q.audio_url) + '"></audio></div>' + (q.note ? '<p class="rp-note">' + esc(q.note) + '</p>' : '');
     }
     return h + '</div>';
   };

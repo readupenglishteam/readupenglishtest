@@ -15,8 +15,8 @@ function openDoc(m){
  f.namedItem('title').value=m?.title||'';f.info.value=m?.description||'';f.kind.value=old.kind||'pdf';f.url.value=old.url||'';f.publish.checked=m?.is_published??false;
  function sync(){
   const file=f.kind.value==='file';
-  f.url.parentNode.hidden=file;f.url.disabled=file;f.url.required=!file;f.upload.parentNode.hidden=!file;f.upload.required=file&&!old.path;
-  d.querySelector('small').textContent=file?(old.path?t('Để trống để giữ tệp đang dùng.','Leave empty to keep the current file.'):t('Lần đầu tải tệp cần thiết lập kho readup-library theo hướng dẫn.','Set up readup-library before uploading your first file.')):t('Dùng liên kết HTTPS mà học viên có quyền xem. PDF cần cho phép đọc từ trang khác (CORS).','Use an HTTPS link accessible to learners. PDF hosting must allow cross-origin reading (CORS).');
+  f.url.parentNode.hidden=file;f.url.disabled=file;f.url.required=!file;f.upload.parentNode.hidden=!file;f.upload.required=file&&!old.path&&!old.url;
+  d.querySelector('small').textContent=file?((old.path||old.url)?t('Để trống để giữ tệp đang dùng.','Leave empty to keep the current file.'):t('Tệp PDF mới lưu trên Cloudflare R2.','New PDFs use Cloudflare R2.')):t('Dùng liên kết HTTPS mà học viên có quyền xem. PDF cần cho phép đọc từ trang khác (CORS).','Use an HTTPS link accessible to learners. PDF hosting must allow cross-origin reading (CORS).');
  }
  f.kind.onchange=sync;sync();
  d.querySelector('button').onclick=()=>d.close();d.onclose=()=>d.remove();d.showModal();
@@ -30,15 +30,12 @@ function openDoc(m){
    if(!title)throw Error(t('Nhập tên tài liệu.','Enter a title.'));
    btn.disabled=true;d.querySelector('button').disabled=true;msg.textContent=t('Đang lưu…','Saving…');
    if(kind==='file'){
-    source.path=old.path;
+    source.path=old.path;source.url=old.url;
     if(file){
      if(file.size>40*1024*1024||!(await file.slice(0,1024).text()).includes('%PDF-'))throw Error(t('Chọn tệp PDF hợp lệ dưới 40 MB.','Choose a valid PDF up to 40 MB.'));
-     const path=currentUser.id+'/'+crypto.randomUUID()+'.pdf';
-     const up=await sbClient.storage.from('readup-library').upload(path,file,{contentType:'application/pdf',upsert:false});
-     if(up.error)throw Error(t('Chưa tải được tệp. Kiểm tra kho readup-library và quyền Admin. ','Upload failed. Check readup-library and admin permissions. ')+up.error.message);
-     source.path=added=path;
+     source.url=await RUMedia.upload(file,'doc-'+crypto.randomUUID());delete source.path;
     }
-    if(!source.path)throw Error(t('Hãy chọn tệp.','Choose a file.'));
+    if(!source.path&&!source.url)throw Error('Chọn PDF');
    }else{
     const url=new URL(f.url.value);
     if(url.protocol!=='https:'||url.username||url.password)throw Error(t('Cần liên kết HTTPS.','Use an HTTPS link.'));

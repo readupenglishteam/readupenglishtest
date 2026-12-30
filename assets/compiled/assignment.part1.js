@@ -179,7 +179,9 @@
     if (!email || !password) { setLoginMsg('Vui lòng nhập đầy đủ email và mật khẩu.'); return; }
     setLoginBusy(true); setLoginMsg('');
     try {
-      const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+      let captchaToken;try{captchaToken=await ruVerify(pel('loginBtn'))}catch(e){setLoginMsg(e.message);return}
+      const { data, error } = await sbClient.auth.signInWithPassword({ email, password,options:{captchaToken} }).finally(()=>ruReset(pel('loginBtn')));
+      if(error?.code==='captcha_failed'){setLoginMsg('Hãy xác minh lại Cloudflare');return}
       if (error) { setLoginMsg(loginErrText(error)); return; }
       // Admin / giáo viên: giữ đúng hành vi cũ -> chuyển về trang của họ
       const { data: prof } = await sbClient.from('profiles').select('role').eq('id', data.user.id).single();
@@ -835,7 +837,9 @@
     paintDrawer(data, a.id, doneId);
   }
 
+  let listEpoch=0;
   async function loadList(classId) {
+    const epoch=++listEpoch;
     pel('listView').classList.remove('hidden');
     if (!canUseAssignments()) {
       pel('loadingMsg').classList.add('hidden');
@@ -853,6 +857,7 @@
     } else {
       ({ data: membership } = await sbClient.from('class_students').select('id, classes(title, class_code)').eq('class_id', classId).eq('student_id', currentUser.id).maybeSingle());
     }
+    if(epoch!==listEpoch)return;
     if (!membership || !membership.classes) {
       notify(isStaffRole() ? '❌ Bạn không quản lý lớp này.' : '❌ Bạn không thuộc lớp này.');
       pel('listView').classList.add('hidden');
@@ -870,9 +875,15 @@
       if (allAssignments.length) { pel('assignGridWrap').classList.remove('hidden'); currentPage = 1; renderPage(); }
     }
 
+    const data=[];let error;
+    for(let start=0;;start+=100){
     let listQ = sbClient.from('assignments').select('id, token, title, description, total_points, created_at, due_date, is_test, is_published, classes(title, class_code)').eq('class_id', classId);
     if (!isStaffRole()) listQ = listQ.eq('is_published', true).not('is_test', 'is', true);   // giáo viên/trợ giảng thấy cả bài test + bài đang ẩn
-    const { data, error } = await listQ.order('created_at', { ascending: false });
+     const page=await listQ.order('created_at',{ascending:false}).order('id').range(start,start+99);
+     if(epoch!==listEpoch)return;
+     if(page.error){error=page.error;break}
+     data.push(...page.data);if(page.data.length<100)break
+    }
     pel('loadingMsg').classList.add('hidden');
     if (error) { if (!cached) notify('❌ Lỗi tải bài tập: ' + error.message); return; }
     allAssignments = data || [];
@@ -889,19 +900,23 @@
       renderPage();
       return;
     }
-    const { data: myAttempts, error: attErr } = await sbClient.from('assignment_attempts').select('assignment_id, auto_score, total_points, manual_scores').eq('student_id', currentUser.id).order('submitted_at', { ascending: true });
-    if (attErr) notify('⚠️ Không tải được trạng thái bài đã nộp: ' + attErr.message);
-    // Làm lại nhiều lần: hiện điểm CAO NHẤT (cùng cách bảng điểm tính)
-    const attemptMap = {}, scoreOf = x => (x.auto_score || 0) + sumManualScores(x.manual_scores);
-    (myAttempts || []).forEach(x => { const cur = attemptMap[x.assignment_id]; if (!cur || scoreOf(x) >= scoreOf(cur)) attemptMap[x.assignment_id] = x; });
-    allAssignments.forEach(a => a._attempt = attemptMap[a.id] || null);
-    // Bài đang làm dở (đã lưu bản nháp) — đồng bộ giữa các thiết bị
-    const draftMap = await draftListMap();
-    allAssignments.forEach(a => a._draft = draftMap[String(a.id)] || null);
-
-    cacheSet(cacheKey, allAssignments);
+    const myAttempts=[],draftMap={};let failed=false;
+    for(let i=0;i<data.length;i+=80){
+     const ids=data.slice(i,i+80).map(a=>a.id);
+     const [attempts,drafts]=await Promise.all([
+      scalFetchAll(()=>sbClient.from('assignment_attempts').select('assignment_id,auto_score,total_points,manual_scores').eq('student_id',currentUser.id).in('assignment_id',ids).order('submitted_at').order('id')).catch(()=>{failed=true;return []}),
+      draftListMap(ids)
+     ]);
+     if(epoch!==listEpoch)return;
+     myAttempts.push(...attempts);Object.assign(draftMap,drafts);
+     const score=x=>Number(x.auto_score||0)+sumManualScores(x.manual_scores);
+     const best={};for(const x of myAttempts)if(!best[x.assignment_id]||score(x)>=score(best[x.assignment_id]))best[x.assignment_id]=x;
+     allAssignments=data.slice(0,i+80);for(const a of allAssignments){a._attempt=best[a.id]||null;a._draft=draftMap[String(a.id)]||null}
+     if(i===0&&!cached){pel('assignGridWrap').classList.remove('hidden');currentPage=1;renderPage()}
+    }
+    if(failed)notify('Chưa tải đủ điểm. Hãy mở bài để xem trạng thái chính xác.');
+    if(!failed)cacheSet(cacheKey, allAssignments);
     pel('assignGridWrap').classList.remove('hidden');
-    currentPage = 1;
     renderPage();
   }
 
@@ -1092,10 +1107,10 @@
       return data || null;
     } catch (e) { console.warn('Không tải được bản nháp (đã chạy assignment_drafts_setup.sql chưa?):', e.message || e); draftState.off = true; return null; }
   }
-  async function draftListMap() {
+  async function draftListMap(ids) {
     const map = {};
     try {
-      const { data, error } = await sbClient.from('assignment_drafts').select('assignment_id, updated_at').eq('student_id', currentUser.id);
+      const { data, error } = await sbClient.from('assignment_drafts').select('assignment_id, updated_at').eq('student_id', currentUser.id).in('assignment_id',ids);
       if (error) throw error;
       (data || []).forEach(r => { map[String(r.assignment_id)] = r; });
     } catch (e) { console.warn('Không tải được danh sách bản nháp:', e.message || e); }

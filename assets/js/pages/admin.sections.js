@@ -113,13 +113,11 @@ async function secUploadAudio(input) {
   const file = input.files[0]; input.value = ''; if (!file) return;
   const st = secEl('secAudioStatus');
   if (file.size > 50 * 1024 * 1024) return alert('File âm thanh quá 50MB. Hãy nén nhỏ hơn.');
-  st.innerHTML = '<i class="bi bi-hourglass-split"></i> Đang tải âm thanh lên Supabase Storage...';
+  st.innerHTML = '<i class="bi bi-hourglass-split"></i> Đang tải âm thanh lên Cloudflare R2...';
   const ext = (file.name.split('.').pop() || 'mp3').toLowerCase().replace(/[^a-z0-9]/g, '');
   const path = Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.' + ext;
   try {
-    const { error } = await sbClient.storage.from('exam-audio').upload(path, file, { contentType: file.type || 'audio/mpeg', cacheControl: '31536000' });
-    if (error) throw error;
-    const { data } = sbClient.storage.from('exam-audio').getPublicUrl(path);
+    const data={publicUrl:await RUMedia.upload(file)};
     secList[secCur].audio_url = data.publicUrl; secEl('secAudioUrl').value = data.publicUrl; secPreviewAudio();
   } catch (e) {
     st.innerHTML = '<i class="bi bi-x-circle-fill text-red-500"></i> Tải lên thất bại: ' + secEsc(e.message || e) + '. Hãy chạy file exam_audio_storage.sql trên Supabase (tạo bucket "exam-audio") hoặc dán link âm thanh vào ô bên cạnh.';

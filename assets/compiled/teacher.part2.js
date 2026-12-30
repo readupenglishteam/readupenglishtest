@@ -458,7 +458,7 @@
   async function prefetchAllClassData() {
     for (const c of myClasses) {
       prefetchScheduleFor(c.id);
-      prefetchAssignmentsFor(c.id);
+
       prefetchAttendanceFor(c.id);
     }
   }
@@ -466,12 +466,6 @@
     try {
       const { data, error } = await sbClient.from('class_schedule_sessions').select('*').eq('class_id', classId).order('session_date', { ascending: true });
       if (!error) cacheSet('sched:' + classId, data || []);
-    } catch (e) {}
-  }
-  async function prefetchAssignmentsFor(classId) {
-    try {
-      const { data, error } = await sbClient.from('assignments').select('*').eq('class_id', classId).order('created_at', { ascending: false });
-      if (!error) cacheSet('assign:' + classId, data || []);
     } catch (e) {}
   }
   async function prefetchAttendanceFor(classId) {
@@ -555,7 +549,7 @@
     const btn = pel('addStuBtn'); btn.disabled = true; btn.innerText = 'Đang tạo...';
     try {
       // 1) Tạo tài khoản đăng nhập cho học sinh bằng client phụ (không ảnh hưởng phiên giáo viên)
-      const { data: signData, error: signErr } = await sbAuthHelper.auth.signUp({ email, password, options: { data: { full_name: name } } });
+      const { data: signData, error: signErr } = await sbAuthHelper.auth.signUp({ email, password, options: { captchaToken:await ruVerify(btn),data: { full_name: name } } }).finally(()=>ruReset(btn));
       if (signErr) throw signErr;
       const newId = signData.user?.id;
       if (!newId) throw new Error('Không lấy được ID tài khoản mới. Có thể dự án đang bật xác nhận Email — hãy tắt "Confirm email" trong Supebase Auth Settings để dùng tính năng này.');
@@ -623,7 +617,7 @@
     const name = pel('asstName').value.trim(), email = pel('asstEmail').value.trim(), password = pel('asstPassword').value;
     const btn = pel('addAsstBtn'); btn.disabled = true; btn.innerText = 'Đang tạo...';
     try {
-      const { data: signUpData, error: signErr } = await sbClient.auth.signUp({ email, password });
+      const { data: signUpData, error: signErr } = await sbAuthHelper.auth.signUp({ email, password, options:{captchaToken:await ruVerify(btn)} }).finally(()=>ruReset(btn));
       if (signErr) throw signErr;
       const newId = signUpData.user?.id; if (!newId) throw new Error('Không lấy được ID tài khoản mới.');
       const { error: rpcErr } = await sbClient.rpc('teacher_provision_assistant', { p_teacher_id: newId, p_full_name: name, p_class_id: currentClassForModal.id });
@@ -1507,12 +1501,20 @@
     return (arr || []).reduce((s, q) => s + (q.type === 'text' ? 0 : q.type === 'reading' ? countGradable(q.sub_blocks || []) : 1), 0);
   }
 
+  let teacherPage=0,teacherEpoch=0;
+  async function detail(id){
+   const cid=currentClassForAssignments;
+   const {data,error}=await sbClient.from('assignments').select('*').eq('id',id).eq('class_id',cid).single();
+   if(cid!==currentClassForAssignments)return;
+   if(error){notify(error.message);return}return data
+  }
   function renderAssignmentList() {
-    pel('assignmentList').innerHTML = currentAssignments.map(a => `
+    const more=pel('ruNextPage');if(more)more.remove();
+    pel('assignmentList').innerHTML = currentAssignments.slice(0,20*(teacherPage+1)).map(a => `
       <div class="bg-gray-50 dark:bg-zinc-800/60 border dark:border-zinc-700 rounded-2xl p-4 space-y-2">
         <div class="flex items-center justify-between">
           <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${a.is_published ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400' : 'bg-gray-200 text-gray-600 dark:bg-zinc-700'}">${a.is_published ? 'Đã xuất bản' : 'Bản nháp'}</span>
-          <span class="text-[10px] text-gray-400">${countGradable(a.questions || [])} câu · ${a.total_points || 0} điểm</span>
+          <span class="text-[10px] text-gray-400"><span id="ruCount-${esc(a.id)}">${a.question_count!=null?a.question_count+' câu · ':''}</span> ${a.total_points || 0} điểm</span>
         </div>
         <h4 class="font-bold text-sm text-gray-900 dark:text-white">${esc(a.title)}</h4>
         ${a.is_test ? '<span class="inline-block text-[10px] font-bold rounded-full px-2 py-0.5 bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200">BÀI TEST · Phòng thi</span>' : ''}
@@ -1528,6 +1530,15 @@
           <button onclick="deleteAssignment('${a.id}')" class="text-xs font-bold text-red-500 hover:underline">Xóa</button>
         </div>
       </div>`).join('') || '<p class="text-gray-400 text-sm col-span-full">Lớp này chưa có bài tập nào.</p>';
+    const chunk=currentAssignments.slice(teacherPage*20,teacherPage*20+20).filter(a=>a.question_count==null),c=currentClassForAssignments;
+    if(chunk.length&&!window.ruNoCounts)sbClient.rpc('ru60_counts',{work_ids:chunk.map(a=>String(a.id)),class_key:String(c)}).then(({data,error})=>{
+     if(error){if(error.code==='PGRST202')window.ruNoCounts=true;return}
+     if(currentClassForAssignments!==c)return;
+     for(const r of data||[]){const a=chunk.find(x=>String(x.id)===r.work_id);if(a){a.question_count=+r.n;const el=pel('ruCount-'+r.work_id);if(el)el.textContent=Number(r.n)+' câu · '}}
+    });
+    if(currentAssignments.length>20*(teacherPage+1)){
+     const b=document.createElement('button');b.id='ruNextPage';b.className='p-3 font-bold';b.textContent='Xem thêm bài tập';b.onclick=()=>{teacherPage++;renderAssignmentList()};pel('assignmentList').after(b)
+    }
   }
 
   // Xem trực tiếp dữ liệu giáo viên đang quản lý — không gửi bài, không ghi điểm.
@@ -1538,15 +1549,23 @@
     window.open('assignment.html?preview=staff&courses='+encodeURIComponent(a.token),'_blank','noopener');
   }
   async function loadAssignmentsForClass() {
+    const epoch=++teacherEpoch;teacherPage=0;pel('ruNextPage')?.remove();
     currentClassForAssignments = pel('assignClassFilter').value;
     pel('btnNewAssignment').disabled = !currentClassForAssignments;
     if (!currentClassForAssignments) { pel('assignmentList').innerHTML = '<p class="text-gray-400 text-sm col-span-full"><i class="bi bi-arrow-up-circle"></i> Hãy chọn một lớp ở trên để xem bài tập.</p>'; return; }
     const cid = currentClassForAssignments;
-    const cacheKey = 'assign:' + cid;
+    const cacheKey = 'assign6:' + cid;
     const cached = cacheGet(cacheKey);
     if (cached) { currentAssignments = cached; renderAssignmentList(); }
     else pel('assignmentList').innerHTML = '<p class="text-gray-400 text-sm col-span-full"><i class="bi bi-hourglass-split"></i> Đang tải bài tập...</p>';
-    const { data, error } = await sbClient.from('assignments').select('*').eq('class_id', cid).order('created_at', { ascending: false });
+    const data=[];let error;
+    for(let start=0;;start+=100){
+     const page=await sbClient.from('assignments').select('id,class_id,title,token,description,is_test,due_date,total_points,is_published,created_at').eq('class_id',cid).order('created_at',{ascending:false}).order('id').range(start,start+99);
+     if(epoch!==teacherEpoch)return;
+     if(page.error){error=page.error;break}
+     data.push(...page.data);if(!cached&&start===0){currentAssignments=data.slice();renderAssignmentList()}
+     if(page.data.length<100)break
+    }
     if (currentClassForAssignments !== cid) return; // đã đổi lớp khác trong lúc tải
     if (error) { if (!cached) pel('assignmentList').innerHTML = `<p class="text-red-500 text-sm col-span-full">${esc(error.message)}</p>`; return; }
     currentAssignments = data || [];
@@ -1573,8 +1592,9 @@
   }
 
   // ---- Sao chép bài tập sang lớp khác ----
-  function openCopyToClassPrompt(assignmentId) {
-    const a = currentAssignments.find(x => x.id === assignmentId); if (!a) return;
+  async function openCopyToClassPrompt(assignmentId) {
+    const a = await detail(assignmentId); if (!a) return;
+    if(JSON.stringify(a.questions).includes('/media/files/'+a.class_id+'/'))return notify('Tệp riêng chỉ dùng trong lớp gốc. Hãy tạo bản dùng chung trước khi sao chép.');
     const others = myClasses.filter(c => c.id !== a.class_id);
     if (!others.length) return notify('⚠️ Bạn chưa có lớp nào khác để sao chép sang.');
     const optionsText = others.map((c, i) => `${i + 1}. ${c.class_code} — ${c.title}`).join('\n');
@@ -1595,7 +1615,7 @@
     const { error } = await sbClient.from('assignments').insert([row]);
     if (error) return notify('❌ Lỗi sao chép: ' + error.message);
     notify(`🎉 Đã sao chép "${a.title}" sang lớp ${targetClass.class_code}!`);
-    cacheDel('assign:' + targetClass.id);
+    cacheDel('assign6:' + targetClass.id);
     if (currentClassForAssignments === targetClass.id) loadAssignmentsForClass();
   }
 
@@ -1603,7 +1623,7 @@
     if (!confirm('Xóa bài tập này? Kết quả làm bài liên quan cũng sẽ bị xóa.')) return;
     const { error } = await sbClient.from('assignments').delete().eq('id', id);
     if (error) return notify('❌ Lỗi: ' + error.message);
-    notify('✅ Đã xóa bài tập.'); cacheDel('assign:' + currentClassForAssignments); loadAssignmentsForClass();
+    notify('✅ Đã xóa bài tập.'); cacheDel('assign6:' + currentClassForAssignments); loadAssignmentsForClass();
   }
 
   // =====================================================================
@@ -1757,7 +1777,7 @@ function cwOpen(key,refresh=false){
     location.assign('grading.html?'+new URLSearchParams({class:currentClassForAssignments,work:id}))
   }
   async function openResultsModal(assignmentId) {
-    const a = currentAssignments.find(x => x.id === assignmentId); if (!a) return;
+    const a = await detail(assignmentId); if (!a) return;
     clearInterval(resultsTimer);cwEpoch++;cwKey=null;cwError='';cwRows=[];currentSessions=[];currentAttemptsList=[];
     currentResultsAssignment = a;const epoch=cwEpoch;
     pel('cwWork').textContent=cwT('Đang tải tiến độ…','Loading progress…');cwFetch();

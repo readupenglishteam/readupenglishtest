@@ -52,7 +52,7 @@
   const firstReading = col.sections.find(s => s.kind === 'reading');
   const passageHtml = firstReading ? firstReading.content : '';
   try {
-    const questionsJson = col.sections;
+    const questionsJson = await RUMedia.migrate(col.sections,id||'bank');
     const vocabVal = document.getElementById('examVocab')?.value.trim();
     const vocabularyJson = vocabVal ? JSON.parse(vocabVal) : [];
 
@@ -68,7 +68,7 @@
       topic: topicVal,
       time_limit: parseInt(document.getElementById('examTime').value) || 60,
       notes: document.getElementById('examNotes').value,
-      passage_html: passageHtml,
+      passage_html: questionsJson.find(s=>s.kind==='reading')?.content||'',
       questions: questionsJson,
       vocabulary: vocabularyJson,
       token: generatedToken
@@ -109,11 +109,7 @@ function cleanWordHtml(h) {
   });
   return d.body.innerHTML.replace(/<!--[\s\S]*?-->/g, '').replace(/<\/?o:p>/g, '');
 }
-async function imgbbUpload(fileOrB64) {
-  const fd = new FormData(); fd.append('image', fileOrB64);
-  const r = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, { method: 'POST', body: fd });
-  const d = await r.json(); return d.success ? d.data.url : null;
-}
+async function imgbbUpload(fileOrB64){return RUMedia.upload(fileOrB64)}
 /* Source: assets/js/pages/admin.07.js */
 
 /* ============ EDITOR ĐOẠN VĂN READING (giống phần Post) ============ */
@@ -194,11 +190,7 @@ function passageVideo() {
   const m = u.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/); if (!m) return alert('Link YouTube không hợp lệ');
   insertPassageHtml(`<div style="position:relative;padding-top:56.25%;margin:1em 0"><iframe src="https://www.youtube.com/embed/${m[1]}" style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:12px" allowfullscreen></iframe></div><p><br></p>`);
 }
-async function pasUpload(fileOrB64) {
-  const fd = new FormData(); fd.append('image', fileOrB64);
-  const r = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, { method: 'POST', body: fd });
-  const d = await r.json(); return d.success ? d.data.url : null;
-}
+async function pasUpload(fileOrB64){return RUMedia.upload(fileOrB64)}
 async function passageImage(inp) {
   const f = inp.files[0]; if (!f) return; const st = pasSt();
   st.innerHTML = '<i class="bi bi-hourglass-split"></i> Đang tải ảnh...';
@@ -307,19 +299,7 @@ function qbClearFormat() {
     });
   }
 }
-async function qbInsertImage(input) {
-  const file = input.files[0]; input.value = '';
-  if (!file) return;
-  if (!qbFocusOk()) return qbNote('<i class="bi bi-exclamation-triangle-fill"></i> Hãy bấm vào ô câu hỏi/giải thích trước, rồi chọn ảnh.');
-  const target = qbFocus; qbNote('<i class="bi bi-hourglass-split"></i> Đang tải ảnh...');
-  let url = null;
-  try { url = await pasUpload(file); } catch (e) {}
-  if (!url) url = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file); });
-  target.focus();
-  if (qbRange) { const s = window.getSelection(); s.removeAllRanges(); s.addRange(qbRange); }
-  document.execCommand('insertHTML', false, `<img src="${url}" alt="">`);
-  qbNote('<i class="bi bi-check-circle-fill"></i> Đã chèn ảnh!');
-}
+function qbInsertImage(input){const file=input.files[0];input.value="";if(!file)return;if(!qbFocus)return alert("Chọn ô soạn trước.");return RUMedia.insert(qbFocus, [file])}
 function qbInsertTable() {
   if (!qbFocusOk()) return qbNote('<i class="bi bi-exclamation-triangle-fill"></i> Hãy bấm vào ô câu hỏi/giải thích trước.');
   const rows = parseInt(prompt('Bảng bao nhiêu HÀNG?', '2')) || 2;
@@ -331,18 +311,8 @@ function qbInsertTable() {
   if (qbRange) { const s = window.getSelection(); s.removeAllRanges(); s.addRange(qbRange); }
   document.execCommand('insertHTML', false, html);
 }
-function qbInsertAudio(input) {
-  const file = input.files[0]; input.value = '';
-  if (!file || !qbFocusOk()) return qbNote('<i class="bi bi-exclamation-triangle-fill"></i> Hãy bấm vào ô câu hỏi/giải thích trước, sau đó chọn file âm thanh.');
-  if (file.size > 8 * 1024 * 1024) return qbNote('<i class="bi bi-exclamation-triangle-fill"></i> File âm thanh quá 8MB, hãy nén nhỏ hơn rồi thử lại.');
-  const target = qbFocus, reader = new FileReader();
-  reader.onload = () => {
-    target.focus();
-    if (qbRange) { const s = window.getSelection(); s.removeAllRanges(); s.addRange(qbRange); }
-    document.execCommand('insertHTML', false, `<audio controls src="${reader.result}"></audio><p><br></p>`);
-  };
-  reader.readAsDataURL(file);
-}
+function qbInsertAudio(input){const f=input.files[0];input.value="";if(!qbFocusOk())return alert("Chọn ô soạn trước.");if(f)return RUMedia.insert(qbFocus,[f])}
+
 
 /* ---------- Thêm / xóa / di chuyển khối ---------- */
 function qbAdd(type) {
@@ -583,8 +553,7 @@ document.addEventListener('DOMContentLoaded', () => { qbRender(); });
       formData.append("image", file);
 
       try {
-        const res = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, { method: "POST", body: formData });
-        const data = await res.json();
+        const data={success:true,data:{url:await RUMedia.upload(file)}};
         if (data.success) {
           const imgTag = `<img src="${data.data.url}" alt="Illustration" class="w-full max-w-lg mx-auto my-4 rounded-xl shadow-md">`;
           insertPassageHtml(imgTag);

@@ -87,7 +87,7 @@ async function start(){
  if(!(bank?['admin']:['teacher','assistant','admin']).includes(profile?.role))throw Error('Tài khoản này chưa có quyền soạn đề tại đây.');
  $('sheet').append($(bank?'bank':'school').content.cloneNode(true));
  if(bank){
- await load('assets/js/composer-bank.js');await load('assets/js/pages/admin.sections.js?v=561');
+ await load('assets/js/composer-bank.js?v=600');await load('assets/js/pages/admin.sections.js?v=600');
  $('splitChoice').onchange=()=>{secList[secCur].reading_share=Number($('splitChoice').value)};
  initPassageEditor();RUAssets.load('mammoth').catch(()=>{});
  const skill=query.get('bank');$('skillFilter').value=['reading','listening','vocabulary'].includes(skill)?skill:'reading';
@@ -98,7 +98,7 @@ async function start(){
  $('origin').textContent='Admin · Ngân hàng đề';$('context').textContent='Đề luyện tập';
  }else{
  if(!cid)throw Error('Hãy chọn lớp từ trang giáo viên.');
- await load('assets/js/composer-class.js');currentUser=user;myRole=profile.role;
+ await load('assets/js/composer-class.js?v=600');currentUser=user;myRole=profile.role;
  const assistant=myRole==='assistant';
  const {data,error}=await (assistant?sbClient.from('class_assistants').select('classes(id,title,class_code)').eq('class_id',cid):sbClient.from('classes').select('id,title,class_code').eq('id',cid)).eq('teacher_id',user.id).maybeSingle();
  const cls=assistant?data?.classes:data;

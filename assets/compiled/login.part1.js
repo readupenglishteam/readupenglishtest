@@ -90,10 +90,12 @@ async function handleAuth(e) {
       return;
     }
 
-    const { data, error } = await sbClient.auth.signUp({
+    const { data, error } = await (async()=>{const b=document.getElementById('submitBtn');let captchaToken;
+    try{captchaToken=await ruVerify(b)}catch(e){return {error:{code:'captcha_failed',message:e.message}}}
+    try{return await sbClient.auth.signUp({
       email,
       password,
-      options: {
+      options: { captchaToken,
         data: { 
           full_name: fullName, 
           phone: phone, 
@@ -101,7 +103,7 @@ async function handleAuth(e) {
           role: 'student' 
         }
       }
-    });
+    })}finally{ruReset(b)}})();
 
     if (error) {
       msg.innerHTML = '<i class="bi bi-dash-circle-fill"></i> Lỗi đăng ký: ' + error.message;
@@ -113,14 +115,16 @@ async function handleAuth(e) {
     }
   } else {
     // Luồng Đăng nhập
-    const { data: authData, error: authError } = await sbClient.auth.signInWithPassword({ email, password });
+    const { data: authData, error: authError } = await (async()=>{const b=document.getElementById('submitBtn');let captchaToken;
+    try{captchaToken=await ruVerify(b)}catch(e){return {error:{code:'captcha_failed',message:e.message}}}
+    try{return await sbClient.auth.signInWithPassword({ email, password , options:{captchaToken} })}finally{ruReset(b)}})();
     
     if (authError) {
       // Keep technical authentication errors out of the user-facing message.
       const code = authError.code || '';
       const detail = authError.message || '';
       let message = 'Sai email hoặc mật khẩu!';
-      if (code === 'email_not_confirmed' || /email not confirmed/i.test(detail)) {
+      if (code==='captcha_failed'||/captcha/i.test(detail)) message='Vui lòng xác minh Cloudflare và thử lại.';else if (code === 'email_not_confirmed' || /email not confirmed/i.test(detail)) {
         message = 'Email chưa được xác nhận. Vui lòng kiểm tra hộp thư!';
       } else if (authError.status === 429 || /rate limit|too many requests/i.test(detail)) {
         message = 'Vui lòng thử lại sau ít phút!';
@@ -189,10 +193,12 @@ async function handleAuth(e) {
   // 3. ĐĂNG NHẬP BẰNG EMAIL & MẬT KHẨU TRUYỀN THỐNG
   async function loginWithEmail(email, password) {
     const msg = document.getElementById('authMsg');
-    const { data, error } = await sbClient.auth.signInWithPassword({
+    const { data, error } = await (async()=>{const b=document.getElementById('submitBtn');let captchaToken;
+    try{captchaToken=await ruVerify(b)}catch(e){return {error:{code:'captcha_failed',message:e.message}}}
+    try{return await sbClient.auth.signInWithPassword({
       email: email,
       password: password
-    });
+    , options:{captchaToken} })}finally{ruReset(b)}})();
     if (error) {
       msg.innerHTML = '<i class="bi bi-dash-circle-fill"></i> Sai email hoặc mật khẩu!';
       msg.className = "mt-4 text-center text-sm font-semibold text-red-500";
@@ -204,12 +210,14 @@ async function handleAuth(e) {
   // 4. ĐĂNG NHẬP KHÔNG CẦN MẬT KHẨU (MAGIC LINK)
   async function loginWithMagicLink(email) {
     const msg = document.getElementById('authMsg');
-    const { data, error } = await sbClient.auth.signInWithOtp({
+    const { data, error } = await (async()=>{const b=document.getElementById('submitBtn');let captchaToken;
+    try{captchaToken=await ruVerify(b)}catch(e){return {error:{code:'captcha_failed',message:e.message}}}
+    try{return await sbClient.auth.signInWithOtp({
       email: email,
-      options: {
+      options: { captchaToken,
         emailRedirectTo: window.location.origin + '/dashboard.html'
       }
-    });
+    })}finally{ruReset(b)}})();
     if (error) {
       msg.innerHTML = `<i class="bi bi-dash-circle-fill"></i> Lỗi gửi liên kết: ${error.message}`;
       msg.className = "mt-4 text-center text-sm font-semibold text-red-500";

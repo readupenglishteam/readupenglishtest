@@ -1,4 +1,4 @@
-/* ReadUp image fields: Ctrl+V / file / drag-and-drop -> local PNG base64 */
+/* ReadUp image fields: Ctrl+V / file / drag-and-drop -> local Cloudflare R2 */
 (function(){
  'use strict';
  const defs={post:{value:'postThumb',zone:'ruPostPaste',img:'postThumbPrev',status:'postThumbStatus',file:'ruPostFile',remove:'ruPostRemove'},news:{value:'newsImageUrl',zone:'ruNewsPaste',img:'ruNewsPreview',status:'newsImgStatus',file:'ruNewsFile',remove:'ruNewsRemove'}};
@@ -22,17 +22,17 @@
    };
    img.src=objectURL;
  });}
- async function take(d,file){message(d,'Đang chuyển sang PNG base64...');try{put(d,await toPng(file,d===defs.news?1280:1120),'Đã nhận ảnh PNG base64, có thể lưu ngay.');}catch(e){message(d,e.message,true);}}
+ async function take(d,file){message(d,'Đang tải lên Cloudflare R2...');try{put(d,await RUMedia.upload(file),'Đã nhận ảnh Cloudflare R2, có thể lưu ngay.');}catch(e){message(d,e.message,true);}}
  async function takeText(d,text){text=(text||'').trim();if(!text)return;
    if(/^data:image\//i.test(text)){try{await take(d,dataToFile(text));}catch(e){message(d,e.message,true);}return;}
    if(/^https:\/\/[^\s<>"']+$/i.test(text)){
-     message(d,'Đang chuyển ảnh từ đường dẫn sang PNG base64...');
+     message(d,'Đang chuyển ảnh từ đường dẫn sang Cloudflare R2...');
      try { const response=await fetch(text,{mode:'cors'});if(!response.ok)throw Error('Không tải được ảnh.');
        const blob=await response.blob(); await take(d,new File([blob],'remote-image',{type:blob.type}));
      } catch(e) {message(d,'Trang ảnh chặn truy cập (CORS). Hãy nhấp chuột phải vào ảnh → Sao chép hình ảnh rồi Ctrl+V.',true);}
      return;
    }
-   message(d,'Chỉ hỗ trợ ảnh, PNG base64 hoặc URL HTTPS.',true);
+   message(d,'Chỉ hỗ trợ ảnh, Cloudflare R2 hoặc URL HTTPS.',true);
  }
  function bind(d){const zone=$(d.zone);if(!zone||!$(d.value))return;
     zone.addEventListener('beforeinput',e=>{if(e.inputType!=='insertFromPaste')e.preventDefault();});
