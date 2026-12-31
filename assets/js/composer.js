@@ -88,7 +88,7 @@ async function start(){
  if(['admin','teacher'].includes(profile.role))window.RUMedia.showStudio?.();
  $('sheet').append($(bank?'bank':'school').content.cloneNode(true));
  if(bank){
- await load('assets/js/composer-bank.js?v=610');await load('assets/js/pages/admin.sections.js?v=600');
+ await load('assets/js/composer-bank.js?v=620');await load('assets/js/pages/admin.sections.js?v=600');
  $('splitChoice').onchange=()=>{secList[secCur].reading_share=Number($('splitChoice').value)};
  initPassageEditor();RUAssets.load('mammoth').catch(()=>{});
  const skill=query.get('bank');$('skillFilter').value=['reading','listening','vocabulary'].includes(skill)?skill:'reading';

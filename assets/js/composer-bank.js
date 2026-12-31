@@ -78,7 +78,7 @@
       token: generatedToken
     };
 
-    if(/\/media\/files\/(?!public\/)/.test(JSON.stringify(examData)))throw Error('Đề công khai chứa tệp riêng. Hãy thay bằng link Media công khai để mọi học sinh xem được.');
+    if(/\/media\/(?:files\/(?!public\/)|[a-z]+\/lop\/)/.test(JSON.stringify(examData)))throw Error('Đề công khai chứa tệp riêng. Hãy thay bằng link Media công khai để mọi học sinh xem được.');
     const res = id
       ? await sbClient.from('exams').update(examData).eq('id', id).select('id')
       : await sbClient.from('exams').insert([examData]).select('id');

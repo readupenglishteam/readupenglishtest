@@ -29,7 +29,7 @@ function initPostEditor() {
       const sel = window.getSelection();
       const saved = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
       try {
-        const url = await RUImageClipboard.toPng(image.getAsFile(), 1100);
+        const url = await RUMedia.upload(image.getAsFile(),'public',{folder:'post'});
         e.focus();
         if (saved) { sel.removeAllRanges(); sel.addRange(saved); }
         document.execCommand('insertHTML', false, `<img src="${url}" alt="Ảnh được dán">`);
@@ -72,14 +72,14 @@ function postVideo() {
   const m = u.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/); if (!m) return alert('Link YouTube không hợp lệ');
   insertAtCursor(`<div class="video-wrap"><iframe src="https://www.youtube.com/embed/${m[1]}" allowfullscreen></iframe></div><p><br></p>`);
 }
-async function imgbbUpload(fileOrB64){return RUMedia.upload(fileOrB64)}
+async function imgbbUpload(fileOrB64){return RUMedia.upload(fileOrB64,'public',{folder:'post'})}
 async function postImage(inp) {
   const f = inp.files[0]; if (!f) return; const st = pel('postEditorStatus');
   st.innerHTML = '<i class="bi bi-hourglass-split"></i> Đang tải ảnh...';
   try {
-    const url = await RUImageClipboard.toPng(f, 1100);
+    const url = await RUMedia.upload(f,'public',{folder:'post'});
     insertAtCursor(`<img src="${url}" alt="">`);
-    st.textContent = 'Đã chèn ảnh PNG base64 vào bài học.';
+    st.textContent = 'Đã chèn ảnh Cloudflare vào bài học.';
   } catch(err) { st.textContent = 'Không chèn được ảnh: ' + err.message; }
   inp.value = '';
 }
@@ -91,7 +91,7 @@ async function importDocx(inp) {
     const res = await mammoth.convertToHtml({ arrayBuffer: await f.arrayBuffer() }, {
       convertImage: mammoth.images.imgElement(async img => {
         const b64 = await img.read('base64');
-        const url = await RUImageClipboard.fromDataUrl(`data:${img.contentType};base64,${b64}`, 1100);
+        const url = await RUMedia.upload(`data:${img.contentType};base64,${b64}`,'public',{folder:'post'});
         return { src: url };
       })
     });
@@ -507,7 +507,7 @@ function initNewsEditor() {
       ev.preventDefault();
       const sel = window.getSelection(); const saved = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
       try {
-        const url = await RUImageClipboard.toPng(image.getAsFile(), 1100);
+        const url = await RUMedia.upload(image.getAsFile(),'public',{folder:'noti'});
         e.focus(); if (saved) { sel.removeAllRanges(); sel.addRange(saved); }
         document.execCommand('insertHTML', false, `<img src="${url}" alt="Ảnh thông báo">`);
       } catch(err) { nSt(err.message); }
@@ -535,7 +535,7 @@ function nVideo() {
 async function nImage(inp) {
   const f = inp.files[0]; if (!f) return;
   nSt('<i class="bi bi-hourglass-split"></i> Đang tải ảnh...');
-  try { const url = await RUImageClipboard.toPng(f, 1100); nInsert(`<img src="${url}" alt="">`); nSt('Đã chèn ảnh PNG base64 vào thông báo.'); }
+  try { const url = await RUMedia.upload(f,'public',{folder:'noti'}); nInsert(`<img src="${url}" alt="">`); nSt('Đã chèn ảnh Cloudflare vào thông báo.'); }
   catch(err) { nSt('Không chèn được ảnh: ' + err.message); }
   inp.value = '';
 }
@@ -548,7 +548,7 @@ async function nImportDocx(inp) {
     const res = await mammoth.convertToHtml({ arrayBuffer: await f.arrayBuffer() }, {
       convertImage: mammoth.images.imgElement(async img => {
         const b64 = await img.read('base64');
-        const url = await RUImageClipboard.fromDataUrl(`data:${img.contentType};base64,${b64}`, 1100);
+        const url = await RUMedia.upload(`data:${img.contentType};base64,${b64}`,'public',{folder:'noti'});
         return { src: url };
       })
     });

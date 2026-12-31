@@ -16,7 +16,31 @@ function authorize(scope){
  if(!pending.has(scope))pending.set(scope,api('session',scope).finally(()=>pending.delete(scope)));
  return pending.get(scope)
 }
-function scopeOf(url){try{const u=new URL(url,location.href);return u.origin===location.origin&&u.pathname.match(/^\/media\/files\/([\w-]+)\//)?.[1]}catch{}}
+function scopeOf(url){
+ try{
+  const u=new URL(url,location.href);if(u.origin!==location.origin)return;
+  if(/^\/media\/[a-z]+\/lop\/[a-z0-9-]+\.[a-z0-9]+$/.test(u.pathname))return '~'+u.pathname.slice(7);
+  return u.pathname.match(/^\/media\/files\/([\w-]+)\//)?.[1]
+ }catch{}
+}
+function toSlug(s){return s.toLowerCase().replace(/đ/g,'d').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+/,'').slice(0,72).replace(/-+$/,'')}
+function folderFor(el){
+ if(mode==='studio'){
+  if(cid)return $('asIsTest')?.checked?'test':'assignment';
+  return $('examSkill')?.value||'reading'
+ }
+ if(mode==='library'){
+  const folder=new URLSearchParams(location.search).get('folder');
+  return ['file','assignment','test','reading','listening','vocabulary','post','noti','library','guide'].includes(folder)?folder:'file'
+ }
+ if(mode==='editLML')return 'library';
+ if(mode==='admin'){
+  if(el?.closest?.('#newsEditor,#newsJson,#ruNewsPaste'))return 'noti';
+  if(el?.closest?.('#postEditor,#postHtml,#ruPostPaste'))return 'post';
+  return 'guide'
+ }
+ return 'file'
+}
 let tip;
 function note(text){if(!document.currentScript&&/\/(test|exam)\.html$/.test(location.pathname))return;if(!tip){tip=document.createElement('output');tip.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#163653;color:white;padding:12px 18px;border-radius:14px;z-index:2147483647;max-width:92vw;font:600 14px system-ui';document.body.append(tip)}tip.hidden=false;tip.textContent=text;clearTimeout(tip.timer);tip.timer=setTimeout(()=>tip.hidden=true,4400)}
 const retry=new WeakMap();
@@ -35,22 +59,23 @@ const mode=document.currentScript.dataset.mode;if(!mode)return;
 const cid=mode==='studio'&&!new URLSearchParams(location.search).has('bank')?new URLSearchParams(location.search).get('class'):null;
 let scope=cid||'public',active=0;
 const label=()=>scope==='public'?'Công khai':'Lớp '+scope;
-async function upload(file,target=scope){
+async function upload(file,target=scope,settings={}){
+ const folder=settings.folder||folderFor(document.activeElement);
  if(!(file instanceof Blob)){const v=String(file);file=await (await fetch(v.startsWith('data:')?v:'data:application/octet-stream;base64,'+v)).blob()}
  if(!file.size||file.size>52428800)throw Error('Chọn tệp tối đa 50 MB');
  active++;note('Đang tải lên Cloudflare…');
  try{
   let name=file.name||'ReadUp';
-  if(/^image\/(jpeg|png)$/.test(file.type)&&file.size>400000&&window.createImageBitmap){
+  if(!settings.slug&&/^image\/(jpeg|png)$/.test(file.type)&&file.size>400000&&window.createImageBitmap){
    try{const pic=await createImageBitmap(file);
     if(pic.width*pic.height<20000000){const canvas=document.createElement('canvas');canvas.width=pic.width;canvas.height=pic.height;canvas.getContext('2d').drawImage(pic,0,0);
     const smaller=await new Promise(done=>canvas.toBlob(done,'image/webp',0.92));if(smaller?.size&&smaller.size<file.size*.9&&smaller.type==='image/webp'){file=smaller;name=name.replace(/\.[^.]+$/,'')+'.webp'}}
     pic.close()
    }catch{}
   }
-  const res=await api('upload',target,file,{name});
-  if(!res.url?.startsWith(origin+'/media/files/'))throw Error('Phản hồi Worker không hợp lệ');
-  await authorize(target);note('Đã tải lên · '+(target==='public'?'Công khai':'Riêng trong lớp'));return res.url
+  const res=await api('upload',target,file,{name,...settings,folder});
+  if(!res.key||!res.url?.startsWith(origin+'/media/'))throw Error('Phản hồi Worker không hợp lệ');
+  await authorize(target);note('Đã tải lên · '+(target==='public'?'Công khai':'Riêng trong lớp'));return settings.full?res:res.url
  }catch(e){note(e.message);throw e}finally{active--}
 }
 function markup(url){
@@ -65,7 +90,7 @@ function position(el){
 }
 async function insert(el,files,range=position(el)){
  try{
-  const codes=[];for(const f of files)codes.push(markup(await upload(f)));
+  const codes=[];const folder=folderFor(el),dest=scope;for(const f of files)codes.push(markup(await upload(f,dest,{folder})));
   const html=codes.join('<br>');
   if(!el.isConnected||(Array.isArray(range)?el.value!==range[2]:!el.contains(range.commonAncestorContainer)))return note('Ô soạn đã thay đổi. Mở Kho tệp để lấy link.');
   el.focus();
@@ -96,8 +121,8 @@ for(const event of ['paste','drop','dragover'])window.addEventListener(event,e=>
 for(const ev of ['submit','click'])window.addEventListener(ev,e=>{if(active&&(ev==='submit'||e.target.closest('#save,button[type=submit]'))){e.preventDefault();e.stopImmediatePropagation();note('Vui lòng đợi tải xong tệp')}},true);
 function init(){
  const link=$('ruMediaLink');if(!link)return;link.hidden=false;
- function refresh(){link.href='media.html?scope='+encodeURIComponent(scope);link.title='Kho tệp · '+label()}
- refresh();
+ function refresh(){link.href='media.html?'+new URLSearchParams({scope,folder:folderFor()});link.title='Kho tệp · '+label()}
+ refresh();link.addEventListener('click',refresh);document.addEventListener('change',refresh);
  if(mode==='studio'){
   const b=document.createElement('button');b.type='button';b.id='scope61';b.title='Quyền xem tệp mới';b.textContent=cid?'🔒 Lớp':'🌐 Công khai';link.before(b);
   b.onclick=()=>{if(!cid)return alert('Tệp ở ngân hàng chung dùng link công khai. Chỉ tải nội dung có thể chia sẻ.');if(scope!=='public'&&!confirm('Bất kỳ ai có link đều có thể xem tệp tải mới. Chuyển sang công khai?'))return;scope=scope==='public'?cid:'public';b.textContent=scope==='public'?'🌐 Công khai':'🔒 Lớp';refresh()}
@@ -124,9 +149,9 @@ async function startLibrary(){
  window.addEventListener('pagehide',()=>panel.hidden=true);
  let busy=false;
  async function removeImage(f,card,name){
-  const url=new URL(f.url),key=url.pathname.slice(7);
+  const url=new URL(f.url),key=f.key||url.pathname.slice(7);
   if(busy||url.origin!==origin||!key.startsWith('files/'+scope+'/'))return;
-  if(!confirm('Xóa vĩnh viễn ảnh “'+name+'” khỏi R2?\n'+key.split('/').pop()+'\nHệ thống sẽ kiểm tra nội dung đã lưu. Các bản nháp chưa lưu và link ngoài web có thể mất ảnh.'))return;
+  if(!confirm('Xóa vĩnh viễn ảnh “'+name+'” khỏi R2?\n'+url.pathname.split('/').pop()+'\nHệ thống sẽ kiểm tra nội dung đã lưu. Các bản nháp chưa lưu và link ngoài web có thể mất ảnh.'))return;
   busy=true;
   const dest=scope,button=card.querySelector('.remove61');button.disabled=true;button.textContent='Đang kiểm tra…';
   try{
@@ -140,9 +165,9 @@ let cursor,items=[],epoch=0;
 function render(){
  const list=$('files');list.replaceChildren();
  for(const f of items){
- if(!f.url?.startsWith(origin+'/media/files/')||!/^[a-zA-Z0-9_./-]+$/.test(f.url.slice(origin.length)))continue;
+ if(!f.url?.startsWith(origin+'/media/')||!/^[a-zA-Z0-9_./-]+$/.test(f.url.slice(origin.length)))continue;
  let name=f.name||'ReadUp';try{name=decodeURIComponent(name)}catch{}
- const id=f.url.split('/').pop();
+ const id=f.url.slice(origin.length);
  if(!(name+' '+id).toLowerCase().includes($('find').value.toLowerCase()))continue;
  const card=document.createElement('article'),url=f.url;
  card.innerHTML='<div class="view"></div><b></b><small></small><div class="actions"><button>Copy link</button><button>Copy HTML</button></div>';
@@ -153,6 +178,9 @@ function render(){
   const del=document.createElement('button');del.className='remove61';del.textContent='Xóa ảnh';del.onclick=()=>removeImage(f,card,name);
   card.querySelector('.actions').append(del)
  }
+ if(url.startsWith(origin+'/media/files/')){
+  const b=document.createElement('button');b.textContent='Tạo link ngắn';b.onclick=()=>chooseNames([{name}],f);card.append(b)
+ }
  list.append(card)
  }
  $('status').textContent=label()+' · '+list.childElementCount+' / '+items.length+' tệp đã tải';$('more').hidden=!cursor
@@ -160,15 +188,75 @@ function render(){
 async function load(more=false){
  const turn=++epoch;$('more').disabled=true;if(!more){cursor=null;items=[];render()}
  $('status').textContent='Đang mở kho tệp…';
- try{const [r]=await Promise.all([api('list',scope,null,cursor?{cursor}:{}),authorize(scope)]);if(turn!==epoch)return;cursor=r.cursor;items.push(...r.items);render()}
+ try{const [r]=await Promise.all([api('list',scope,null,cursor?{cursor}:{}),authorize(scope)]);if(turn!==epoch)return;cursor=r.cursor;items.push(...r.items.filter(f=>!items.some(x=>x.key===f.key)));render()}
  catch(e){if(turn===epoch)$('status').textContent=e.message}finally{if(turn===epoch)$('more').disabled=false}
 }
-async function send(files){if(!files.length)return;if(busy)return;busy=true;const dest=scope;$('scope').disabled=true;let errors=[];const queue=[...files];
- await Promise.all(Array.from({length:Math.min(3,queue.length)},async()=>{while(queue.length){const f=queue.shift();try{await upload(f,dest)}catch(e){errors.push(f.name+': '+e.message)}}}));
- busy=false;$('scope').disabled=false;await load();if(errors.length)alert(errors.join('\n'))}
+async function send(files){if(!files.length)return;if(busy||$('names62').open)return;busy=true;const dest=scope;$('scope').disabled=true;let errors=[];const fresh=[];const queue=[...files];
+ await Promise.all(Array.from({length:Math.min(3,queue.length)},async()=>{while(queue.length){const f=queue.shift();try{fresh.push(await upload(f,dest,{full:'1'}))}catch(e){errors.push(f.name+': '+e.message)}}}));
+ busy=false;$('scope').disabled=false;items.unshift(...fresh);$('find').value='';render();if(errors.length)alert(errors.join('\n'))}
 $('find').oninput=render;$('more').onclick=()=>load(true);
-$('upload').onchange=e=>{send(Array.from(e.target.files));e.target.value=''};
-window.addEventListener('paste',e=>{if(e.clipboardData.files.length){e.preventDefault();send(Array.from(e.clipboardData.files))}});
+function chooseNames(files,old=null){
+ const dialog=$('names62');
+ if(!files.length||busy||dialog.open)return;
+ const dest=scope,form=$('rows62'),folder=$('folder62'),submit=$('confirm62');
+ form.replaceChildren();$('info62').textContent=dest==='public'?'Công khai · Ai có link đều xem được':'Riêng tư · Chỉ thành viên lớp được xem';
+ const requested=new URLSearchParams(location.search).get('folder');
+ folder.value=Array.from(folder.options).some(o=>o.value===requested)?requested:'file';
+ submit.textContent=old?'Tạo link ngắn':'Tải lên';
+ const rows=files.map((file,i)=>{
+  const block=document.createElement('div');
+  block.innerHTML='<label></label><input type="text" maxlength="120" placeholder="Để trống để dùng mã 6 số" autocomplete="off"><output></output><small role="status"></small>';
+  const field=block.querySelector('input'),out=block.querySelector('output'),error=block.querySelector('small'),l=block.querySelector('label');
+  field.id='filename62-'+i;l.htmlFor=field.id;l.textContent=file.name||'Tệp '+(i+1);
+  const ext=old?old.key.split('.').pop():({'image/jpeg':'jpg','audio/mpeg':'mp3','audio/mp4':'m4a','audio/x-wav':'wav'}[file.type]||file.name?.split('.').pop().toLowerCase()||'');
+  const code=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
+  const row={file,field,error,block,done:false};
+  row.refresh=()=>{
+   if(row.done)return;
+   const input=field.value.trim(),name=input?toSlug(input):code;
+   row.name=name;row.auto=!input;
+   field.setCustomValidity(name?'':'Nhập tên có chữ hoặc số.');
+   row.path=folder.value+'/'+(dest==='public'?'':'lop/')+name+'.'+ext;
+   out.textContent=origin+'/media/'+row.path;error.textContent=''
+  };
+  field.oninput=row.refresh;form.append(block);row.refresh();return row
+ });
+ folder.disabled=false;folder.onchange=()=>rows.forEach(r=>r.refresh());
+ dialog.oncancel=e=>{if(busy)e.preventDefault()};
+ $('close62').disabled=false;$('close62').onclick=()=>dialog.close();
+ $('form62').onsubmit=async e=>{
+  e.preventDefault();if(busy)return;
+  const queue=rows.filter(r=>!r.done),seen=new Set();
+  for(const r of queue){
+   if(seen.has(r.path)){r.error.textContent='Tên trùng trong danh sách.';r.field.focus();return}seen.add(r.path)
+  }
+  busy=true;submit.disabled=folder.disabled=$('close62').disabled=true;
+  for(const r of queue)r.field.disabled=true;
+  const group=folder.value;
+  await Promise.all(Array.from({length:Math.min(3,queue.length)},async()=>{
+   while(queue.length){
+    const r=queue.shift();r.error.textContent='Đang xử lý…';
+    try{
+     const settings={folder:group,slug:r.name,auto:r.auto?'1':'0'};
+     const res=old?await api('shorten',dest,null,{...settings,key:old.key}):await upload(r.file,dest,{...settings,full:'1'});const url=res.url;
+     r.done=true;r.error.textContent='Đã lưu';r.block.querySelector('output').textContent=url;
+     if(old)old.url=url;
+     else items.unshift(res);
+     r.url=url
+    }catch(err){r.field.disabled=false;r.error.textContent=err.message}
+   }
+  }));
+  busy=false;submit.disabled=$('close62').disabled=false;folder.disabled=rows.some(r=>r.done);
+  if(rows.every(r=>r.done)){
+   dialog.close();note(old?'Link ngắn đã sẵn sàng. Link cũ vẫn dùng được.':'Đã tải lên '+rows.length+' tệp');
+  }
+  $('find').value='';render()
+ };
+ dialog.showModal();rows[0].field.focus()
+}
+$('upload').onchange=e=>{chooseNames(Array.from(e.target.files));e.target.value=''};
+
+window.addEventListener('paste',e=>{if(!$('names62').open&&e.clipboardData.files.length){e.preventDefault();send(Array.from(e.clipboardData.files))}});
 window.ondragover=e=>e.preventDefault();window.ondrop=e=>{e.preventDefault();send(Array.from(e.dataTransfer.files))};
 $('scope').onchange=()=>{scope=$('scope').value;load()};
 const s=new URLSearchParams(location.search).get('scope')||'public';

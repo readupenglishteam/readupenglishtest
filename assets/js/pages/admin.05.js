@@ -202,7 +202,7 @@
       formData.append("image", file);
 
       try {
-        const data={success:true,data:{url:await RUMedia.upload(file)}};
+        const data={success:true,data:{url:await RUMedia.upload(file,'public',{folder:/news/i.test(hiddenInputId)?'noti':'post'})}};
         if (data.success) {
           document.getElementById(hiddenInputId).value = data.data.url;
           status.innerHTML = "<i class='bi bi-check-circle-fill'></i> Upload ảnh thành công!";
@@ -403,7 +403,7 @@ async function uploadGuideImage(input) {
   formData.append('image', file);
 
   try {
-    const result={success:true,data:{url:await RUMedia.upload(file)}};
+    const result={success:true,data:{url:await RUMedia.upload(file,'public',{folder:'guide'})}};
 
     if (result.success) {
       const imgUrl = result.data.url;

@@ -1594,7 +1594,7 @@
   // ---- Sao chép bài tập sang lớp khác ----
   async function openCopyToClassPrompt(assignmentId) {
     const a = await detail(assignmentId); if (!a) return;
-    if(JSON.stringify(a.questions).includes('/media/files/'+a.class_id+'/'))return notify('Tệp riêng chỉ dùng trong lớp gốc. Hãy tạo bản dùng chung trước khi sao chép.');
+    if(JSON.stringify(a.questions).includes('/media/files/'+a.class_id+'/')||/\/media\/[a-z]+\/lop\//.test(JSON.stringify(a.questions)))return notify('Tệp riêng chỉ dùng trong lớp gốc. Hãy tạo bản dùng chung trước khi sao chép.');
     const others = myClasses.filter(c => c.id !== a.class_id);
     if (!others.length) return notify('⚠️ Bạn chưa có lớp nào khác để sao chép sang.');
     const optionsText = others.map((c, i) => `${i + 1}. ${c.class_code} — ${c.title}`).join('\n');

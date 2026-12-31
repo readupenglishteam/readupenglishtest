@@ -22,7 +22,7 @@
    };
    img.src=objectURL;
  });}
- async function take(d,file){message(d,'Đang tải lên Cloudflare R2...');try{put(d,await RUMedia.upload(file),'Đã nhận ảnh Cloudflare R2, có thể lưu ngay.');}catch(e){message(d,e.message,true);}}
+ async function take(d,file){message(d,'Đang tải lên Cloudflare R2...');try{put(d,await RUMedia.upload(file,'public',{folder:d===defs.news?'noti':'post'}),'Đã nhận ảnh Cloudflare R2, có thể lưu ngay.');}catch(e){message(d,e.message,true);}}
  async function takeText(d,text){text=(text||'').trim();if(!text)return;
    if(/^data:image\//i.test(text)){try{await take(d,dataToFile(text));}catch(e){message(d,e.message,true);}return;}
    if(/^https:\/\/[^\s<>"']+$/i.test(text)){
