@@ -9,7 +9,7 @@ async function token(){
 async function api(action,scope,body,extra={}){
  const r=await fetch((action==='session'?'':'https://readup-media-api.readupenglish-team.workers.dev')+'/media/'+action+'?'+new URLSearchParams({scope,...extra}),{method:'POST',headers:{Authorization:'Bearer '+await token()},body,cache:'no-store'});
  const result=await r.json().catch(()=>{throw Error('Kiểm tra Worker và vercel.json')});
- if(!r.ok)throw Error(result.error||'Lỗi tải tệp');return result
+ if(!r.ok)throw Object.assign(Error(result.error||'Lỗi tải tệp'),{status:r.status});return result
 }
 function authorize(scope){
  if(scope==='public')return Promise.resolve();
@@ -32,7 +32,7 @@ document.addEventListener('click',e=>{
 },true);
 window.RUMedia={authorize,scopeOf};
 const mode=document.currentScript.dataset.mode;if(!mode)return;
-const cid=mode==='studio'?new URLSearchParams(location.search).get('class'):null;
+const cid=mode==='studio'&&!new URLSearchParams(location.search).has('bank')?new URLSearchParams(location.search).get('class'):null;
 let scope=cid||'public',active=0;
 const label=()=>scope==='public'?'Công khai':'Lớp '+scope;
 async function upload(file,target=scope){
@@ -82,6 +82,7 @@ async function migrate(questions,id){
  for(const m of matches)source=source.replaceAll(m,await upload(m));
  return JSON.parse(source)
 }
+if(mode!=='library'){
 Object.assign(window.RUMedia,{upload,insert,markup,migrate});
 
 for(const event of ['paste','drop','dragover'])window.addEventListener(event,e=>{
@@ -94,47 +95,93 @@ for(const event of ['paste','drop','dragover'])window.addEventListener(event,e=>
 },true);
 for(const ev of ['submit','click'])window.addEventListener(ev,e=>{if(active&&(ev==='submit'||e.target.closest('#save,button[type=submit]'))){e.preventDefault();e.stopImmediatePropagation();note('Vui lòng đợi tải xong tệp')}},true);
 function init(){
- const link=$('ruMediaLink');if(!link)return;
+ const link=$('ruMediaLink');if(!link)return;link.hidden=false;
  function refresh(){link.href='media.html?scope='+encodeURIComponent(scope);link.title='Kho tệp · '+label()}
  refresh();
  if(mode==='studio'){
-  const b=document.createElement('button');b.type='button';b.title='Quyền xem tệp mới';b.textContent=cid?'🔒 Lớp':'🌐 Link';link.before(b);
-  b.onclick=()=>{if(!cid)return alert('Tệp ở ngân hàng chung dùng link công khai. Chỉ tải nội dung có thể chia sẻ.');if(scope!=='public'&&!confirm('Bất kỳ ai có link đều có thể xem tệp tải mới. Chuyển sang công khai?'))return;scope=scope==='public'?cid:'public';b.textContent=scope==='public'?'🌐 Link':'🔒 Lớp';refresh()}
+  const b=document.createElement('button');b.type='button';b.id='scope61';b.title='Quyền xem tệp mới';b.textContent=cid?'🔒 Lớp':'🌐 Công khai';link.before(b);
+  b.onclick=()=>{if(!cid)return alert('Tệp ở ngân hàng chung dùng link công khai. Chỉ tải nội dung có thể chia sẻ.');if(scope!=='public'&&!confirm('Bất kỳ ai có link đều có thể xem tệp tải mới. Chuyển sang công khai?'))return;scope=scope==='public'?cid:'public';b.textContent=scope==='public'?'🌐 Công khai':'🔒 Lớp';refresh()}
  }
 }
-if(mode!=='library'){document.readyState==='loading'?document.addEventListener('DOMContentLoaded',init):init();return}
+if(mode==='studio')window.RUMedia.showStudio=init;return}
+async function startLibrary(){
+ const gate=$('gate61');
+ const login=()=>location.replace('login.html?next='+encodeURIComponent('media.html'+location.search));
+ const {data:{session}}=await sbClient.auth.getSession();
+ if(!session){login();return}
+ let who;
+ try{who=await api('access','public')}catch(e){
+  if(e.status===401){login();return}
+  if(e.status===403){location.replace('dashboard.html');return}
+  throw e
+ }
+ if(!who||!['admin','teacher'].includes(who.role)||who.id!==session.user.id){location.replace('dashboard.html');return}
+ const panel=$('panel61');panel.append($('tools61').content.cloneNode(true));panel.hidden=false;gate.hidden=true;
+ $('role61').textContent=who.role==='admin'?'Admin':'Teacher';
+ $('back61').href=who.role==='admin'?'admin.html':'teacher.html';
+ sbClient.auth.onAuthStateChange((event,next)=>{if(event==='SIGNED_OUT'||next?.user?.id!==who.id){panel.hidden=true;login()}});
+ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+ window.addEventListener('pagehide',()=>panel.hidden=true);
+ let busy=false;
+ async function removeImage(f,card,name){
+  const url=new URL(f.url),key=url.pathname.slice(7);
+  if(busy||url.origin!==origin||!key.startsWith('files/'+scope+'/'))return;
+  if(!confirm('Xóa vĩnh viễn ảnh “'+name+'” khỏi R2?\n'+key.split('/').pop()+'\nHệ thống sẽ kiểm tra nội dung đã lưu. Các bản nháp chưa lưu và link ngoài web có thể mất ảnh.'))return;
+  busy=true;
+  const dest=scope,button=card.querySelector('.remove61');button.disabled=true;button.textContent='Đang kiểm tra…';
+  try{
+    const res=await api('delete',dest,null,{key});
+    if(!res.deleted)throw Error('Chưa xác nhận xóa');
+    if(scope===dest){items=items.filter(x=>x.url!==f.url);render()}
+    note('Đã xóa ảnh khỏi R2')
+  }catch(e){alert(e.message)}finally{busy=false;button.disabled=false;button.textContent='Xóa ảnh'}
+ }
 let cursor,items=[],epoch=0;
 function render(){
  const list=$('files');list.replaceChildren();
  for(const f of items){
- const name=decodeURIComponent(f.name||'ReadUp'),id=f.url.split('/').pop();
+ if(!f.url?.startsWith(origin+'/media/files/')||!/^[a-zA-Z0-9_./-]+$/.test(f.url.slice(origin.length)))continue;
+ let name=f.name||'ReadUp';try{name=decodeURIComponent(name)}catch{}
+ const id=f.url.split('/').pop();
  if(!(name+' '+id).toLowerCase().includes($('find').value.toLowerCase()))continue;
  const card=document.createElement('article'),url=f.url;
  card.innerHTML='<div class="view"></div><b></b><small></small><div class="actions"><button>Copy link</button><button>Copy HTML</button></div>';
  card.querySelector('b').textContent=name;card.querySelector('small').textContent=id+' · '+Math.ceil(f.size/1024)+' KB';
  card.querySelector('.view').innerHTML=markup(url);
  card.querySelectorAll('button').forEach((btn,i)=>btn.onclick=async()=>{const v=i?markup(url):url;try{await navigator.clipboard.writeText(v);note('Đã sao chép')}catch{prompt('Sao chép',v)}});
+ if(/\.(png|jpg|webp|gif)$/i.test(url)){
+  const del=document.createElement('button');del.className='remove61';del.textContent='Xóa ảnh';del.onclick=()=>removeImage(f,card,name);
+  card.querySelector('.actions').append(del)
+ }
  list.append(card)
  }
  $('status').textContent=label()+' · '+list.childElementCount+' / '+items.length+' tệp đã tải';$('more').hidden=!cursor
 }
 async function load(more=false){
- const turn=++epoch;if(!more){cursor=null;items=[];render()}
+ const turn=++epoch;$('more').disabled=true;if(!more){cursor=null;items=[];render()}
  $('status').textContent='Đang mở kho tệp…';
  try{const [r]=await Promise.all([api('list',scope,null,cursor?{cursor}:{}),authorize(scope)]);if(turn!==epoch)return;cursor=r.cursor;items.push(...r.items);render()}
- catch(e){if(turn===epoch)$('status').textContent=e.message}
+ catch(e){if(turn===epoch)$('status').textContent=e.message}finally{if(turn===epoch)$('more').disabled=false}
 }
-async function send(files){if(!files.length)return;const dest=scope;$('scope').disabled=true;let errors=[];for(const f of files)try{await upload(f,dest)}catch(e){errors.push(f.name+': '+e.message)}$('scope').disabled=false;await load();if(errors.length)alert(errors.join('\n'))}
+async function send(files){if(!files.length)return;if(busy)return;busy=true;const dest=scope;$('scope').disabled=true;let errors=[];const queue=[...files];
+ await Promise.all(Array.from({length:Math.min(3,queue.length)},async()=>{while(queue.length){const f=queue.shift();try{await upload(f,dest)}catch(e){errors.push(f.name+': '+e.message)}}}));
+ busy=false;$('scope').disabled=false;await load();if(errors.length)alert(errors.join('\n'))}
 $('find').oninput=render;$('more').onclick=()=>load(true);
 $('upload').onchange=e=>{send(Array.from(e.target.files));e.target.value=''};
 window.addEventListener('paste',e=>{if(e.clipboardData.files.length){e.preventDefault();send(Array.from(e.clipboardData.files))}});
 window.ondragover=e=>e.preventDefault();window.ondrop=e=>{e.preventDefault();send(Array.from(e.dataTransfer.files))};
 $('scope').onchange=()=>{scope=$('scope').value;load()};
-(async()=>{
- const {data,error}=await sbClient.from('classes').select('id,title,class_code').order('title');
- if(!error)for(const c of data)$('scope').add(new Option(c.class_code+' · '+c.title,c.id));
- const s=new URLSearchParams(location.search).get('scope');
- if(s&&s!=='public'&&![...$('scope').options].some(o=>o.value===s))$('scope').add(new Option('Lớp '+s,s));
- $('scope').value=s||'public';$('scope').onchange()
-})().catch(e=>$('status').textContent=e.message)
+const s=new URLSearchParams(location.search).get('scope')||'public';
+ if(s!=='public'&&/^[a-zA-Z0-9_-]{1,80}$/.test(s))$('scope').add(new Option('Lớp '+s,s));
+ $('scope').value=s;scope=$('scope').value||'public';load();
+ let q=sbClient.from('classes').select('id,title,class_code').order('title');
+ if(who.role==='teacher')q=q.eq('teacher_id',who.id);
+ const {data,error}=await q;
+ if(!error)for(const c of data){
+  const label=c.class_code+' · '+c.title;
+  if(String(c.id)===s)$('scope').options[1].text=label;
+  else $('scope').add(new Option(label,c.id))
+ }
+}
+startLibrary().catch(e=>{$('gate61').textContent='Chưa mở được kho. Kiểm tra SQL và Worker 6.1. '+e.message})
 })();

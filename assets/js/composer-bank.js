@@ -61,7 +61,11 @@
 
     // Tự động tạo token dạng slug từ Tên bài thi (hoặc topicVal nếu muốn lấy theo chủ đề)
     let generatedToken = allExams.find(x=>String(x.id)===String(id))?.token || createSlug(titleVal);
-    if(!id && allExams.some(x=>x.token===generatedToken))generatedToken+='-'+document.getElementById('examSkill').value+'-'+Date.now();
+    if(!id){
+      const {data:dup,error}=await sbClient.from('exams').select('token').eq('token',generatedToken).limit(1);
+      if(error)throw error;
+      if(dup.length)generatedToken+='-'+document.getElementById('examSkill').value+'-'+Date.now();
+    }
 
     const examData = {
       title: titleVal,
@@ -74,6 +78,7 @@
       token: generatedToken
     };
 
+    if(/\/media\/files\/(?!public\/)/.test(JSON.stringify(examData)))throw Error('Đề công khai chứa tệp riêng. Hãy thay bằng link Media công khai để mọi học sinh xem được.');
     const res = id
       ? await sbClient.from('exams').update(examData).eq('id', id).select('id')
       : await sbClient.from('exams').insert([examData]).select('id');
@@ -82,7 +87,7 @@
 
     Studio.finish();
   } catch (err) { 
-    alert("Dữ liệu JSON không hợp lệ! Vui lòng kiểm tra lại cú pháp ở ô Câu hỏi hoặc Từ vựng."); 
+    alert(err instanceof SyntaxError?"Dữ liệu JSON không hợp lệ. Kiểm tra câu hỏi và từ vựng.":err.message||"Chưa lưu được đề."); 
   }
 }
 function createSlug(str) {

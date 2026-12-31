@@ -307,7 +307,7 @@
     const { data: profile } = await sbClient.from('profiles').select('role, full_name').eq('id', user.id).single();
     if (!['teacher', 'admin', 'assistant'].includes(profile?.role)) { window.location.href = 'dashboard.html'; return; }
     currentUser = user;
-    myRole = profile.role;
+    myRole = profile.role;window.ruStaffMediaRole=profile.role;window.dispatchEvent(new CustomEvent('ru-staff-role',{detail:profile.role}));
     applyRoleUI();
     await loadClasses();
     const backClass = new URLSearchParams(location.search).get('class');

@@ -7,12 +7,18 @@
 <link rel="stylesheet" href="assets/css/ru-html-interactive.css"><link rel="stylesheet" href="assets/css/reorder.css">
 <link rel="stylesheet" href="assets/css/composer.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="assets/css/season.css?v=5106"><script src="assets/js/season.js?v=5106" data-page="studio"></script><link rel="stylesheet" href="assets/css/compact-fields.css?v=5101"><script defer src="assets/js/compact-fields.js?v=5101"></script><link rel="stylesheet" href="assets/css/readup-font.css?v=5106"><script src="assets/js/media6.js" data-mode="studio"></script></head><body class="dark:bg-zinc-950 dark:text-gray-100">
+<link rel="stylesheet" href="assets/css/season.css?v=5106"><script src="assets/js/season.js?v=5106" data-page="studio"></script><link rel="stylesheet" href="assets/css/compact-fields.css?v=5101"><script defer src="assets/js/compact-fields.js?v=5101"></script><link rel="stylesheet" href="assets/css/readup-font.css?v=5106"><script src="assets/js/media6.js?v=610" data-mode="studio"></script><style>
+  #ruMediaLink[hidden]{display:none!important}
+  #ruMediaLink{display:inline-flex;align-items:center;gap:6px;background:var(--soft);color:var(--ink);font-size:14px;font-weight:700;padding:0 12px;border-radius:12px;height:41px;white-space:nowrap;text-decoration:none}
+  #bar #scope61{white-space:nowrap;font-size:12px;padding:0 9px}
+  @media(max-width:760px){#bar #brand{display:none}#bar #scope61{margin-left:auto}#bar #ruMediaLink{height:38px;font-size:12px;padding:0 8px}}
+  @media(max-width:520px){#bar{flex-wrap:wrap;height:auto;padding:7px;gap:5px}#bar #scope61{margin-left:0}#bar #outline{margin-left:auto}#bar #back{width:34px}#bar #preview,#bar #add,#bar #save{flex:1;justify-content:center}#bar #add{min-width:42%}#side{top:104px}}
+  </style></head><body class="dark:bg-zinc-950 dark:text-gray-100">
 <header id="bar">
 <button id="back" aria-label="Quay lại" title="Quay lại"><i class="bi bi-arrow-left"></i></button>
 <img src="image/favicon.png" alt=""><div id="brand"><strong>ReadUp <em>Studio</em></strong><small id="origin">Soạn đề</small></div>
 <span id="state" role="status"></span>
-<a id="ruMediaLink" href="media.html" target="_blank" rel="noopener" title="Kho tệp" aria-label="Kho tệp" style="white-space:nowrap;padding:6px;font-weight:700"><i class="bi bi-folder2-open"></i></a><button id="outline" aria-label="Mục lục"><i class="bi bi-list-ul"></i></button>
+<a id="ruMediaLink" hidden href="media.html" target="_blank" rel="noopener" title="Kho tệp" aria-label="Media"><i class="bi bi-folder2-open"></i> Media</a><button id="outline" aria-label="Mục lục"><i class="bi bi-list-ul"></i></button>
 <button id="add" disabled><i class="bi bi-plus-lg"></i> Thêm câu</button>
 <button id="preview" disabled aria-label="Xem thử"><i class="bi bi-eye"></i> <span>Xem thử</span></button>
 <button id="save" disabled><i class="bi bi-cloud-arrow-up"></i> Lưu</button>
@@ -353,5 +359,5 @@
 </template>
 <script src="assets/compiled/teacher.part1.js"></script><script src="assets/js/tests.js"></script>
 <script src="assets/js/ru-html-interactive.js"></script><script src="assets/js/reorder.js"></script>
-<script src="assets/js/composer-core.js"></script><script src="assets/js/composer.js?v=600"></script>
+<script src="assets/js/composer-core.js"></script><script src="assets/js/composer.js?v=610"></script>
 <script src="assets/js/lesson-widget.js?v=563"></script></body></html>

@@ -6,7 +6,7 @@
 
     let chartInstance = null;
     let allExams = [];
-    let allResults = [];
+
 
     async function checkAdmin() {
       const { data: { user } } = await sbClient.auth.getUser();
@@ -15,13 +15,19 @@
       const { data: profile } = await sbClient.from('profiles').select('role').eq('id', user.id).single();
       if (profile?.role !== 'admin') { window.location.href = 'dashboard.html'; return; }
 
+      window.ruStaffMediaRole=profile.role;window.dispatchEvent(new CustomEvent('ru-staff-role',{detail:profile.role}));
       loadAdminExams();
-      loadResultsWithProfiles();
+
       loadAdminNews();
     }
 
     async function loadAdminExams() {
-      const { data: exams } = await sbClient.from('exams').select('*').order('created_at', { ascending: false });
+      const exams=[];
+      for(let at=0;;at+=200){
+        const {data,error}=await sbClient.from('exams').select('id,title,topic,token,created_at,skill:questions->0->settings->>test_skill').order('created_at',{ascending:false}).order('id').range(at,at+199);
+        if(error){document.getElementById('adminExamList').textContent=error.message;return}
+        exams.push(...data);if(data.length<200)break;
+      }
       allExams = exams || [];
 
       const countElem = document.getElementById('adminExamCount');
@@ -56,16 +62,9 @@
     }
 
     // JOIN LẤY THÔNG TIN HỌ TÊN VÀ NGÀY SINH TỪ BẢNG PROFILES
-    async function loadResultsWithProfiles() {
-      const { data: results } = await sbClient
-        .from('exam_results')
-        .select('*, profiles(full_name, dob)')
-        .order('submitted_at', { ascending: false });
-      
-      allResults = results || [];
-    }
-
-    function renderScoreChartAndTable() {
+    let scoreEpoch=0;
+    async function renderScoreChartAndTable() {
+      const turn=++scoreEpoch;
       const examId = document.getElementById('examSelectFilter').value;
       const tbody = document.getElementById('adminGradebookBody');
       if (!examId) {
@@ -74,7 +73,15 @@
         return;
       }
 
-      const filtered = allResults.filter(r => r.exam_id === examId);
+      const filtered=[];
+      if(chartInstance){chartInstance.destroy();chartInstance=null}
+      if(tbody)tbody.innerHTML='<tr><td colspan="5">Đang tải điểm…</td></tr>';
+      for(let at=0;;at+=500){
+       const {data,error}=await sbClient.from('exam_results').select('score,time_spent,submitted_at,profiles(full_name,dob)').eq('exam_id',examId).order('submitted_at',{ascending:false}).order('id').range(at,at+499);
+       if(turn!==scoreEpoch)return;
+       if(error){if(tbody)tbody.textContent=error.message;return}
+       filtered.push(...data);if(data.length<500)break
+      }
 
       // Render Bảng điểm sinh viên
       if (tbody) {

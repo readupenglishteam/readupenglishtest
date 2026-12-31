@@ -85,17 +85,18 @@ async function start(){
  if(!user){location.replace('login.html?next='+encodeURIComponent('studio.html'+location.search));return}
  const {data:profile}=await sbClient.from('profiles').select('role').eq('id',user.id).single();
  if(!(bank?['admin']:['teacher','assistant','admin']).includes(profile?.role))throw Error('Tài khoản này chưa có quyền soạn đề tại đây.');
+ if(['admin','teacher'].includes(profile.role))window.RUMedia.showStudio?.();
  $('sheet').append($(bank?'bank':'school').content.cloneNode(true));
  if(bank){
- await load('assets/js/composer-bank.js?v=600');await load('assets/js/pages/admin.sections.js?v=600');
+ await load('assets/js/composer-bank.js?v=610');await load('assets/js/pages/admin.sections.js?v=600');
  $('splitChoice').onchange=()=>{secList[secCur].reading_share=Number($('splitChoice').value)};
  initPassageEditor();RUAssets.load('mammoth').catch(()=>{});
  const skill=query.get('bank');$('skillFilter').value=['reading','listening','vocabulary'].includes(skill)?skill:'reading';
  if(id){
  const {data,error}=await sbClient.from('exams').select('*').eq('id',id).maybeSingle();
  if(error||!data)throw Error('Không tìm thấy đề cần sửa.');data.questions=array(data.questions);allExams=[data];editExam(id)
- }else{const {data,error}=await sbClient.from('exams').select('token');if(error)throw error;allExams=data||[];openExamModal()}
- $('origin').textContent='Admin · Ngân hàng đề';$('context').textContent='Đề luyện tập';
+ }else{allExams=[];openExamModal()}
+ $('origin').textContent='Admin · Đề công khai';$('context').textContent='Đề luyện tập';
  }else{
  if(!cid)throw Error('Hãy chọn lớp từ trang giáo viên.');
  await load('assets/js/composer-class.js?v=600');currentUser=user;myRole=profile.role;

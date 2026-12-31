@@ -3,10 +3,12 @@
 <script>if(localStorage.theme==='dark')document.documentElement.classList.add('dark')</script>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1240px;padding:clamp(14px,4vw,55px);color:var(--pen);background:var(--desk)}a{color:var(--blue)}header,section,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:25px}header select{margin-left:auto;max-width:100%}button,select,input,label{border:1px solid var(--line-cu);color:inherit;background:var(--sheet);border-radius:12px;padding:12px 15px;font-size:14px}button,label{cursor:pointer;font-weight:700}section{background:linear-gradient(115deg,#11335d,#155978);color:white;padding:25px;border-radius:20px;justify-content:space-between}section b{font-size:19px}section p{margin-bottom:0;font-size:14px}label{background:#ffd875;border:0;color:#192e4a}input{width:100%;margin-top:18px}#files{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(305px,100%),1fr));gap:16px}article{background:var(--sheet);border:1px solid var(--line-cu);border-radius:18px;padding:16px;display:grid;gap:12px;overflow-wrap:anywhere;min-width:0}small,#status{color:var(--soft-ink)}.view{background:var(--desk);border-radius:10px;display:grid;place-items:center;height:158px;overflow:hidden}img{max-height:158px;object-fit:contain}audio{width:100%}button:hover{color:var(--blue)}#more{margin:18px auto}
-</style></head><body>
-<header><a href="dashboard.html">ReadUp</a><h1>Kho tệp</h1><select id="scope" aria-label="Quyền truy cập"><option value="public">Công khai · Ai có link cũng xem được</option></select></header>
+[hidden]{display:none!important}.remove61{color:#b42332;background:#fff1f0;border-color:#ffc8c6}
+ .actions{gap:6px}.actions button{flex:1;padding:11px 5px;font-size:13px}#gate61{padding:24px;background:var(--sheet);border-radius:15px}
+ </style></head><body><p role="status" id="gate61">Đang kiểm tra quyền truy cập…</p><main id="panel61" hidden></main><template id="tools61">
+<header><a id="back61" href="dashboard.html">← ReadUp</a><small id="role61"></small><h1>Kho tệp</h1><select id="scope" aria-label="Quyền truy cập"><option value="public">Công khai · Ai có link cũng xem được</option></select></header>
 <section><div><b>Dán bằng Ctrl + V hoặc kéo tệp vào đây</b><p>Chọn quyền truy cập trước khi tải. Ảnh, âm thanh và PDF tối đa 50 MB mỗi tệp.</p></div><label>＋ Chọn tệp<input hidden id="upload" multiple type="file" accept="image/png,image/jpeg,image/gif,image/webp,audio/mpeg,audio/mp4,audio/wav,audio/ogg,application/pdf"></label></section>
 <input id="find" type="search" aria-label="Tìm tệp" placeholder="Tìm tên hoặc ID trong các tệp đã tải"><p id="status" role="status"></p><div id="files"></div><button hidden id="more">Xem thêm</button>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</template><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>const sbClient=supabase.createClient('https://klovtvjfvfenhkvifujy.supabase.co','sb_publishable_WevQJCkdgfwbgnUoNu1SfA_Ec9hT49-')</script>
-<script src="assets/js/media6.js" data-mode="library"></script></body></html>
+<script src="assets/js/media6.js?v=610" data-mode="library"></script></body></html>

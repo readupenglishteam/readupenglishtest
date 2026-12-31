@@ -465,8 +465,11 @@ function previewNewsDraft() {
   showNewsPreview({ title: document.getElementById('newsTitle').value, image_url: document.getElementById('newsImageUrl').value, content });
 }
 
-function previewExam(token) {
-  const ex = allExams.find(e => e.token === token);
+let previewSeq61=0;
+async function previewExam(token) {
+  const seq=++previewSeq61;
+  const {data:ex,error}=await sbClient.from('exams').select('title,notes,passage_html,questions,time_limit').eq('token',token).maybeSingle();
+  if(seq!==previewSeq61)return;if(error)return alert(error.message);
   if (!ex) return alert('Không tìm thấy bài thi này.');
   const parse = v => { if (typeof v !== 'string') return v; try {return JSON.parse(v);} catch(e){return [];} };
   RUPreview.open({title: ex.title, description:ex.notes, passage_html:ex.passage_html,
