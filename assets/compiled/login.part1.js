@@ -12,13 +12,13 @@
 
   const imageParam=new URLSearchParams(location.search).get('image')||
     (nextUrl?.startsWith('media-access.html?file=')?new URLSearchParams(nextUrl.split('?')[1]).get('file'):'');
-  const mediaReturn=/^\/media\/(?:[a-z]+\/lop\/[a-z0-9-]{1,72}|files\/[\w-]{1,80}\/[\w-]+\/[a-f0-9-]{36})\.(?:png|jpg|gif|webp)(?:\?[^#]*)?$/.test(imageParam);
+  const mediaReturn=/^\/media\/(?:[a-z]+\/lop\/[a-z0-9-]{1,72}|files\/[\w-]{1,80}\/[\w-]+\/[a-f0-9-]{36})\.(?:png|jpg|gif|webp|mp3|m4a|ogg|wav)(?:\?[^#]*)?$/.test(imageParam);
   let hint;
   if(mediaReturn){
     hint=document.createElement('p');
     hint.setAttribute('role','status');
     hint.style.cssText='margin:0 0 16px;padding:12px 16px;background:#e8f2ff;color:#163a65;border-radius:14px;font-size:14px';
-    hint.textContent='Đăng nhập bằng tài khoản của lớp để xem ảnh.';
+    hint.textContent='Đăng nhập bằng tài khoản của lớp để mở tệp.';
     document.getElementById('email').parentElement.before(hint);
   }
   async function openImage(cancelled=()=>false){
@@ -34,7 +34,7 @@
       location.replace(imageParam)
     }catch(e){
       if(cancelled())return;
-      hint.textContent=e.status===403?'Tài khoản này chưa có quyền xem ảnh. Hãy đăng nhập bằng tài khoản của lớp.':e.status===404?'Không tìm thấy ảnh này.':'Vui lòng đăng nhập lại để mở ảnh.';
+      hint.textContent=e.status===403?'Tài khoản này chưa có quyền mở tệp. Hãy đăng nhập bằng tài khoản của lớp.':e.status===404?'Không tìm thấy tệp này.':'Vui lòng đăng nhập lại để mở tệp.';
     }
   }
   // Reuse the Supabase session. No credential copies.

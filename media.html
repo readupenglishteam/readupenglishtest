@@ -11,10 +11,36 @@
 #names62 :is(input,select){margin:7px 0;width:100%;font-size:16px}#rows62>div{padding:14px 0;border-top:1px solid var(--line-cu)}
 #rows62 output,#rows62 small{display:block;font-size:13px;overflow-wrap:anywhere;line-height:1.6}#rows62 output{color:var(--blue)}
 #names62 footer{position:sticky;bottom:0;background:var(--sheet);padding:12px 0;display:flex;justify-content:flex-end;gap:8px}#confirm62{background:#183d72;color:white}#names62 button:disabled{opacity:.5}
- </style></head><body><p role="status" id="gate61">Đang kiểm tra quyền truy cập…</p><main id="panel61" hidden></main><template id="tools61">
+ #replace64{width:min(94vw,620px);max-height:92dvh;overflow:auto;border:1px solid var(--line-cu);border-radius:22px;color:var(--pen);background:var(--sheet);padding:clamp(15px,4vw,26px)}
+#replace64::backdrop{background:#08182eb0}
+#replace64 h2{margin:0;font-size:22px}
+#replace64 p{font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+#replace64 .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#replace64 figure{margin:0;min-width:0}
+#replace64 figcaption{font-weight:600;font-size:14px;margin-bottom:6px}
+#replace64 img,#empty64{width:100%;height:clamp(110px,25vh,205px);display:grid;place-items:center;text-align:center;object-fit:contain;border-radius:14px;background:var(--desk);border:1px solid var(--line-cu)}
+#replace64 footer{display:flex;justify-content:end;flex-wrap:wrap;gap:8px}
+#replace64 button:disabled{opacity:.48;cursor:default}
+#apply64{background:#183d72;color:white}
+.change64,#choose64{background:#e4f1ff;color:#143f78}
+#choose64{margin-top:14px}
+#files .actions{display:grid;grid-template-columns:1fr 1fr}
+</style></head><body><p role="status" id="gate61">Đang kiểm tra quyền truy cập…</p><main id="panel61" hidden></main><template id="tools61">
 <header><a id="back61" href="dashboard.html">← ReadUp</a><small id="role61"></small><h1>Kho tệp</h1><select id="scope" aria-label="Quyền truy cập"><option value="public">Công khai · Ai có link cũng xem được</option></select></header>
 <section><div><b>Dán bằng Ctrl + V hoặc kéo tệp vào đây</b><p>Chọn quyền truy cập trước khi tải. Ảnh, âm thanh và PDF tối đa 50 MB mỗi tệp.</p></div><label>＋ Upload<input hidden id="upload" multiple type="file" accept="image/png,image/jpeg,image/gif,image/webp,audio/mpeg,audio/mp4,audio/wav,audio/ogg,application/pdf"></label></section>
 <input id="find" type="search" aria-label="Tìm tệp" placeholder="Tìm tên hoặc ID trong các tệp đã tải"><p id="status" role="status"></p><div id="files"></div><button hidden id="more">Xem thêm</button>
+
+<dialog id="replace64" aria-labelledby="title64">
+<h2 id="title64">Thay ảnh · Giữ nguyên link</h2>
+<p id="path64"></p>
+<div class="pair"><figure><figcaption>Ảnh hiện tại</figcaption><img id="before64" alt="Ảnh hiện tại"></figure>
+<figure><figcaption>Ảnh mới</figcaption><span id="empty64">Dán Ctrl + V<br>hoặc kéo ảnh vào đây</span><img id="after64" alt="Ảnh thay thế" hidden></figure></div>
+<input type="file" id="file64" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+<button id="choose64" type="button">Chọn ảnh mới</button>
+<p role="status" id="msg64"></p>
+<p>Tất cả bài tập dùng link này hoặc tên cũ sẽ hiển thị ảnh mới khi tải lại. Quyền xem giữ nguyên. Ảnh cũ sẽ bị ghi đè.</p>
+<footer><button id="cancel64">Hủy</button><button id="apply64" disabled>Xác nhận thay ảnh</button></footer>
+</dialog>
 <dialog id="names62"><form id="form62">
 <h2>Đặt tên đường dẫn</h2><p id="info62"></p>
 <label for="folder62">Thư mục</label>
@@ -23,4 +49,4 @@
 <div id="rows62"></div><footer><button type="button" id="close62">Hủy</button><button id="confirm62">Tải lên</button></footer>
 </form></dialog></template><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>const sbClient=supabase.createClient('https://klovtvjfvfenhkvifujy.supabase.co','sb_publishable_WevQJCkdgfwbgnUoNu1SfA_Ec9hT49-')</script>
-<script src="assets/js/media6.js?v=631" data-mode="library"></script></body></html>
+<script src="assets/js/media6.js?v=640" data-mode="library"></script></body></html>

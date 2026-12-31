@@ -64,7 +64,7 @@ document.addEventListener('error',e=>{
 },true);
 document.addEventListener('click',e=>{
  const a=e.target.closest?.('a[href]'),scope=scopeOf(a?.href);if(!scope||scope==='public'||e.defaultPrevented)return;
- if(/\.(png|jpg|webp|gif)$/i.test(new URL(a.href).pathname))return;
+ if(/\.(png|jpg|webp|gif|mp3|wav|m4a|ogg)$/i.test(new URL(a.href).pathname))return;
  e.preventDefault();const w=a.target==='_blank'?window.open('about:blank'):null;if(w)w.opener=null;
  authorize(scope).then(()=>(w||window).location.assign(a.href)).catch(err=>{w?.close();note(err.message)})
 },true);
@@ -175,6 +175,57 @@ async function startLibrary(){
     note('Đã xóa ảnh khỏi R2')
   }catch(e){alert(e.message)}finally{busy=false;button.disabled=false;button.textContent='Xóa ảnh'}
  }
+let selected64=null,blob64='',new64=null;
+function reset64(){
+ new64=null;
+ if(blob64)URL.revokeObjectURL(blob64);
+ blob64='';$('after64').removeAttribute('src');$('after64').hidden=true;
+ $('empty64').hidden=false;$('apply64').disabled=true;$('file64').value=''
+}
+function startReplace(f){
+ if(busy)return;
+ if(!f.etag)return alert('Hãy cập nhật Worker 6.4 và tải lại kho.');
+ selected64=f;reset64();
+ $('before64').src=f.url+'?v='+encodeURIComponent(f.etag);
+ $('path64').textContent=new URL(f.url).pathname;
+ $('msg64').textContent='PNG, JPG, GIF hoặc WebP · Tối đa 50 MB';
+ $('replace64').showModal()
+}
+async function preview64(file){
+ if(!file||busy||!selected64)return;
+ reset64();
+ if(!/^image\/(jpeg|png|gif|webp)$/.test(file.type)||!file.size||file.size>52428800){
+  $('msg64').textContent='Chọn ảnh PNG, JPG, GIF hoặc WebP tối đa 50 MB.';return
+ }
+ const src=blob64=URL.createObjectURL(file);
+ const img=$('after64');img.src=src;
+ try{await img.decode()}catch{
+  if(blob64===src){reset64();$('msg64').textContent='Không đọc được ảnh này. Hãy chọn ảnh khác.'}
+  return
+ }
+ if(src!==blob64)return;
+ img.hidden=false;$('empty64').hidden=true;new64=file;
+ $('msg64').textContent=file.name+' · '+img.naturalWidth+' × '+img.naturalHeight+' px';
+ $('apply64').disabled=false
+}
+$('choose64').onclick=()=>$('file64').click();
+$('file64').onchange=e=>preview64(e.target.files[0]);
+$('cancel64').onclick=()=>$('replace64').close();
+$('replace64').oncancel=e=>{if(busy)e.preventDefault()};
+$('replace64').onclose=()=>{reset64();selected64=null;$('before64').removeAttribute('src')};
+$('apply64').onclick=async()=>{
+ const f=selected64;
+ if(busy||!new64||!f||!f.key.startsWith('files/'+scope+'/'))return;
+ busy=true;$('apply64').disabled=$('cancel64').disabled=$('choose64').disabled=true;
+ $('msg64').textContent='Đang thay ảnh…';
+ try{
+  const res=await api('replace',scope,new64,{key:f.key,etag:f.etag});
+  if(res.key!==f.key||!res.etag)throw Error('Hãy tải lại kho để kiểm tra ảnh.');
+  Object.assign(f,res);$('replace64').close();render();note('Đã thay ảnh và giữ nguyên mọi link.')
+ }catch(e){$('msg64').textContent=e.message}
+ finally{busy=false;$('apply64').disabled=$('cancel64').disabled=$('choose64').disabled=false}
+};
+
 let cursor,items=[],epoch=0;
 function render(){
  const list=$('files');list.replaceChildren();
@@ -187,8 +238,12 @@ function render(){
  card.innerHTML='<div class="view"></div><b></b><small></small><div class="actions"><button>Copy link</button><button>Copy HTML</button></div>';
  card.querySelector('b').textContent=f.renamed?url.split('/').pop():name;card.querySelector('small').textContent=id+' · '+Math.ceil(f.size/1024)+' KB';
  card.querySelector('.view').innerHTML=markup(url);
+ const thumb=card.querySelector('.view img');
+ if(thumb&&f.etag)thumb.src=url+'?v='+encodeURIComponent(f.etag);
  card.querySelectorAll('button').forEach((btn,i)=>btn.onclick=async()=>{const v=i?markup(url):url;try{await navigator.clipboard.writeText(v);note('Đã sao chép')}catch{prompt('Sao chép',v)}});
  if(/\.(png|jpg|webp|gif)$/i.test(url)){
+  const change=document.createElement('button');change.className='change64';change.textContent='Thay ảnh';
+  change.onclick=()=>startReplace(f);card.querySelector('.actions').append(change);
   const del=document.createElement('button');del.className='remove61';del.textContent='Xóa ảnh';del.onclick=()=>removeImage(f,card,name);
   card.querySelector('.actions').append(del)
  }
@@ -205,7 +260,7 @@ async function load(more=false){
  try{const [r]=await Promise.all([api('list',scope,null,cursor?{cursor}:{}),authorize(scope)]);if(turn!==epoch)return;cursor=r.cursor;items.push(...r.items.filter(f=>!items.some(x=>x.key===f.key)));render()}
  catch(e){if(turn===epoch)$('status').textContent=e.message}finally{if(turn===epoch)$('more').disabled=false}
 }
-async function send(files){if(!files.length)return;if(busy||$('names62').open)return;busy=true;const dest=scope;$('scope').disabled=true;let errors=[];const fresh=[];const queue=[...files];
+async function send(files){if(!files.length)return;if(busy||$('names62').open||$('replace64').open)return;busy=true;const dest=scope;$('scope').disabled=true;let errors=[];const fresh=[];const queue=[...files];
  await Promise.all(Array.from({length:Math.min(3,queue.length)},async()=>{while(queue.length){const f=queue.shift();try{fresh.push(await upload(f,dest,{full:'1'}))}catch(e){errors.push(f.name+': '+e.message)}}}));
  busy=false;$('scope').disabled=false;items.unshift(...fresh);$('find').value='';render();if(errors.length)alert(errors.join('\n'))}
 $('find').oninput=render;$('more').onclick=()=>load(true);
@@ -274,8 +329,8 @@ function chooseNames(files,old=null){
 }
 $('upload').onchange=e=>{chooseNames(Array.from(e.target.files));e.target.value=''};
 
-window.addEventListener('paste',e=>{if(!$('names62').open&&e.clipboardData.files.length){e.preventDefault();send(Array.from(e.clipboardData.files))}});
-window.ondragover=e=>e.preventDefault();window.ondrop=e=>{e.preventDefault();send(Array.from(e.dataTransfer.files))};
+window.addEventListener('paste',e=>{if($('replace64').open&&e.clipboardData.files.length){e.preventDefault();preview64(e.clipboardData.files[0]);return}if(!$('names62').open&&e.clipboardData.files.length){e.preventDefault();send(Array.from(e.clipboardData.files))}});
+window.ondragover=e=>e.preventDefault();window.ondrop=e=>{e.preventDefault();if($('replace64').open)preview64(e.dataTransfer.files[0]);else send(Array.from(e.dataTransfer.files))};
 $('scope').onchange=()=>{scope=$('scope').value;load()};
 const s=new URLSearchParams(location.search).get('scope')||'public';
  if(s!=='public'&&/^[a-zA-Z0-9_-]{1,80}$/.test(s))$('scope').add(new Option('Lớp '+s,s));
