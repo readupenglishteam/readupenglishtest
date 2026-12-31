@@ -11,9 +11,22 @@ async function api(action,scope,body,extra={}){
  const result=await r.json().catch(()=>{throw Error('Kiểm tra Worker và vercel.json')});
  if(!r.ok)throw Object.assign(Error(result.error||'Lỗi tải tệp'),{status:r.status});return result
 }
+function viewer(id){
+ document.cookie='__Secure-ruViewer='+(id||'')+'; Path=/media/; Secure; SameSite=Lax; Max-Age='+(id?300:0)
+}
+function watchAccount(){
+ try{
+  if(typeof sbClient!=='undefined')sbClient.auth.onAuthStateChange((event,session)=>{
+   if(event==='SIGNED_OUT'||event==='INITIAL_SESSION'&&!session)viewer('');
+   else if(session?.user?.id)viewer(session.user.id)
+  })
+ }catch{}
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watchAccount,{once:true});
+else watchAccount();
 function authorize(scope){
  if(scope==='public')return Promise.resolve();
- if(!pending.has(scope))pending.set(scope,api('session',scope).finally(()=>pending.delete(scope)));
+ if(!pending.has(scope))pending.set(scope,api('session',scope).then(r=>{if(r.id)viewer(r.id);return r}).finally(()=>pending.delete(scope)));
  return pending.get(scope)
 }
 function scopeOf(url){

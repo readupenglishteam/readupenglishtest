@@ -10,12 +10,32 @@
   const nextParam = new URLSearchParams(location.search).get('next');
   const nextUrl = (nextParam && /^[\w\-]+\.html(\?[^#\s]*)?$/.test(nextParam)) ? nextParam : null;
 
-  const mediaReturn=nextUrl?.startsWith('media-access.html?file=');
+  const imageParam=new URLSearchParams(location.search).get('image')||
+    (nextUrl?.startsWith('media-access.html?file=')?new URLSearchParams(nextUrl.split('?')[1]).get('file'):'');
+  const mediaReturn=/^\/media\/(?:[a-z]+\/lop\/[a-z0-9-]{1,72}|files\/[\w-]{1,80}\/[\w-]+\/[a-f0-9-]{36})\.(?:png|jpg|gif|webp)(?:\?[^#]*)?$/.test(imageParam);
+  let hint;
   if(mediaReturn){
-    const hint=document.createElement('p');
+    hint=document.createElement('p');
+    hint.setAttribute('role','status');
     hint.style.cssText='margin:0 0 16px;padding:12px 16px;background:#e8f2ff;color:#163a65;border-radius:14px;font-size:14px';
-    hint.textContent=new URLSearchParams(location.search).has('switch')?'Tài khoản hiện tại chưa có quyền xem ảnh này. Hãy đăng nhập bằng tài khoản học sinh hoặc giáo viên của lớp.':'Đăng nhập bằng tài khoản của lớp để mở lại ảnh.';
+    hint.textContent='Đăng nhập bằng tài khoản của lớp để xem ảnh.';
     document.getElementById('email').parentElement.before(hint);
+  }
+  async function openImage(cancelled=()=>false){
+    try{
+      const last=JSON.parse(sessionStorage.getItem('ruImageTry')||'null');
+      if(last?.path===imageParam&&Date.now()-last.time<2500){
+        hint.textContent='Hãy bật cookie cho ReadUp rồi đăng nhập lại.';
+        sessionStorage.removeItem('ruImageTry');return
+      }
+      await RUMedia.authorize(RUMedia.scopeOf(imageParam));
+      if(cancelled())return;
+      sessionStorage.setItem('ruImageTry',JSON.stringify({path:imageParam,time:Date.now()}));
+      location.replace(imageParam)
+    }catch(e){
+      if(cancelled())return;
+      hint.textContent=e.status===403?'Tài khoản này chưa có quyền xem ảnh. Hãy đăng nhập bằng tài khoản của lớp.':e.status===404?'Không tìm thấy ảnh này.':'Vui lòng đăng nhập lại để mở ảnh.';
+    }
   }
   // Reuse the Supabase session. No credential copies.
   (async function resumeReadUp(){
@@ -28,6 +48,7 @@
     try{
       const {data:{session}}=await sbClient.auth.getSession();
       if(!session?.user||touched)return;
+      if(mediaReturn)return openImage(()=>touched);
       const {data:{user},error}=await sbClient.auth.getUser();
       if(!user||error||touched)return;
       const {data}=await sbClient.from('profiles').select('role').eq('id',user.id).maybeSingle();
@@ -144,6 +165,7 @@ async function handleAuth(e) {
       return;
     }
 
+    if(mediaReturn){msg.textContent='';sessionStorage.removeItem('ruImageTry');return openImage()}
     const { data: profile } = await sbClient
       .from('profiles')
       .select('role')
@@ -172,7 +194,7 @@ async function handleAuth(e) {
   // 1. ĐĂNG NHẬP BẰNG GOOGLE
   async function loginWithGoogle() {
     const msg = document.getElementById('authMsg');
-    if(mediaReturn)sessionStorage.setItem('ru63Return',new URLSearchParams(nextUrl.split('?')[1]).get('file'));
+    if(mediaReturn)sessionStorage.setItem('ru63Return',imageParam);
     const redirectUrl = mediaReturn ? location.origin+"/media-access.html" : window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '/dashboard.html');
     const { data, error } = await sbClient.auth.signInWithOAuth({
       provider: 'google',
@@ -187,7 +209,7 @@ async function handleAuth(e) {
   // 2. ĐĂNG NHẬP BẰNG FACEBOOK / GITHUB / APPLE
   async function loginWithSocial(providerName) {
     const msg = document.getElementById('authMsg');
-    if(mediaReturn)sessionStorage.setItem('ru63Return',new URLSearchParams(nextUrl.split('?')[1]).get('file'));
+    if(mediaReturn)sessionStorage.setItem('ru63Return',imageParam);
     const redirectUrl = mediaReturn ? location.origin+"/media-access.html" : window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '/dashboard.html');
     const { data, error } = await sbClient.auth.signInWithOAuth({
       provider: providerName,
