@@ -10,6 +10,13 @@
   const nextParam = new URLSearchParams(location.search).get('next');
   const nextUrl = (nextParam && /^[\w\-]+\.html(\?[^#\s]*)?$/.test(nextParam)) ? nextParam : null;
 
+  const mediaReturn=nextUrl?.startsWith('media-access.html?file=');
+  if(mediaReturn){
+    const hint=document.createElement('p');
+    hint.style.cssText='margin:0 0 16px;padding:12px 16px;background:#e8f2ff;color:#163a65;border-radius:14px;font-size:14px';
+    hint.textContent=new URLSearchParams(location.search).has('switch')?'Tài khoản hiện tại chưa có quyền xem ảnh này. Hãy đăng nhập bằng tài khoản học sinh hoặc giáo viên của lớp.':'Đăng nhập bằng tài khoản của lớp để mở lại ảnh.';
+    document.getElementById('email').parentElement.before(hint);
+  }
   // Reuse the Supabase session. No credential copies.
   (async function resumeReadUp(){
     if(new URLSearchParams(location.search).has('switch')||/type=(recovery|invite)/.test(location.hash))return;
@@ -165,7 +172,8 @@ async function handleAuth(e) {
   // 1. ĐĂNG NHẬP BẰNG GOOGLE
   async function loginWithGoogle() {
     const msg = document.getElementById('authMsg');
-    const redirectUrl = window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '/dashboard.html');
+    if(mediaReturn)sessionStorage.setItem('ru63Return',new URLSearchParams(nextUrl.split('?')[1]).get('file'));
+    const redirectUrl = mediaReturn ? location.origin+"/media-access.html" : window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '/dashboard.html');
     const { data, error } = await sbClient.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: redirectUrl }
@@ -179,7 +187,8 @@ async function handleAuth(e) {
   // 2. ĐĂNG NHẬP BẰNG FACEBOOK / GITHUB / APPLE
   async function loginWithSocial(providerName) {
     const msg = document.getElementById('authMsg');
-    const redirectUrl = window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '/dashboard.html');
+    if(mediaReturn)sessionStorage.setItem('ru63Return',new URLSearchParams(nextUrl.split('?')[1]).get('file'));
+    const redirectUrl = mediaReturn ? location.origin+"/media-access.html" : window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '/dashboard.html');
     const { data, error } = await sbClient.auth.signInWithOAuth({
       provider: providerName,
       options: { redirectTo: redirectUrl }

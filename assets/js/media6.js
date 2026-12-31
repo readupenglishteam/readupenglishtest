@@ -51,6 +51,7 @@ document.addEventListener('error',e=>{
 },true);
 document.addEventListener('click',e=>{
  const a=e.target.closest?.('a[href]'),scope=scopeOf(a?.href);if(!scope||scope==='public'||e.defaultPrevented)return;
+ if(/\.(png|jpg|webp|gif)$/i.test(new URL(a.href).pathname))return;
  e.preventDefault();const w=a.target==='_blank'?window.open('about:blank'):null;if(w)w.opener=null;
  authorize(scope).then(()=>(w||window).location.assign(a.href)).catch(err=>{w?.close();note(err.message)})
 },true);
@@ -171,15 +172,15 @@ function render(){
  if(!(name+' '+id).toLowerCase().includes($('find').value.toLowerCase()))continue;
  const card=document.createElement('article'),url=f.url;
  card.innerHTML='<div class="view"></div><b></b><small></small><div class="actions"><button>Copy link</button><button>Copy HTML</button></div>';
- card.querySelector('b').textContent=name;card.querySelector('small').textContent=id+' · '+Math.ceil(f.size/1024)+' KB';
+ card.querySelector('b').textContent=f.renamed?url.split('/').pop():name;card.querySelector('small').textContent=id+' · '+Math.ceil(f.size/1024)+' KB';
  card.querySelector('.view').innerHTML=markup(url);
  card.querySelectorAll('button').forEach((btn,i)=>btn.onclick=async()=>{const v=i?markup(url):url;try{await navigator.clipboard.writeText(v);note('Đã sao chép')}catch{prompt('Sao chép',v)}});
  if(/\.(png|jpg|webp|gif)$/i.test(url)){
   const del=document.createElement('button');del.className='remove61';del.textContent='Xóa ảnh';del.onclick=()=>removeImage(f,card,name);
   card.querySelector('.actions').append(del)
  }
- if(url.startsWith(origin+'/media/files/')){
-  const b=document.createElement('button');b.textContent='Tạo link ngắn';b.onclick=()=>chooseNames([{name}],f);card.append(b)
+ if(f.key){
+  const b=document.createElement('button');b.textContent=url.startsWith(origin+'/media/files/')?'Tạo link ngắn':'Đổi tên link';b.onclick=()=>chooseNames([{name}],f);card.append(b)
  }
  list.append(card)
  }
@@ -200,13 +201,17 @@ function chooseNames(files,old=null){
  if(!files.length||busy||dialog.open)return;
  const dest=scope,form=$('rows62'),folder=$('folder62'),submit=$('confirm62');
  form.replaceChildren();$('info62').textContent=dest==='public'?'Công khai · Ai có link đều xem được':'Riêng tư · Chỉ thành viên lớp được xem';
- const requested=new URLSearchParams(location.search).get('folder');
+ const current=old?.url.slice(origin.length+7);
+ const rename=current&&!current.startsWith('files/');
+ if(rename)$('info62').textContent+=' · Link cũ vẫn dùng được và giữ nguyên quyền xem.';
+ const requested=rename?current.split('/')[0]:new URLSearchParams(location.search).get('folder');
  folder.value=Array.from(folder.options).some(o=>o.value===requested)?requested:'file';
- submit.textContent=old?'Tạo link ngắn':'Tải lên';
+ submit.textContent=rename?'Lưu tên mới':old?'Tạo link ngắn':'Tải lên';
  const rows=files.map((file,i)=>{
   const block=document.createElement('div');
   block.innerHTML='<label></label><input type="text" maxlength="120" placeholder="Để trống để dùng mã 6 số" autocomplete="off"><output></output><small role="status"></small>';
   const field=block.querySelector('input'),out=block.querySelector('output'),error=block.querySelector('small'),l=block.querySelector('label');
+  if(rename)field.value=current.split('/').pop().split('.')[0];
   field.id='filename62-'+i;l.htmlFor=field.id;l.textContent=file.name||'Tệp '+(i+1);
   const ext=old?old.key.split('.').pop():({'image/jpeg':'jpg','audio/mpeg':'mp3','audio/mp4':'m4a','audio/x-wav':'wav'}[file.type]||file.name?.split('.').pop().toLowerCase()||'');
   const code=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
@@ -238,9 +243,9 @@ function chooseNames(files,old=null){
     const r=queue.shift();r.error.textContent='Đang xử lý…';
     try{
      const settings={folder:group,slug:r.name,auto:r.auto?'1':'0'};
-     const res=old?await api('shorten',dest,null,{...settings,key:old.key}):await upload(r.file,dest,{...settings,full:'1'});const url=res.url;
+     const res=old?await api('shorten',dest,null,{...settings,key:old.key,expected:current}):await upload(r.file,dest,{...settings,full:'1'});const url=res.url;
      r.done=true;r.error.textContent='Đã lưu';r.block.querySelector('output').textContent=url;
-     if(old)old.url=url;
+     if(old){old.url=url;old.name=url.split('/').pop()}
      else items.unshift(res);
      r.url=url
     }catch(err){r.field.disabled=false;r.error.textContent=err.message}
