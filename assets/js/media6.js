@@ -94,7 +94,7 @@ async function upload(file,target=scope,settings={}){
 }
 function markup(url){
  if(/\.pdf$/i.test(url))return '<a href="'+url+'" target="_blank" rel="noopener">Xem PDF</a>';
- if(/\.(mp3|m4a|ogg|wav)$/i.test(url))return '<audio controls preload="none" src="'+url+'"></audio>';
+ if(/\.(mp3|m4a|ogg|wav)$/i.test(url))return '<audio controls '+(mode==='studio'?'contenteditable="false" preload="metadata"':'preload="none"')+' src="'+url+'"></audio>';
  return '<img src="'+url+'" alt="" loading="lazy" style="max-width:100%;height:auto">'
 }
 function position(el){
@@ -122,7 +122,10 @@ async function migrate(questions,id){
  return JSON.parse(source)
 }
 if(mode!=='library'){
-Object.assign(window.RUMedia,{upload,insert,markup,migrate});
+Object.assign(window.RUMedia,{upload,insert,markup,migrate,uploading:()=>active>0,audioUploader(){
+ const target=scope,folder=folderFor();
+ return file=>upload(file,target,{folder})
+}});
 
 for(const event of ['paste','drop','dragover'])window.addEventListener(event,e=>{
  const el=e.target.closest?.('.qeditor[contenteditable],#postEditor,#newsEditor,#passageEditor,#examPassage,#postHtml,textarea.rue-source,[contenteditable=true].ru-rich');

@@ -7,13 +7,13 @@
 <link rel="stylesheet" href="assets/css/ru-html-interactive.css"><link rel="stylesheet" href="assets/css/reorder.css">
 <link rel="stylesheet" href="assets/css/composer.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="assets/css/season.css?v=5106"><script src="assets/js/season.js?v=5106" data-page="studio"></script><link rel="stylesheet" href="assets/css/compact-fields.css?v=5101"><script defer src="assets/js/compact-fields.js?v=5101"></script><link rel="stylesheet" href="assets/css/readup-font.css?v=5106"><script src="assets/js/media6.js?v=640" data-mode="studio"></script><style>
+<link rel="stylesheet" href="assets/css/season.css?v=5106"><script src="assets/js/season.js?v=5106" data-page="studio"></script><link rel="stylesheet" href="assets/css/compact-fields.css?v=5101"><script defer src="assets/js/compact-fields.js?v=5101"></script><link rel="stylesheet" href="assets/css/readup-font.css?v=5106"><script src="assets/js/media6.js?v=641" data-mode="studio"></script><style>
   #ruMediaLink[hidden]{display:none!important}
   #ruMediaLink{display:inline-flex;align-items:center;gap:6px;background:var(--soft);color:var(--ink);font-size:14px;font-weight:700;padding:0 12px;border-radius:12px;height:41px;white-space:nowrap;text-decoration:none}
   #bar #scope61{white-space:nowrap;font-size:12px;padding:0 9px}
   @media(max-width:760px){#bar #brand{display:none}#bar #scope61{margin-left:auto}#bar #ruMediaLink{height:38px;font-size:12px;padding:0 8px}}
   @media(max-width:520px){#bar{flex-wrap:wrap;height:auto;padding:7px;gap:5px}#bar #scope61{margin-left:0}#bar #outline{margin-left:auto}#bar #back{width:34px}#bar #preview,#bar #add,#bar #save{flex:1;justify-content:center}#bar #add{min-width:42%}#side{top:104px}}
-  </style></head><body class="dark:bg-zinc-950 dark:text-gray-100">
+  </style><script src="assets/js/listening.js?v=641"></script><link rel="stylesheet" href="assets/css/track-editor.css?v=641"><script src="assets/js/track-editor.js?v=641"></script></head><body class="dark:bg-zinc-950 dark:text-gray-100">
 <header id="bar">
 <button id="back" aria-label="Quay lại" title="Quay lại"><i class="bi bi-arrow-left"></i></button>
 <img src="image/favicon.png" alt=""><div id="brand"><strong>ReadUp <em>Studio</em></strong><small id="origin">Soạn đề</small></div>
@@ -117,7 +117,7 @@
       </label>
       <button type="button" onmousedown="event.preventDefault()" onclick="qInsertTable()" class="w-7 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 text-sm" title="Chèn bảng">▦</button>
       <label class="w-7 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 text-xs flex items-center justify-center cursor-pointer" title="Chèn âm thanh (Listening)"><i class="bi bi-volume-up-fill"></i>
-        <input type="file" accept="audio/*" class="hidden" onchange="qInsertAudio(this)">
+        <input type="file" accept="audio/*" multiple class="hidden" onchange="qInsertAudio(this)">
       </label>
       <span class="text-[10px] text-gray-400 ml-2"><i class="bi bi-lightbulb"></i> Bấm vào ô câu hỏi/giải thích rồi dùng nút trên như soạn Word.</span>
     </div>
@@ -215,19 +215,10 @@
           </div>
           <div id="secListenBox" class="hidden space-y-3 p-3 rounded-xl bg-white dark:bg-zinc-900 border dark:border-zinc-700">
             <p class="text-xs font-extrabold uppercase text-[#cf1717]"><i class="bi bi-headphones"></i> Âm thanh bài nghe</p>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Link file âm thanh (mp3/m4a/wav...)</label>
-                <input type="url" id="secAudioUrl" oninput="secSetAudio(this.value)" placeholder="https://.../audio.mp3" class="w-full p-2.5 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 text-xs">
-              </div>
-              <div>
-                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Hoặc tải file từ máy (lưu lên Supabase Storage, tối đa 50MB)</label>
-                <input type="file" accept="audio/*" onchange="secUploadAudio(this)" class="w-full p-1.5 text-xs border rounded-lg dark:bg-zinc-800 dark:border-zinc-700">
-              </div>
-            </div>
+            <div id="sectionTracks" class="track-editor"></div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-end">
               <div>
-                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Số lần học sinh được nghe</label>
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Số lần nghe cho mỗi bản</label>
                 <select id="secPlays" onchange="secSetPlays(this.value)" class="w-full p-2.5 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 text-xs">
                   <option value="0">Không giới hạn (nghe lại, tua tự do)</option>
                   <option value="1">1 lần (như thi IELTS thật, không tua)</option>
@@ -235,9 +226,9 @@
                   <option value="3">3 lần</option>
                 </select>
               </div>
-              <p id="secAudioStatus" class="text-[11px] font-semibold text-gray-500"></p>
+              <p class="text-xs">Mỗi tệp tối đa 50 MB. Có thể chọn nhiều tệp cùng lúc.</p>
             </div>
-            <audio id="secAudioPrev" controls class="w-full hidden"></audio>
+            
             <div>
               <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Hướng dẫn trước khi nghe (không bắt buộc)</label>
               <input type="text" id="secListenNote" oninput="secSetNote(this.value)" placeholder="VD: You will hear a conversation between two students. Listen and answer questions 1-10." class="w-full p-2.5 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700 text-xs">
@@ -307,7 +298,7 @@
               </label>
               <button type="button" onmousedown="event.preventDefault()" onclick="qbInsertTable()" class="w-7 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 text-sm" title="Chèn bảng"><i class="bi bi-table"></i></button>
               <label class="w-7 h-7 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 text-xs flex items-center justify-center cursor-pointer" title="Chèn âm thanh (Listening)"><i class="bi bi-volume-up-fill"></i>
-                <input type="file" accept="audio/*" class="hidden" onchange="qbInsertAudio(this)">
+                <input type="file" accept="audio/*" multiple class="hidden" onchange="qbInsertAudio(this)">
               </label>
               <span class="text-[10px] text-gray-400 ml-2"><i class="bi bi-lightbulb-fill"></i> Bấm vào ô câu hỏi/giải thích rồi dùng nút trên như soạn Word.</span>
             </div>
@@ -359,5 +350,5 @@
 </template>
 <script src="assets/compiled/teacher.part1.js"></script><script src="assets/js/tests.js"></script>
 <script src="assets/js/ru-html-interactive.js"></script><script src="assets/js/reorder.js"></script>
-<script src="assets/js/composer-core.js"></script><script src="assets/js/composer.js?v=620"></script>
+<script src="assets/js/composer-core.js?v=641"></script><script src="assets/js/composer.js?v=641"></script>
 <script src="assets/js/lesson-widget.js?v=563"></script></body></html>

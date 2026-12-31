@@ -111,7 +111,7 @@
     lastFocusedEditable.focus();
     document.execCommand('insertHTML', false, html);
   }
-  function qInsertAudio(input){const file=input.files[0];input.value="";if(!file)return;if(!lastFocusedEditable)return alert("Chọn ô soạn trước.");return RUMedia.insert(lastFocusedEditable, [file])}
+  function qInsertAudio(input){const files=Array.from(input.files);input.value='';if(!files.length)return;if(!lastFocusedEditable)return alert('Chọn ô soạn trước.');return RUMedia.insert(lastFocusedEditable,files)}
 
   // =====================================================================
   // NHẬP CÂU HỎI TỪ FILE WORD (.docx) — theo quy ước thẻ [MCQ] [MULTI] [TF] [FILL] [ESSAY]
@@ -307,24 +307,11 @@
         <div><label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Dạng</label><select onchange="updateField('${b.id}','kind',this.value); renderBlocks()" class="w-full p-2 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700">${kinds.map(k => `<option value="${k[0]}" ${b.kind === k[0] ? 'selected' : ''}>${k[1]}</option>`).join('')}</select></div>
       </div>
       ${b.kind === 'listening' ? `<div class="grid sm:grid-cols-3 gap-2 text-xs">
-        <div class="sm:col-span-2"><label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Link file nghe (mp3) — dán link hoặc tải lên</label><input id="pa-url-${b.id}" value="${e(b.audio_url)}" oninput="updateField('${b.id}','audio_url',this.value)" placeholder="https://..." class="w-full p-2 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700">
-          <label class="inline-block mt-1 px-2 py-1 rounded-lg border cursor-pointer font-bold text-indigo-600"><i class="bi bi-upload"></i> Tải file âm thanh <input type="file" accept="audio/*" class="hidden" onchange="partUploadAudio('${b.id}',this)"></label> <span id="pa-st-${b.id}" class="text-[11px] text-gray-500"></span></div>
-        <div><label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Số lần được nghe (0 = không giới hạn)</label><input type="number" min="0" value="${b.max_plays || 0}" oninput="updateField('${b.id}','max_plays',this.value,true)" class="w-full p-2 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700"></div>
+        <div class="sm:col-span-2"><div class="track-editor" data-track-index="${idx}"></div><p class="mt-2">Chọn một hoặc nhiều tệp · Tối đa 50 MB mỗi tệp</p></div>
+        <div><label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Số lần nghe mỗi bản (0 = không giới hạn)</label><input type="number" min="0" value="${b.max_plays || 0}" oninput="updateField('${b.id}','max_plays',this.value,true)" class="w-full p-2 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700"></div>
         <div class="sm:col-span-3"><label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Ghi chú cho học sinh (tuỳ chọn)</label><input value="${e(b.note)}" oninput="updateField('${b.id}','note',this.value)" class="w-full p-2 rounded-lg border dark:bg-zinc-800 dark:border-zinc-700"></div>
       </div>` : ''}
     </div>`;
-  }
-  async function partUploadAudio(id, input) {
-    const f = input.files && input.files[0], st = document.getElementById('pa-st-' + id); if (!f) return;
-    if (f.size > 50 * 1024 * 1024) { if (st) st.textContent = 'File quá lớn (tối đa 50MB).'; return; }
-    if (st) st.textContent = 'Đang tải lên…';
-    try {
-      const path = 'part/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ((f.name.split('.').pop() || 'mp3').replace(/[^a-z0-9]/gi, '').slice(0, 5) || 'mp3');
-      const data={publicUrl:await RUMedia.upload(f)};
-      updateField(id, 'audio_url', data.publicUrl);
-      const u = document.getElementById('pa-url-' + id); if (u) u.value = data.publicUrl;
-      if (st) st.textContent = 'Đã tải lên ✔';
-    } catch (e) { if (st) st.textContent = 'Tải lên thất bại: ' + (e.message || e) + ''; }
   }
   function removeBlock(id) { blocks = blocks.filter(b => b.id !== id); renderBlocks(); }
   function moveBlock(id, dir) {
@@ -385,7 +372,9 @@
     const modalTop = modal ? modal.scrollTop : 0;
     const saved = {};
     document.querySelectorAll('#questionBlocks [id^="subList-"], #questionBlocks .qeditor[id^="qc-"]').forEach(el => { saved[el.id] = el.scrollTop; });
+    pel('questionBlocks').querySelectorAll('audio').forEach(a=>a.pause());
     _renderBlocksRaw();
+    pel('questionBlocks').querySelectorAll('[data-track-index]').forEach(host=>TrackEditor.mount(host,blocks[+host.dataset.trackIndex]));
     if (modal) modal.scrollTop = modalTop;
     Object.keys(saved).forEach(id => { const el = document.getElementById(id); if (el) el.scrollTop = saved[id]; });
   }

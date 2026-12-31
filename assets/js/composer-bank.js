@@ -316,7 +316,7 @@ function qbInsertTable() {
   if (qbRange) { const s = window.getSelection(); s.removeAllRanges(); s.addRange(qbRange); }
   document.execCommand('insertHTML', false, html);
 }
-function qbInsertAudio(input){const f=input.files[0];input.value="";if(!qbFocusOk())return alert("Chọn ô soạn trước.");if(f)return RUMedia.insert(qbFocus,[f])}
+function qbInsertAudio(input){const files=Array.from(input.files);input.value='';if(!qbFocusOk())return alert('Chọn ô soạn trước.');if(files.length)return RUMedia.insert(qbFocus,files)}
 
 
 /* ---------- Thêm / xóa / di chuyển khối ---------- */

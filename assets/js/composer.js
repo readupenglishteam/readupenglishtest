@@ -13,7 +13,7 @@ function finish(){dirty=false;done=true;$('state').textContent='Đã lưu';locat
 function mark(){if(!ready||done)return;dirty=true;$('state').textContent='Chưa lưu'}
 function load(src){return new Promise((ok,fail)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>fail(Error('Không tải được trình soạn đề.'));document.head.append(s)})}
 async function save(){
- if(!ready||busy||done)return;
+ if(!ready||busy||done)return;const audioError=TrackEditor.check(bank?secList:blocks);if(audioError)return message(audioError);
  if(document.querySelector('.lab-box')){jump(document.querySelector('.lab-box'));return message('Hãy chọn Áp dụng hoặc Hủy trong khung HTML · CSS · JS trước khi lưu.')}
  if(bank&&!$('examModal').querySelector('form').reportValidity())return;
  busy=true;$('save').disabled=true;$('state').textContent='Đang lưu…';$('sheet').inert=true;$('side').inert=true;$('add').disabled=true;
@@ -60,7 +60,7 @@ function setup(){
  $('outline').onclick=()=>{$('pick').hidden=true;$('side').classList.toggle('open')};
  document.addEventListener('pointerdown',e=>{if(!e.target.closest('#side,#pick,#outline,#add'))closeMenus()});
  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenus();if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();save()}});
- $('preview').onclick=()=>{if(document.querySelector('.lab-box')){jump(document.querySelector('.lab-box'));message('Chọn Áp dụng trước khi xem thử toàn đề.');return}bank?previewDraftExam():previewTeacherDraft()};$('save').onclick=save;
+ $('preview').onclick=()=>{const audioError=TrackEditor.check(bank?secList:blocks);if(audioError)return message(audioError);if(document.querySelector('.lab-box')){jump(document.querySelector('.lab-box'));message('Chọn Áp dụng trước khi xem thử toàn đề.');return}bank?previewDraftExam():previewTeacherDraft()};$('save').onclick=save;
  const mode=document.createElement('select');mode.id='targetMode';mode.setAttribute('aria-label','Loại đề');$('settings').append(mode);
  if(bank){mode.innerHTML=$('examSkill').innerHTML;mode.onchange=()=>{$('examSkill').value=mode.value;$('examSkill').dispatchEvent(new Event('change',{bubbles:true}));sync()}}
  else{mode.innerHTML='<option value="assignment">Bài tập lớp</option><option value="test">Bài thi có giám sát</option>';mode.onchange=()=>{$('asIsTest').checked=mode.value==='test';toggleTestBox();if($('asIsTest').checked)jump($('testBox'))};
@@ -88,7 +88,7 @@ async function start(){
  if(['admin','teacher'].includes(profile.role))window.RUMedia.showStudio?.();
  $('sheet').append($(bank?'bank':'school').content.cloneNode(true));
  if(bank){
- await load('assets/js/composer-bank.js?v=620');await load('assets/js/pages/admin.sections.js?v=600');
+ await load('assets/js/composer-bank.js?v=641');await load('assets/js/pages/admin.sections.js?v=641');
  $('splitChoice').onchange=()=>{secList[secCur].reading_share=Number($('splitChoice').value)};
  initPassageEditor();RUAssets.load('mammoth').catch(()=>{});
  const skill=query.get('bank');$('skillFilter').value=['reading','listening','vocabulary'].includes(skill)?skill:'reading';
@@ -99,7 +99,7 @@ async function start(){
  $('origin').textContent='Admin · Đề công khai';$('context').textContent='Đề luyện tập';
  }else{
  if(!cid)throw Error('Hãy chọn lớp từ trang giáo viên.');
- await load('assets/js/composer-class.js?v=600');currentUser=user;myRole=profile.role;
+ await load('assets/js/composer-class.js?v=641');currentUser=user;myRole=profile.role;
  const assistant=myRole==='assistant';
  const {data,error}=await (assistant?sbClient.from('class_assistants').select('classes(id,title,class_code)').eq('class_id',cid):sbClient.from('classes').select('id,title,class_code').eq('id',cid)).eq('teacher_id',user.id).maybeSingle();
  const cls=assistant?data?.classes:data;

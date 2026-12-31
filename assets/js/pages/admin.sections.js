@@ -37,7 +37,7 @@ function secLoad(exam) {
     const error=secFlush();
     if(error){picker.value=prior;alert(error);return}
     const s=secList[0];
-    if(secList.length===1&&!s.blocks.length&&!s.audio_url&&!s.note&&!s.content?.replace(/<br\s*\/?>|<\/?p>/gi,'').trim()&&!exam){
+    if(!TrackEditor.check(secList)&&secList.length===1&&!s.blocks.length&&!s.audio_url&&!s.note&&!s.content?.replace(/<br\s*\/?>|<\/?p>/gi,'').trim()&&!exam){
       secList=[freshPart(picker.value)];secShow(0,true);
     }
     prior=picker.value;
@@ -76,11 +76,11 @@ function secRender() {
   secEl('secKindBadge').textContent = SEC_KIND[s.kind].label;
   secEl('secReadBox').classList.toggle('hidden', s.kind !== 'reading');
   secEl('secListenBox').classList.toggle('hidden', s.kind !== 'listening');
+  TrackEditor.mount(secEl('sectionTracks'),s.kind==='listening'?s:null);
   if (s.kind === 'listening') {
-    secEl('secAudioUrl').value = /^data:/.test(s.audio_url || '') ? '' : (s.audio_url || '');
     secEl('secPlays').value = String(s.max_plays || 0);
     secEl('secListenNote').value = s.note || '';
-    secPreviewAudio();
+
   }
 }
 function secEsc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -101,29 +101,8 @@ function secMove(dir) {
   [secList[secCur], secList[j]] = [secList[j], secList[secCur]]; secCur = j; secRender();
 }
 function secSetTitle(v) { secList[secCur].title = v; const b = secEl('secTabs').children[secCur]; if (b) b.querySelector('span').textContent = (secCur + 1) + '. ' + (v || SEC_KIND[secList[secCur].kind].label); }
-function secSetAudio(v) { secList[secCur].audio_url = v.trim(); secPreviewAudio(); }
 function secSetPlays(v) { secList[secCur].max_plays = parseInt(v) || 0; }
 function secSetNote(v) { secList[secCur].note = v; }
-function secPreviewAudio() {
-  const a = secEl('secAudioPrev'), st = secEl('secAudioStatus'), url = secList[secCur].audio_url;
-  if (url) { a.src = url; a.classList.remove('hidden'); st.innerHTML = /^data:/.test(url) ? '<i class="bi bi-check-circle-fill text-green-600"></i> Đã có file âm thanh.' : '<i class="bi bi-link-45deg"></i> Đang dùng link âm thanh.'; }
-  else { a.removeAttribute('src'); a.classList.add('hidden'); st.innerHTML = '<i class="bi bi-exclamation-triangle-fill text-amber-500"></i> Chưa có âm thanh.'; }
-}
-async function secUploadAudio(input) {
-  const file = input.files[0]; input.value = ''; if (!file) return;
-  const st = secEl('secAudioStatus');
-  if (file.size > 50 * 1024 * 1024) return alert('File âm thanh quá 50MB. Hãy nén nhỏ hơn.');
-  st.innerHTML = '<i class="bi bi-hourglass-split"></i> Đang tải âm thanh lên Cloudflare R2...';
-  const ext = (file.name.split('.').pop() || 'mp3').toLowerCase().replace(/[^a-z0-9]/g, '');
-  const path = Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.' + ext;
-  try {
-    const data={publicUrl:await RUMedia.upload(file)};
-    secList[secCur].audio_url = data.publicUrl; secEl('secAudioUrl').value = data.publicUrl; secPreviewAudio();
-  } catch (e) {
-    st.innerHTML = '<i class="bi bi-x-circle-fill text-red-500"></i> Tải lên thất bại: ' + secEsc(e.message || e) + '. Hãy chạy file exam_audio_storage.sql trên Supabase (tạo bucket "exam-audio") hoặc dán link âm thanh vào ô bên cạnh.';
-  }
-}
-
 /* ---------- Thu thập để lưu ---------- */
 // Trả về { sections, error }
 function secCollect() {
@@ -155,7 +134,7 @@ function secToPreview(sections) {
     const head = `<h3 style="margin:0">Phần ${i + 1} · ${secEsc(s.title || SEC_KIND[s.kind].label)}</h3>`;
     if (s.kind === 'reading') out.push({ id: s.id, type: 'reading', content: `${head}${s.content || ''}`, points: 0, sub_blocks: s.blocks || [] });
     else {
-      const audio = s.kind === 'listening' && s.audio_url ? `<p><audio controls src="${secEsc(s.audio_url)}"></audio></p><p><i>${s.max_plays ? 'Được nghe ' + s.max_plays + ' lần.' : 'Nghe không giới hạn.'}</i></p>${s.note ? '<p>' + secEsc(s.note) + '</p>' : ''}` : '';
+      const audio = s.kind === 'listening' && s.audio_url ? `${RUTracks.preview(s,secEsc)}<p><i>${s.max_plays ? 'Được nghe ' + s.max_plays + ' lần.' : 'Nghe không giới hạn.'}</i></p>${s.note ? '<p>' + secEsc(s.note) + '</p>' : ''}` : '';
       out.push({ id: s.id + '_h', type: 'text', content: head + audio, points: 0 });
       (s.blocks || []).forEach(b => out.push(b));
     }

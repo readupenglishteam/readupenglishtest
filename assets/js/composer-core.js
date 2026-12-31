@@ -114,6 +114,7 @@
   function count(qs) { return (qs||[]).reduce((n,q) => n+(q.type==='reading'?count(q.sub_blocks):q.type==='text'?0:1),0); }
   function renderOne(q, index, isAnswer) {
     if (!q || typeof q !== 'object') return '';
+    if(q.part&&q.kind==='listening')return '<section class="rup-question"><strong>'+esc(q.title||'Listening')+'</strong><p>'+esc(q.note||'')+'</p>'+RUTracks.preview(q,esc)+'</section>';
     if (q.type === 'reading') return `<section class="rup-reading"><div class="rup-reading__label">BÀI ĐỌC · READING</div><div class="rup-rich ${q.two_col ? 'rup-two-col' : ''}">${clean(q.content)}</div><div class="rup-reading__questions">${renderQs(q.sub_blocks || [],isAnswer)}</div></section>`;
     const name = RUHTML.active(q) ? 'Dropdown' : (typeLabels[q.type] || q.type || 'Câu hỏi');
     let content = clean(q.content);
@@ -154,7 +155,7 @@
     current=data;mode='paper'; ensure();oldOverflow=document.body.style.overflow;
     document.getElementById('ruPreviewOverlay').classList.add('rup-visible');document.body.style.overflow='hidden';render();
   }
-  function close() { const modal=document.getElementById('ruPreviewOverlay');if(modal)modal.classList.remove('rup-visible');document.body.style.overflow=oldOverflow;current=null; }
+  function close() { document.querySelectorAll('#ruPreviewOverlay audio').forEach(a=>a.pause());const modal=document.getElementById('ruPreviewOverlay');if(modal)modal.classList.remove('rup-visible');document.body.style.overflow=oldOverflow;current=null; }
   document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.getElementById('ruPreviewOverlay')?.classList.contains('rup-visible'))close(); });
   w.RUPreview={open,close,setMode,clean,unscope};
 })(window);

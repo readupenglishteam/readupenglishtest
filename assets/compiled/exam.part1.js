@@ -234,6 +234,10 @@
       window.testHome='dashboard.html#'+Tests.hash(Tests.skill(exam));
       document.querySelectorAll('header a[href="dashboard.html"]').forEach(a=>a.href=window.testHome);
       exam.questions = exPrepare(exam);
+      if(IS_PREVIEW&&EXS){
+        const {data:staff}=await sbClient.from('profiles').select('role').eq('id',user.id).maybeSingle();
+        if(['teacher','admin'].includes(staff?.role))EXS.secs.forEach(part=>part.max_plays=0);
+      }
       currentExam = exam;
       renderExamData();
       exInitSections();
@@ -1323,7 +1327,7 @@ function exPrepare(exam) {
     const flat = [];
     const secs = raw.map((s, i) => {
       (s.blocks || []).forEach(b => { if (b && typeof b === 'object') { b._sec = i; flat.push(b); } });
-      return { reading_share: s.reading_share, id: s.id || ('s' + i), kind: s.kind || 'other', title: s.title || '', content: s.content || '', audio_url: s.audio_url || '',
+      return { reading_share: s.reading_share, id: s.id || ('s' + i), kind: s.kind || 'other', title: s.title || '', content: s.content || '', audio_url: s.audio_url || '', audio_extra:s.audio_extra,
                max_plays: parseInt(s.max_plays) || 0, note: s.note || '', qs: [] };
     });
     const norm = normalizeQuestions(flat);
@@ -1346,7 +1350,7 @@ function exInitSections() {
   }
   // bộ phát âm thanh cho các phần Listening (tạo sẵn, ẩn/hiện theo phần để âm thanh không bị ngắt khi đổi phần)
   $ex('exAudioHost').innerHTML = EXS.secs.map((s, i) => s.kind === 'listening' ? exAudioHTML(s, i) : '').join('');
-  EXS.secs.forEach((s, i) => { if (s.kind === 'listening') exAudioWire(i); });
+  EXS.secs.forEach((s, i) => { if (s.kind === 'listening') RUTracks.urls(s).forEach((_,k)=>exAudioWire(exTrackKey(i,k))); });
   exShowSection(0, { noScroll: true });
 }
 
@@ -1390,15 +1394,23 @@ function exSecUpd() {
 
 /* ---------- Âm thanh Listening (giới hạn số lần nghe) ---------- */
 const EXA = {};
-function exAudioHTML(s, i) {
+function exTrackKey(section,k){return k?section+'_'+k:String(section)}
+function exTrackSection(key){return EXS.secs[String(key).split('_')[0]]}
+function exAudioHTML(s,section) {
+  return RUTracks.urls(s).map((url,k,list)=>{
+    const suffix=RUTracks.label(k,list.length);
+    return exSingleAudio({...s,audio_url:url,note:k?'':s.note,title:(s.title||'Listening')+(suffix?' · '+suffix:'')},exTrackKey(section,k),section,list.length)
+  }).join('')
+}
+function exSingleAudio(s, i, section, count) {
   const title = escHTML(s.title || 'Listening'), note = s.note ? `<p class="ex-anote">${escHTML(s.note)}</p>` : '';
   if (!s.max_plays) {
-    return `<div class="ex-audio hidden" data-sec="${i}"><div class="ex-atitle"><i class="bi bi-headphones"></i> ${title}</div>${note}
+    return `<div class="ex-audio hidden" data-sec="${section}" ${count>1?'style="position:static"':''}><div class="ex-atitle"><i class="bi bi-headphones"></i> ${title}</div>${note}
       <audio controls controlsList="nodownload noplaybackrate" preload="metadata" src="${escHTML(s.audio_url)}" class="w-full mt-2"></audio></div>`;
   }
-  return `<div class="ex-audio hidden" data-sec="${i}" data-max="${s.max_plays}">
+  return `<div class="ex-audio hidden" data-sec="${section}" ${count>1?'style="position:static"':''} data-max="${s.max_plays}">
     <div class="flex items-center gap-3">
-      <button type="button" class="ex-aplay" id="exAPlay_${i}" onclick="exAudioToggle(${i})" aria-label="Play"><i class="bi bi-play-fill"></i></button>
+      <button type="button" class="ex-aplay" id="exAPlay_${i}" onclick="exAudioToggle('${i}')"  aria-label="Play"><i class="bi bi-play-fill"></i></button>
       <div class="min-w-0 flex-1">
         <div class="ex-atitle"><i class="bi bi-headphones"></i> ${title}</div>
         <div class="ex-abar"><span id="exABar_${i}"></span></div>
@@ -1407,9 +1419,9 @@ function exAudioHTML(s, i) {
     </div>${note}
     <audio preload="metadata" id="exAud_${i}" src="${escHTML(s.audio_url)}" oncontextmenu="return false"></audio></div>`;
 }
-function exPlayKey(i) { return 'ru_explays_' + (currentExam && currentExam.id) + '_' + (currentUser ? currentUser.id : '') + '_' + EXS.secs[i].id; }
+function exPlayKey(i) { return 'ru_explays_' + (currentExam && currentExam.id) + '_' + (currentUser ? currentUser.id : '') + '_' + exTrackSection(i).id + (String(i).includes("_")?"_track"+String(i).split("_")[1]:""); }
 function exAudioWire(i) {
-  const s = EXS.secs[i]; if (!s.max_plays) return;
+  const s = exTrackSection(i); if (!s.max_plays) return;
   let used = 0; try { used = +localStorage.getItem(exPlayKey(i)) || 0; } catch (e) {}
   EXA[i] = { used, started: false };
   const a = $ex('exAud_' + i); if (!a) return;
@@ -1424,7 +1436,7 @@ function exAudioWire(i) {
   exAudioUI(i);
 }
 function exAudioUI(i) {
-  const s = EXS.secs[i], st = EXA[i], a = $ex('exAud_' + i), btn = $ex('exAPlay_' + i); if (!st || !a || !btn) return;
+  const s = exTrackSection(i), st = EXA[i], a = $ex('exAud_' + i), btn = $ex('exAPlay_' + i); if (!st || !a || !btn) return;
   const left = Math.max(0, s.max_plays - st.used), playing = !a.paused;
   btn.innerHTML = `<i class="bi bi-${playing ? 'pause-fill' : 'play-fill'}"></i>`;
   const noMore = !st.started && left <= 0;
@@ -1433,7 +1445,7 @@ function exAudioUI(i) {
   if (l) l.textContent = noMore ? 'No plays left' : (st.started ? 'Playing · ' : '') + 'Plays left: ' + (st.started ? left : left) + '/' + s.max_plays;
 }
 function exAudioToggle(i) {
-  const a = $ex('exAud_' + i), st = EXA[i], s = EXS.secs[i]; if (!a || !st) return;
+  const a = $ex('exAud_' + i), st = EXA[i], s = exTrackSection(i); if (!a || !st) return;
   if (!a.paused) { a.pause(); return; }
   if (st.started && !a.ended && a.currentTime > 0) { a.play().catch(() => {}); return; }
   if (st.used >= s.max_plays) return exToast('You have used all plays of this recording.');
@@ -1463,7 +1475,7 @@ function exEnterReview() {
     const html = EXS.secs.map((s, i) => {
       const head = `<h3 class="font-extrabold text-[#cf1717] mt-4 mb-2"><i class="bi ${exKindIcon(s.kind)}"></i> ${escHTML(s.title || exKindLabel(s.kind))}</h3>`;
       if (s.kind === 'reading') return head + renderPassageWithVocab(s.content, vocab);
-      if (s.kind === 'listening') return head + (s.audio_url ? `<audio controls preload="none" src="${escHTML(s.audio_url)}" class="w-full"></audio>` : '') + (s.note ? `<p class="text-xs italic text-gray-500 mt-1">${escHTML(s.note)}</p>` : '');
+      if (s.kind === 'listening') return head + RUTracks.preview(s,escHTML) + (s.note ? `<p class="text-xs italic text-gray-500 mt-1">${escHTML(s.note)}</p>` : '');
       return '';
     }).join('');
     const pb = $ex('passageContent'); if (pb) {pb.dataset.ruSection='review';pb.innerHTML = html;window.RUHighlight?.restore(pb)}

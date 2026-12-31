@@ -1285,17 +1285,7 @@
 
   // Khối Part ở màn hình kết quả: cùng kiểu thanh âm thanh đẹp như lúc làm bài (nút đỏ tròn + thanh tiến trình),
   // nhưng nghe KHÔNG giới hạn và CHO PHÉP TUA (bấm / kéo trên thanh). Không đếm lượt, không lưu gì, không tải về.
-  function reviewPartHead(q) {
-    const ICON = { reading: 'book', listening: 'headphones', other: 'puzzle' };
-    const k = RUParts.kindOf(q.kind), title = esc(q.title || ({ reading: 'Reading', listening: 'Listening', other: 'Other' })[k]);
-    let h = `<div class="rp-head" data-pid="${esc(q.id)}"><div class="rp-title"><i class="bi bi-${ICON[k]}"></i> ${title}</div>`;
-    if (k === 'listening' && q.audio_url) {
-      h += `<div class="rp-audio rp-review"><button type="button" class="rp-play" aria-label="Play"><i class="bi bi-play-fill"></i></button>` +
-        `<div class="rp-ainfo"><div class="rp-bar" role="slider" aria-label="Seek" tabindex="0"><span></span></div><div class="rp-meta"><span class="rp-time">0:00</span><span class="rp-left">${T('Có thể tua · nghe không giới hạn', 'Seek freely · unlimited listening')}</span></div></div>` +
-        `<audio preload="auto" src="${esc(q.audio_url)}" oncontextmenu="return false"></audio></div>` + (q.note ? `<p class="rp-note">${esc(q.note)}</p>` : '');
-    }
-    return h + '</div>';
-  }
+  function reviewPartHead(q) {return RUParts.reviewHTML(q)}
   function wireReviewAudio(root) {
     (root || document).querySelectorAll('.rp-review').forEach(box => {
       if (box._w) return; box._w = 1;
