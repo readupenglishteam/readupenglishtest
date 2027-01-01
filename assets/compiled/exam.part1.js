@@ -1366,7 +1366,7 @@ function exShowSection(i, opts) {
   const main = document.querySelector('#exBody > main');
   if (main) {
     main.classList.toggle('ex-single', s.kind !== 'reading');
-    main.dataset.readingShare=[40,60].includes(+s.reading_share)?String(s.reading_share):'50';
+    if (s.kind === 'reading') window.exSetSplit(s,s.reading_share);
   }
   const mt = $ex('exMobileTabs'); if (mt) mt.classList.toggle('ex-hide', s.kind !== 'reading');
   if (s.kind === 'reading') {

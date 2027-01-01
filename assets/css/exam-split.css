@@ -1,0 +1,18 @@
+#exBody .ex-pane-heading{display:none!important}
+#exBody #passageContent,#exBody #exAudioHost,#exBody #questionsForm{margin-top:0!important}
+#exAudioHost:has(.ex-audio:not(.hidden)){margin-bottom:1rem}
+#exAudioHost .ex-audio{top:0}
+#exBody .ex-q{scroll-margin-top:.5rem}
+#exSplit{display:none}
+@media(min-width:1024px){
+ #exBody #exSecBar{width:4.15rem;padding:.4rem .25rem;gap:.35rem}
+ #exSecBar .ex-secbtn{padding:.35rem .08rem;gap:.12rem;border-radius:.65rem;min-height:44px}
+ #exSecBar .bi{font-size:1.02rem;line-height:1.1}
+ #exSecBar .ex-seclbl{font-size:.64rem;max-width:100%}
+ #exSecBar .ex-seccnt{padding:0 .22rem}
+ #exBody>main:not(.ex-single){grid-template-columns:minmax(0,var(--read,50fr)) 16px minmax(0,var(--questions,50fr))!important;gap:0!important;grid-template-rows:minmax(0,1fr)}
+ #exBody>main:not(.ex-single)>#exSplit{display:grid;place-items:center;cursor:col-resize;touch-action:none;user-select:none}
+ #exSplit:before{content:"";width:5px;height:52px;background:#9199aa;border-radius:8px}
+ #exSplit:is(:hover,:focus-visible,:active):before{background:#cf1717}
+ #exBody>main.ex-dragging{user-select:none;cursor:col-resize}
+}
