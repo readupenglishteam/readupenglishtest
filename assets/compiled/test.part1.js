@@ -220,6 +220,7 @@ function startExam(d,aid,srv){
   X.exit=false; try{ SB.rpc('test_check_exit',{p_assignment_id:String(aid),p_password:null}).then(r=>{ if(X&&!r.error&&r.data==='required'){ X.exit=true; try{sessionStorage.setItem('rt_pwok_'+aid,window.__lastPw||'');}catch(e){} keepFs(); } },()=>{}); }catch(e){}
   X.parts=window.RUParts?RUParts.build(X.q):null; X.part=0;
   if(X.parts){ RUParts.keyBase='ru_pl_'+aid+'_'+mailKey(me.email); RUParts.onMsg=m=>toast(m); RUParts.wire($('exQs'), { stableCounter: true }); }
+  else if(window.RUParts) RUParts.wireReview($('exQs'));
   restoreAnswers(); buildNav(); applyZoom(); setupPages();
   if(X.parts) showPart(X.parts.of[X.nav.length?0:0]||0,true); else $('exPartBox').innerHTML='';
   if(sv&&X.paged&&+sv.page>0) gotoPage(+sv.page,true);

@@ -581,6 +581,8 @@
           </div>`;
       }).join('');
       Array.from(form.children).forEach((el,i)=>el.dataset.ruQuestion=questions[i]?.id||questions[i]?._key||String(i));
+      RUParts.wireReview(form);
+      if (passageBox) RUParts.wireReview(passageBox);
       exSetupNav(questions);
       window.RUHighlight?.restore();
       RUAnswers.refresh();
@@ -749,6 +751,7 @@
       }).join('');
 
       questionBox.innerHTML = htmlContent;
+      RUParts.wireReview(questionBox);
     }
 
 function triggerPDFPrint() {
@@ -1351,6 +1354,7 @@ function exInitSections() {
   // bộ phát âm thanh cho các phần Listening (tạo sẵn, ẩn/hiện theo phần để âm thanh không bị ngắt khi đổi phần)
   $ex('exAudioHost').innerHTML = EXS.secs.map((s, i) => s.kind === 'listening' ? exAudioHTML(s, i) : '').join('');
   EXS.secs.forEach((s, i) => { if (s.kind === 'listening') RUTracks.urls(s).forEach((_,k)=>exAudioWire(exTrackKey(i,k))); });
+  RUParts.wireReview($ex('exAudioHost'));
   exShowSection(0, { noScroll: true });
 }
 
@@ -1367,7 +1371,7 @@ function exShowSection(i, opts) {
   const mt = $ex('exMobileTabs'); if (mt) mt.classList.toggle('ex-hide', s.kind !== 'reading');
   if (s.kind === 'reading') {
     const vocab = (currentExam && (currentExam.vocab_list || currentExam.vocab || currentExam.vocabularies || currentExam.vocabulary)) || [];
-    const pb = $ex('passageContent'); if (pb) {pb.dataset.ruSection=String(s.id??i);pb.innerHTML = renderPassageWithVocab(s.content, vocab);window.RUHighlight?.restore(pb)}
+    const pb = $ex('passageContent'); if (pb) {pb.dataset.ruSection=String(s.id??i);pb.innerHTML = renderPassageWithVocab(s.content, vocab);RUParts.wireReview(pb);window.RUHighlight?.restore(pb)}
     const t = $ex('exPassageTitleText'); if (t) t.textContent = s.title || 'Reading Passage';
     const rs = $ex('readingSection'); if (rs) rs.scrollTop = 0;
   }
@@ -1406,7 +1410,7 @@ function exSingleAudio(s, i, section, count) {
   const title = escHTML(s.title || 'Listening'), note = s.note ? `<p class="ex-anote">${escHTML(s.note)}</p>` : '';
   if (!s.max_plays) {
     return `<div class="ex-audio hidden" data-sec="${section}" ${count>1?'style="position:static"':''}><div class="ex-atitle"><i class="bi bi-headphones"></i> ${title}</div>${note}
-      <audio controls controlsList="nodownload noplaybackrate" preload="metadata" src="${escHTML(s.audio_url)}" class="w-full mt-2"></audio></div>`;
+      ${RUParts.freeHTML(s.audio_url)}</div>`;
   }
   return `<div class="ex-audio hidden" data-sec="${section}" ${count>1?'style="position:static"':''} data-max="${s.max_plays}">
     <div class="flex items-center gap-3">
@@ -1475,10 +1479,10 @@ function exEnterReview() {
     const html = EXS.secs.map((s, i) => {
       const head = `<h3 class="font-extrabold text-[#cf1717] mt-4 mb-2"><i class="bi ${exKindIcon(s.kind)}"></i> ${escHTML(s.title || exKindLabel(s.kind))}</h3>`;
       if (s.kind === 'reading') return head + renderPassageWithVocab(s.content, vocab);
-      if (s.kind === 'listening') return head + RUTracks.preview(s,escHTML) + (s.note ? `<p class="text-xs italic text-gray-500 mt-1">${escHTML(s.note)}</p>` : '');
+      if (s.kind === 'listening') return RUParts.reviewHTML(s);
       return '';
     }).join('');
-    const pb = $ex('passageContent'); if (pb) {pb.dataset.ruSection='review';pb.innerHTML = html;window.RUHighlight?.restore(pb)}
+    const pb = $ex('passageContent'); if (pb) {pb.dataset.ruSection='review';pb.innerHTML = html;RUParts.wireReview(pb);window.RUHighlight?.restore(pb)}
     const t = $ex('exPassageTitleText'); if (t) t.textContent = 'Passages & Audio';
     const qh = document.querySelector('#questionsSection h2'); if (qh) qh.lastChild.textContent = 'Questions';
     const ct = $ex('questionCountTag'); if (ct && currentExam) ct.innerText = (currentExam.questions || []).filter(q => !isTextBlock(q)).length + ' questions';

@@ -40,7 +40,7 @@
       RUTracks.urls(q).forEach(function(url,index,list){
       const pid=index?id+'_track'+index:id;
       if(list.length>1)h+='<div class="rp-note">'+RUTracks.label(index,list.length)+'</div>';
-      if (!max || P.unlimited) h += '<audio controls controlsList="nodownload noplaybackrate" preload="metadata" src="' + esc(url) + '" class="rp-native"></audio>';
+      if (!max || P.unlimited) h += P.freeHTML(url);
       else h += '<div class="rp-audio" data-pid="' + pid + '" data-max="' + max + '"><button type="button" class="rp-play" aria-label="Play"><i class="bi bi-play-fill"></i></button>' +
         '<div class="rp-ainfo"><div class="rp-bar"><span></span></div><div class="rp-meta"><span class="rp-time">0:00</span><span class="rp-left"></span></div></div>' +
         '<audio preload="metadata" src="' + esc(url) + '" oncontextmenu="return false"></audio></div>';
@@ -51,7 +51,7 @@
 
   P.wire = function (root, options) {
     var stableCounter = !!(options && options.stableCounter);
-    (root || document).querySelectorAll('.rp-audio').forEach(function (box) {
+    (root || document).querySelectorAll('.rp-audio[data-max]').forEach(function (box) {
       if (box._w) return; box._w = 1;
       var pid = box.dataset.pid, max = +box.dataset.max, a = box.querySelector('audio'), btn = box.querySelector('.rp-play');
       var key = P.keyBase + '_' + pid, st = { used: 0, started: false };
@@ -87,6 +87,28 @@
       });
       ui();
     });
+    P.wireReview(root);
+  };
+
+  // Một bộ phát không giới hạn dùng chung cho lúc làm bài và xem kết quả.
+  var freeControls = '<button type="button" class="rp-play" aria-label="Play"><i class="bi bi-play-fill"></i></button>' +
+    '<span class="rp-ainfo"><span class="rp-bar" role="slider" aria-label="Seek freely · unlimited listening" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" tabindex="0"><span></span></span><span class="rp-meta" aria-hidden="true"><span class="rp-time">0:00</span><span class="rp-left">Seek freely · unlimited listening</span></span></span>';
+  P.freeHTML = function (url) {
+    return '<div class="rp-audio rp-review">' + freeControls + '<audio preload="metadata" src="' + esc(url) + '"></audio></div>';
+  };
+
+  // Âm thanh chèn trực tiếp trong nội dung HTML: giữ nguyên thẻ audio và source,
+  // chỉ thay controls mặc định trong vùng nội dung đã render, không đụng trình soạn.
+  P.enhanceNative = function (root) {
+    root.querySelectorAll('audio[controls]').forEach(function (a) {
+      if (a.closest('.rp-audio,.ex-audio[data-max]') || !a.parentNode) return;
+      var box = document.createElement('span');
+      box.className = 'rp-audio rp-review rp-inline';
+      box.innerHTML = freeControls;
+      a.parentNode.insertBefore(box, a);
+      box.appendChild(a);
+      a.removeAttribute('controls');
+    });
   };
 
   // Màn hình xem kết quả (test.html): nghe không giới hạn, cho phép tua — giống assignment
@@ -96,38 +118,45 @@
     if (k === 'listening' && q.audio_url) {
       RUTracks.urls(q).forEach(function(url,index,list){
       if(list.length>1)h+='<div class="rp-note">'+RUTracks.label(index,list.length)+'</div>';
-      h += '<div class="rp-audio rp-review"><button type="button" class="rp-play" aria-label="Play"><i class="bi bi-play-fill"></i></button>' +
-        '<div class="rp-ainfo"><div class="rp-bar" role="slider" aria-label="Seek" tabindex="0"><span></span></div><div class="rp-meta"><span class="rp-time">0:00</span><span class="rp-left">Seek freely · unlimited listening</span></div></div>' +
-        '<audio preload="metadata" src="' + esc(url) + '"></audio></div>';
+      h += P.freeHTML(url);
       });
       h += (q.note ? '<p class="rp-note">' + esc(q.note) + '</p>' : '');
     }
     return h + '</div>';
   };
 
-  P.wireReview = function (root) {
-    (root || document).querySelectorAll('.rp-review').forEach(function (box) {
-      if (box._w) return; box._w = 1;
-      var a = box.querySelector('audio'), btn = box.querySelector('.rp-play'), bar = box.querySelector('.rp-bar'), fill = bar.querySelector('span'), tm = box.querySelector('.rp-time'), drag = false;
+  P.wireReview = function (root, options) {
+    root = root || document;
+    P.enhanceNative(root);
+    root.querySelectorAll('.rp-review').forEach(function (box) {
+      if (box._w) return;
+      var a = box.querySelector('audio'), btn = box.querySelector('.rp-play'), bar = box.querySelector('.rp-bar'), tm = box.querySelector('.rp-time'), drag = false;
+      var fill = bar && bar.querySelector('span');
+      if (!a || !btn || !bar || !fill || !tm) return;
+      box._w = 1;
       var fmt = function (t) { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
       var paint = function () {
-        var d = a.duration || 0;
+        var d = isFinite(a.duration) ? a.duration : 0;
         fill.style.width = d ? (100 * a.currentTime / d) + '%' : '0%';
         tm.textContent = fmt(a.currentTime) + (d && isFinite(d) ? ' / ' + fmt(d) : '');
         btn.innerHTML = '<i class="bi bi-' + (a.paused ? 'play' : 'pause') + '-fill"></i>';
+        btn.setAttribute('aria-label', a.paused ? 'Play' : 'Pause');
+        bar.setAttribute('aria-valuemax', String(Math.floor(d)));
+        bar.setAttribute('aria-valuenow', String(Math.floor(a.currentTime || 0)));
+        bar.setAttribute('aria-valuetext', tm.textContent);
       };
-      var seekTo = function (x) { var r = bar.getBoundingClientRect(), d = a.duration; if (!d || !isFinite(d)) return; a.currentTime = d * Math.min(1, Math.max(0, (x - r.left) / r.width)); paint(); };
-      var end = function () { drag = false; };
-      bar.addEventListener('pointerdown', function (e) { drag = true; try { bar.setPointerCapture(e.pointerId); } catch (x) {} seekTo(e.clientX); });
+      var seekTo = function (x) { var r = bar.getBoundingClientRect(), d = a.duration; if (!d || !isFinite(d) || !r.width) return; a.currentTime = d * Math.min(1, Math.max(0, (x - r.left) / r.width)); paint(); };
+      var end = function () { drag = false; fill.style.transition = ''; };
+      bar.addEventListener('pointerdown', function (e) { drag = true; fill.style.transition = 'none'; try { bar.setPointerCapture(e.pointerId); } catch (x) {} seekTo(e.clientX); });
       bar.addEventListener('pointermove', function (e) { if (drag) seekTo(e.clientX); });
-      bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
+      bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end); bar.addEventListener('lostpointercapture', end);
       bar.addEventListener('keydown', function (e) {
         if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-        e.preventDefault(); a.currentTime = Math.max(0, Math.min(a.duration || 0, a.currentTime + (e.key === 'ArrowRight' ? 5 : -5))); paint();
+        e.preventDefault(); if (!isFinite(a.duration) || a.duration <= 0) return; a.currentTime = Math.max(0, Math.min(a.duration, a.currentTime + (e.key === 'ArrowRight' ? 5 : -5))); paint();
       });
-      btn.addEventListener('click', function () { if (a.paused) a.play().catch(function () {}); else a.pause(); });
+      btn.addEventListener('click', function () { if (a.paused) { if (a.ended) a.currentTime = 0; a.play().catch(function () {}); } else a.pause(); });
       ['timeupdate', 'play', 'pause', 'ended', 'loadedmetadata', 'durationchange'].forEach(function (ev) { a.addEventListener(ev, paint); });
-      a.addEventListener('error', function () { box.querySelector('.rp-left').textContent = 'Cannot load audio'; });
+      a.addEventListener('error', function () { box.querySelector('.rp-left').textContent = (options && options.error) || 'Cannot load audio'; });
       paint();
     });
   };

@@ -29,3 +29,21 @@
 .rp-review .rp-bar span{position:relative;border-radius:999px}
 .rp-review .rp-bar span::after{content:"";position:absolute;right:-.45rem;top:50%;width:.9rem;height:.9rem;margin-top:-.45rem;border-radius:50%;background:#cf1717;box-shadow:0 1px 5px rgba(207,23,23,.45)}
 .rp-review .rp-bar:focus-visible{outline:2px solid #cf1717;outline-offset:4px}
+
+/* Unlimited player — same look in every assessment, also for embedded HTML audio. */
+.rp-review audio{display:none!important}
+.rp-review .rp-bar,.rp-review .rp-ainfo{display:block}
+.rp-review .rp-play{border:0;border-radius:50%;color:white;flex-shrink:0}
+.rp-review .rp-play:focus-visible{outline:2px solid #cf1717;outline-offset:3px}
+.rp-review .rp-meta{flex-wrap:wrap;line-height:1.4}
+.rp-review .rp-time{white-space:nowrap;font-variant-numeric:tabular-nums}
+.rp-review .rp-left{margin-left:auto;text-align:right}
+.dark .rp-review .rp-meta{color:#c4c4cc}
+.rp-audio.rp-inline{position:relative;top:auto;box-sizing:border-box;width:100%;max-width:100%;border:1px solid #fecaca;border-radius:1rem;background:linear-gradient(135deg,#fff5f5,#fff);padding:.7rem .9rem;margin:.55rem 0;break-inside:avoid}
+.dark .rp-audio.rp-inline{border-color:#7f1d1d;background:linear-gradient(135deg,#2a1516,#18181b)}
+@media(max-width:480px){
+ .rp-review .rp-play{width:2.6rem;height:2.6rem}
+ .rp-review .rp-meta{column-gap:.35rem;row-gap:.1rem}
+ .rp-review .rp-left{margin-left:0}
+}
+@media(prefers-reduced-motion:reduce){.rp-review .rp-bar span{transition:none}}

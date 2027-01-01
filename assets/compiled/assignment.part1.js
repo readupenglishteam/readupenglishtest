@@ -1287,28 +1287,7 @@
   // nhưng nghe KHÔNG giới hạn và CHO PHÉP TUA (bấm / kéo trên thanh). Không đếm lượt, không lưu gì, không tải về.
   function reviewPartHead(q) {return RUParts.reviewHTML(q)}
   function wireReviewAudio(root) {
-    (root || document).querySelectorAll('.rp-review').forEach(box => {
-      if (box._w) return; box._w = 1;
-      const a = box.querySelector('audio'), btn = box.querySelector('.rp-play'), bar = box.querySelector('.rp-bar'), fill = bar.querySelector('span'), tm = box.querySelector('.rp-time');
-      const fmt = t => { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
-      const paint = () => {
-        const d = a.duration || 0;
-        fill.style.width = d ? (100 * a.currentTime / d) + '%' : '0%';
-        tm.textContent = fmt(a.currentTime) + (d && isFinite(d) ? ' / ' + fmt(d) : '');
-        btn.innerHTML = `<i class="bi bi-${a.paused ? 'play' : 'pause'}-fill"></i>`;
-      };
-      const seekTo = clientX => { const r = bar.getBoundingClientRect(), d = a.duration; if (!d || !isFinite(d)) return; a.currentTime = d * Math.min(1, Math.max(0, (clientX - r.left) / r.width)); paint(); };
-      let drag = false;
-      bar.addEventListener('pointerdown', e => { drag = true; try { bar.setPointerCapture(e.pointerId); } catch (x) {} fill.style.transition = 'none'; seekTo(e.clientX); });
-      bar.addEventListener('pointermove', e => { if (drag) seekTo(e.clientX); });
-      const end = () => { drag = false; fill.style.transition = ''; };
-      bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
-      bar.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { a.currentTime = Math.min(a.duration || 0, a.currentTime + 5); paint(); e.preventDefault(); } else if (e.key === 'ArrowLeft') { a.currentTime = Math.max(0, a.currentTime - 5); paint(); e.preventDefault(); } });
-      btn.addEventListener('click', () => { if (a.paused) { if (a.ended) a.currentTime = 0; a.play().catch(() => {}); } else a.pause(); });
-      ['timeupdate', 'play', 'pause', 'ended', 'loadedmetadata', 'durationchange'].forEach(ev => a.addEventListener(ev, paint));
-      a.addEventListener('error', () => { box.querySelector('.rp-left').textContent = T('Không tải được âm thanh', 'Cannot load audio'); });
-      paint();
-    });
+    RUParts.wireReview(root, {error:T('Không tải được âm thanh', 'Cannot load audio')});
   }
 
   let readingBlockSeq = 0;
@@ -1515,6 +1494,7 @@
       RUParts.keyBase = 'ru_pl_' + a.id + '_' + (currentUser ? currentUser.id : ''); RUParts.onMsg = m => notify(m); RUParts.wire(area);
       const kids = [...area.children]; AT.nav.forEach(o => { o.p = AT.parts.of[kids.indexOf(o.el.closest('#questionArea > *'))]; });
     }
+    else if (window.RUParts) RUParts.wireReview(area);
     const nav = pel('atNav'); nav.classList.remove('hidden');
     nav.innerHTML = `<div class="at-nav-head"><h3>${T('Bảng câu hỏi', 'Question navigation')}</h3><button type="button" class="at-nav-x" onclick="atToggleNav(false)" aria-label="${T('Đóng', 'Close')}"><i class="bi bi-x-lg"></i></button></div>
       <div id="atPartBox"></div>
