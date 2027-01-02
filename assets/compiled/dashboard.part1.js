@@ -607,7 +607,7 @@ function exHasProg(id){try{return !!(currentUser && JSON.parse(localStorage.getI
 
       // Dạng JSON mảng: ["Đoạn 1", "Đoạn 2"]
       if (Array.isArray(jsonObj)) {
-        return jsonObj.map(p => `<p class="mb-3">${p}</p>`).join('');
+        return jsonObj.map(p => typeof p==='string'&&p.startsWith('<div data-ru-news="1"')?p:`<p class="mb-3">${p}</p>`).join('');
       }
 
       // Dạng JSON object: { intro: "...", list: ["..."], note: "..." }
@@ -636,6 +636,12 @@ function exHasProg(id){try{return !!(currentUser && JSON.parse(localStorage.getI
     if (!rawContent) return '';
     try {
       const jsonObj = typeof rawContent === 'string' ? JSON.parse(rawContent) : rawContent;
+      if (Array.isArray(jsonObj) && typeof jsonObj[0]==='string' && jsonObj[0].startsWith('<div data-ru-news="1"')) {
+        const t=document.createElement('template');t.innerHTML=jsonObj[0];
+        const preview=document.createElement('span');
+        preview.textContent=t.content.textContent.trim().slice(0,180);
+        return preview.innerHTML;
+      }
       if (Array.isArray(jsonObj)) return jsonObj[0] || '';
       if (typeof jsonObj === 'object') return jsonObj.intro || jsonObj.list?.[0] || '';
     } catch (e) {}

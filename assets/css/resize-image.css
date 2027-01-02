@@ -22,3 +22,22 @@
 @media(max-width:520px){#ru-img-tools{width:270px}#ru-img-tools input{font-size:16px;width:69px}}
 @media(pointer:coarse){#ru-img-frame button{width:38px;height:38px}#ru-img-frame button::before{width:17px;height:17px}}
 @media print{#ru-img-tools,#ru-img-frame{display:none!important}}
+#ru-img-tools,.rw-tools{--card:#fff;--ink:#183353;--soft:#f4f7fb;--line:#d7e0eb;--muted:#64748b}
+.dark :is(#ru-img-tools,.rw-tools){--card:#202331;--soft:#303647;--ink:#f4f6fb;--line:#484e60;--muted:#b9c4d6}
+#ru-img-tools [data-move]{touch-action:none;cursor:grab}
+#ru-img-tools.rw-moving{opacity:.35;pointer-events:none}
+#ru-img-tools.rw-moving [data-move]{pointer-events:auto}
+#ru-img-tools{max-width:min(520px,calc(100vw - 16px));z-index:2147483601}
+#ru-img-frame{z-index:2147483600}
+.rw-tools{display:flex;align-items:center;gap:3px;flex-wrap:wrap;color:var(--ink);font-size:13px}
+.rw-tools :is(button,select,label){display:inline-flex;align-items:center;justify-content:center;height:32px;min-width:31px;border:1px solid var(--line);background:var(--card);color:inherit;padding:0 5px;border-radius:7px;cursor:pointer;font-weight:600}
+.rw-tools button:hover,.rw-tools label:hover{background:var(--soft);border-color:#719ad6}
+.rw-tools input[type=color]{height:24px;width:23px;background:none;cursor:pointer;border:0;padding:0;margin-left:3px}
+.rw-col *{cursor:col-resize!important}
+.rw-row *{cursor:row-resize!important}
+:is(.qeditor,#postEditor,#newsEditor,#passageEditor) img{max-width:100%;cursor:pointer}
+:is(.qeditor,#postEditor,#newsEditor,#passageEditor):not(.hidden):not([hidden]){display:flow-root}
+:is(.qeditor,#postEditor,#newsEditor,#passageEditor) :is(td,th){overflow-wrap:anywhere}
+@media(max-width:540px){.rw-tools{flex-wrap:nowrap;max-width:100%;min-width:0;overflow-x:auto}.rw-tools>*{flex-shrink:0}#ru-img-tools{width: min(316px,calc(100vw - 16px));font-size:12px}#ru-img-tools button{padding:0 5px}}
+.rw-tools .rw-dot{min-width:22px;padding:2px}
+.rw-dot:before{content:"";background:var(--swatch);width:14px;height:14px;border-radius:50%;border:1px solid #98a3b866}

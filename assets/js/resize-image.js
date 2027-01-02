@@ -1,7 +1,7 @@
-/* Studio only. Keep all controls outside the saved question markup. */
+/* Shared image controls. Keep all controls outside the saved question markup. */
 (()=>{
  'use strict';
- const areas='.qeditor[contenteditable=true],#passageEditor,.rue-preview-content,#passageHtmlPreviewContent';
+ const areas='#postEditor,#newsEditor,.qeditor[contenteditable=true],#passageEditor,.rue-preview-content,#passageHtmlPreviewContent';
  const frame=document.createElement('div'),bar=document.createElement('div');
  frame.id='ru-img-frame';bar.id='ru-img-tools';bar.setAttribute('role','group');bar.setAttribute('aria-label','Kích thước ảnh');
  frame.hidden=bar.hidden=true;
@@ -11,6 +11,11 @@
   <button type="button" data-act="lock" aria-pressed="true"><i class="bi bi-lock-fill"></i></button>
   <input type="number" inputmode="numeric" min="1" step="1" title="Chiều cao (px)" aria-label="Chiều cao (px)">
   <span class="ri-unit">px</span></div>
+  <div class="ri-group"><button type="button" data-move="1" title="Kéo đến đoạn mới" aria-label="Di chuyển ảnh">✥ Kéo</button>
+  <button type="button" data-act="left" title="Chữ bao quanh bên phải">Trái</button>
+  <button type="button" data-act="center">Giữa</button>
+  <button type="button" data-act="right" title="Chữ bao quanh bên trái">Phải</button>
+  <button type="button" data-act="inline">Cùng dòng</button></div>
   <div class="ri-group"><button type="button" data-act="half" title="Nửa chiều rộng khung">50%</button>
   <button type="button" data-act="fit" title="Vừa chiều rộng khung">100%</button>
   <button type="button" data-act="reset" title="Khôi phục kích thước khi chọn ảnh">Hoàn tác</button>
@@ -34,7 +39,7 @@
   const r=img.getBoundingClientRect(),a=area.getBoundingClientRect();
   const v=window.visualViewport;
   const left=v?.offsetLeft||0,top=v?.offsetTop||0,right=left+(v?.width||innerWidth),bottom=top+(v?.height||innerHeight);
-  const x1=Math.max(left,a.left),x2=Math.min(right,a.right),y1=Math.max(top,a.top,document.getElementById('bar').getBoundingClientRect().bottom),y2=Math.min(bottom,a.bottom);
+  const x1=Math.max(left,a.left),x2=Math.min(right,a.right),y1=Math.max(top,a.top,document.getElementById('bar')?.getBoundingClientRect().bottom||0),y2=Math.min(bottom,a.bottom);
   if(!drag&&!bar.contains(document.activeElement)&&(r.bottom<=y1||r.top>=y2||r.right<=x1||r.left>=x2)){
    frame.hidden=bar.hidden=true;return
   }
@@ -43,6 +48,7 @@
   Object.assign(frame.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
   if(document.activeElement!==width)width.value=Math.round(r.width);
   if(document.activeElement!==height)height.value=Math.round(r.height);
+  move.hidden=!area.isContentEditable;
   const bw=bar.offsetWidth,bh=bar.offsetHeight;
   bar.style.left=clamp(x+(w-bw)/2,left+8,right-bw-8)+'px';
   const above=y-bh-19,below=y+h+19;
@@ -62,7 +68,7 @@
   observer.observe(img);observer.observe(area);update()
  }
  function pick(target){
-  if(target.tagName!=='IMG'||!target.closest('#sheet'))return;
+  if(target.tagName!=='IMG')return;
   const area=target.closest(areas);
   if(area&&!target.closest('.lab-box'))return area
  }
@@ -93,7 +99,7 @@
     restore(img,selected.original);clear();Studio.message('Hãy chuyển sang Trực quan để chỉnh kích thước ảnh này.');return
    }
   }else area.dispatchEvent(new Event('input',{bubbles:true}));
-  Studio.mark();schedule()
+  if(typeof Studio!=='undefined')Studio.mark();schedule()
  }
  function size(w,h,percent=false){
   const img=selected.img,style=img.style;
@@ -117,11 +123,53 @@
   field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();field.blur()}};
   field.onblur=schedule
  }
+ function align(img,side){
+  const wrap=side==='left'||side==='right';
+  Object.assign(img.style,{float:wrap?side:'none',display:side==='inline'?'inline-block':'block',verticalAlign:'middle',maxWidth:'100%',margin:side==='center'?'.6em auto':side==='left'?'.3em 1em .5em 0':side==='right'?'.3em 0 .5em 1em':'0 .25em'});
+ }
+ const move=bar.querySelector('[data-move]');
+ let moving=null;
+ function point(x,y){
+  const ed=selected.area,rect=ed.getBoundingClientRect();
+  if(x<rect.left||x>rect.right||y<rect.top||y>rect.bottom)return;
+  if(ed.scrollHeight>ed.clientHeight)ed.scrollTop+=y<rect.top+24?-12:y>rect.bottom-24?12:0;
+  let r;
+  if(document.caretPositionFromPoint){
+   const pos=document.caretPositionFromPoint(x,y);if(!pos)return;
+   r=document.createRange();r.setStart(pos.offsetNode,pos.offset);r.collapse(true)
+  }else r=document.caretRangeFromPoint?.(x,y);
+  if(!r||!ed.contains(r.startContainer)||selected.img.contains(r.startContainer))return;
+  const el=r.startContainer.nodeType===1?r.startContainer:r.startContainer.parentElement;
+  if(el.closest('[contenteditable=false],audio,video,select,button')||el.matches('tr,table,tbody,thead'))return;
+  return r
+ }
+ move.onpointerdown=e=>{
+  if(!selected?.area.isContentEditable||e.button!==0)return;
+  e.preventDefault();move.setPointerCapture(e.pointerId);moving=e.pointerId;
+  bar.classList.add('rw-moving')
+ };
+ move.onpointermove=e=>{
+  if(!selected||moving!==e.pointerId)return;
+  const r=point(e.clientX,e.clientY);if(r){const s=getSelection();s.removeAllRanges();s.addRange(r)}
+ };
+ function stopMove(){moving=null;bar.classList.remove('rw-moving')}
+ move.onpointercancel=move.onlostpointercapture=stopMove;
+ move.onpointerup=e=>{
+  if(!selected||moving!==e.pointerId)return;
+  stopMove();const {img,area}=selected,r=point(e.clientX,e.clientY);if(!r)return;
+  const rect=area.getBoundingClientRect(),p=(e.clientX-rect.left)/rect.width;
+  const side=p<.37?'left':p>.63?'right':'center';
+  const block=(r.startContainer.nodeType===1?r.startContainer:r.startContainer.parentElement).closest('p,li,td,th,h1,h2,h3,h4,blockquote');
+  if(side!=='center'&&block&&area.contains(block))r.setStart(block,0);
+  r.collapse(true);r.insertNode(img);align(img,side);
+  getSelection().removeAllRanges();commit();schedule()
+ };
  bar.onclick=e=>{
   const action=e.target.closest('button')?.dataset.act;
   if(!selected||!action)return;
   if(action==='close')return clear();
   if(action==='lock')return toggle(!locked);
+  if(['left','right','center','inline'].includes(action)){align(selected.img,action);commit();return}
   if(action==='reset')restore(selected.img,selected.original);
   else{
    const img=selected.img,r=img.getBoundingClientRect();
@@ -171,7 +219,7 @@
  document.addEventListener('keydown',e=>{
   if(!selected)return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&bar.contains(e.target))e.target.blur();
-  if(e.key==='Escape'){if(drag)finish(false);else clear();return}
+  if(e.key==='Escape'){if(moving!==null)stopMove();if(drag)finish(false);else clear();return}
   if(!bar.contains(e.target)&&!['Shift','Control','Meta','Alt'].includes(e.key))clear()
  },true);
  document.addEventListener('scroll',schedule,true);

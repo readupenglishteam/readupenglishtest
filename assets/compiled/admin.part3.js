@@ -431,6 +431,9 @@ function renderNewsContent(raw) {
   if (!raw) return '';
   try {
     const j = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if(Array.isArray(j)&&j.length===1&&typeof j[0]==='string'&&j[0].startsWith('<div data-ru-news="1"')){
+      const t=document.createElement('template');t.innerHTML=j[0];return t.content.firstElementChild.innerHTML;
+    }
     if (Array.isArray(j)) return j.map(p => `<p class="mb-3">${p}</p>`).join('');
     if (typeof j === 'object' && j !== null) {
       let h = '';
@@ -559,43 +562,22 @@ async function nImportDocx(inp) {
 
 /* HTML của trình soạn -> mảng đoạn (JSON) mà dashboard.html hiển thị đúng */
 function newsHtmlToArray(root) {
-  const out = [];
-  const has = h => { const t = document.createElement('div'); t.innerHTML = h; return !!((t.textContent || '').replace(/\u00a0/g, ' ').trim() || t.querySelector('img,iframe,table')); };
-  const push = h => { h = (h || '').trim(); if (h && has(h)) out.push(h); };
-  const clean = el => {
-    const c = el.cloneNode(true);
-    c.querySelectorAll('a').forEach(a => { a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener noreferrer'); a.setAttribute('style', 'color:#cf1717;text-decoration:underline'); });
-    c.querySelectorAll('img').forEach(i => i.setAttribute('style', 'max-width:100%;border-radius:8px'));
-    return c;
-  };
-  const al = el => { const a = el.style && el.style.textAlign; return a && a !== 'left' && a !== 'start' ? a : ''; };
-  const wrap = (el, h) => al(el) ? `<span style="display:block;text-align:${al(el)}">${h}</span>` : h;
-  Array.from(root.childNodes).forEach(n => {
-    if (n.nodeType === 3) { const d = document.createElement('div'); d.textContent = n.textContent; push(d.innerHTML); return; }
-    if (n.nodeType !== 1) return;
-    const tag = n.tagName;
-    if (tag === 'UL' || tag === 'OL') { let i = 1; n.querySelectorAll(':scope > li').forEach(li => push((tag === 'UL' ? '• ' : (i++) + '. ') + clean(li).innerHTML)); return; }
-    if (/^H[1-6]$/.test(tag)) { push(wrap(n, `<strong style="display:block;font-size:1.15em">${clean(n).innerHTML}</strong>`)); return; }
-    if (tag === 'BLOCKQUOTE') { push(`<em style="display:block;border-left:3px solid #cf1717;padding-left:10px">${clean(n).innerHTML}</em>`); return; }
-    if (tag === 'TABLE') {
-      const c = clean(n); c.setAttribute('style', 'border-collapse:collapse;width:100%');
-      c.querySelectorAll('th,td').forEach(x => x.setAttribute('style', 'border:1px solid #d1d5db;padding:4px 8px;' + (x.tagName === 'TH' ? 'background:#f3f4f6;font-weight:700;color:#111' : '')));
-      push(c.outerHTML); return;
-    }
-    if (tag === 'IMG') { const c = n.cloneNode(true); c.setAttribute('style', 'max-width:100%;border-radius:8px'); push(c.outerHTML); return; }
-    const fr = n.querySelector && n.querySelector('iframe');
-    if (fr && n.classList.contains('video-wrap')) {
-      push(`<span style="display:block;position:relative;padding-top:56.25%"><iframe src="${fr.src}" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border-radius:12px;border:0"></iframe></span>`); return;
-    }
-    push(wrap(n, clean(n).innerHTML));
-  });
-  return out;
+  const copy=root.cloneNode(true);
+  if(!copy.textContent.trim()&&!copy.querySelector('img,iframe,table,audio,video'))return [];
+  copy.querySelectorAll('a').forEach(a=>{a.target='_blank';a.rel='noopener noreferrer'});
+  copy.querySelectorAll('img').forEach(i=>i.style.maxWidth='100%');
+  copy.querySelectorAll('table').forEach(t=>{t.style.borderCollapse='collapse';t.style.maxWidth='100%';if(!t.style.width)t.style.width='100%'});
+  copy.querySelectorAll('td,th').forEach(c=>{if(!c.style.border)c.style.border='1px solid #cbd5e1';if(!c.style.padding)c.style.padding='5px 8px'});
+  return ['<div data-ru-news="1" style="display:flow-root;overflow-wrap:anywhere">'+copy.innerHTML+'</div>'];
 }
 const nEsc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 function newsContentToHtml(raw) {
   if (!raw) return '';
   try {
     const j = JSON.parse(raw);
+    if(Array.isArray(j)&&j.length===1&&typeof j[0]==='string'&&j[0].startsWith('<div data-ru-news="1"')){
+      const t=document.createElement('template');t.innerHTML=j[0];return t.content.firstElementChild.innerHTML;
+    }
     if (Array.isArray(j)) return j.map(p => `<p>${p}</p>`).join('');
     if (j && typeof j === 'object') {
       let h = '';
