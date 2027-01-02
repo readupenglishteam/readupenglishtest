@@ -1,6 +1,6 @@
 // Compatibility for existing OAuth callbacks and saved 6.3 links.
 (()=>{
- const params=new URLSearchParams(location.search);
+ const params=new URLSearchParams(RURoute.search);
  const path=params.get('file')||sessionStorage.getItem('ru63Return');
  sessionStorage.removeItem('ru63Return');
  const login=new URL('/login.html',location.origin);

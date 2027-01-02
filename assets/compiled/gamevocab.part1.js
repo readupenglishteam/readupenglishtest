@@ -6,7 +6,7 @@
 const SUPABASE_URL = "https://klovtvjfvfenhkvifujy.supabase.co";
 const SUPABASE_KEY = "sb_publishable_WevQJCkdgfwbgnUoNu1SfA_Ec9hT49-";
 const WORKER_URL = "https://readupenglishtest.vercel.app/api/dictionary";
-const DEMO = new URLSearchParams(location.search).has('demo');   // ?demo=1 : chạy thử không cần đăng nhập
+const DEMO = new URLSearchParams(RURoute.search).has('demo');   // ?demo=1 : chạy thử không cần đăng nhập
 const sbClient = (!DEMO && window.supabase) ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
 const $ = id => document.getElementById(id);
@@ -540,12 +540,12 @@ window.onload = () => { window.wordStoreReady = init(); };
   'use strict';
   var overlay = document.getElementById('ru-page-loader');
   if (!overlay) return;
-  var pathname = location.pathname.split('/').pop().toLowerCase() || 'index.html';
+  var pathname = RURoute.pathname.split('/').pop().toLowerCase() || 'index.html';
   var protectedPages = [
     'admin.html', 'dashboard.html', 'editlml.html', 'exam.html',
     'profile.html', 'room.html', 'teacher.html', 'vocab.html', 'gamevocab.html'
   ];
-  var isDemo = pathname === 'gamevocab.html' && new URLSearchParams(location.search).has('demo');
+  var isDemo = pathname === 'gamevocab.html' && new URLSearchParams(RURoute.search).has('demo');
   var requiresLogin = protectedPages.indexOf(pathname) !== -1 && !isDemo;
   var dismissed = false;
 

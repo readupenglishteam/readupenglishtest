@@ -181,7 +181,7 @@
   function fallbackCopy(value){const a=create('textarea');a.value=value;a.style.position='fixed';a.style.opacity='0';document.body.append(a);a.select();document.execCommand('copy');a.remove();}
   function saveNote(){
     const data=state.results;const term=data?.term||input.value.trim();if(!term)return;
-    const key='readup-notes:'+location.pathname+location.search;
+    const key='readup-notes:'+RURoute.pathname+RURoute.search;
     try { const existing=JSON.parse(localStorage.getItem(key)||'{}');existing[term]=`${data?.translation||''}${data?.entry?.meanings?.[0]?.definitions?.[0]?.definition?' — '+data.entry.meanings[0].definitions[0].definition:''}`.trim();localStorage.setItem(key,JSON.stringify(existing));text('#ru-dict-note span',tr('Saved!','Đã lưu!'));setTimeout(updateLabels,1300); }
     catch{ text('#ru-dict-note span',tr('Cannot save','Không lưu được')); }
   }

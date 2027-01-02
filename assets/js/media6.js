@@ -43,7 +43,7 @@ function folderFor(el){
   return $('examSkill')?.value||'reading'
  }
  if(mode==='library'){
-  const folder=new URLSearchParams(location.search).get('folder');
+  const folder=new URLSearchParams(RURoute.search).get('folder');
   return ['file','assignment','test','reading','listening','vocabulary','post','noti','library','guide'].includes(folder)?folder:'file'
  }
  if(mode==='editLML')return 'library';
@@ -55,7 +55,7 @@ function folderFor(el){
  return 'file'
 }
 let tip;
-function note(text){if(!document.currentScript&&/\/(test|exam)\.html$/.test(location.pathname))return;if(!tip){tip=document.createElement('output');tip.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#163653;color:white;padding:12px 18px;border-radius:14px;z-index:2147483647;max-width:92vw;font:600 14px system-ui';document.body.append(tip)}tip.hidden=false;tip.textContent=text;clearTimeout(tip.timer);tip.timer=setTimeout(()=>tip.hidden=true,4400)}
+function note(text){if(!document.currentScript&&/\/(test|exam)\.html$/.test(RURoute.pathname))return;if(!tip){tip=document.createElement('output');tip.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#163653;color:white;padding:12px 18px;border-radius:14px;z-index:2147483647;max-width:92vw;font:600 14px system-ui';document.body.append(tip)}tip.hidden=false;tip.textContent=text;clearTimeout(tip.timer);tip.timer=setTimeout(()=>tip.hidden=true,4400)}
 const retry=new WeakMap();
 document.addEventListener('error',e=>{
  const el=e.target,url=el?.currentSrc||el?.src,scope=scopeOf(url);
@@ -70,7 +70,7 @@ document.addEventListener('click',e=>{
 },true);
 window.RUMedia={authorize,scopeOf};
 const mode=document.currentScript.dataset.mode;if(!mode)return;
-const cid=mode==='studio'&&!new URLSearchParams(location.search).has('bank')?new URLSearchParams(location.search).get('class'):null;
+const cid=mode==='studio'&&!new URLSearchParams(RURoute.search).has('bank')?new URLSearchParams(RURoute.search).get('class'):null;
 let scope=cid||'public',active=0;
 const label=()=>scope==='public'?'Công khai':'Lớp '+scope;
 async function upload(file,target=scope,settings={}){
@@ -148,7 +148,7 @@ function init(){
 if(mode==='studio')window.RUMedia.showStudio=init;return}
 async function startLibrary(){
  const gate=$('gate61');
- const login=()=>location.replace('login.html?next='+encodeURIComponent('media.html'+location.search));
+ const login=()=>location.replace('login.html?next='+encodeURIComponent('media.html'+RURoute.search));
  const {data:{session}}=await sbClient.auth.getSession();
  if(!session){login();return}
  let who;
@@ -275,7 +275,7 @@ function chooseNames(files,old=null){
  const current=old?.url.slice(origin.length+7);
  const rename=current&&!current.startsWith('files/');
  if(rename)$('info62').textContent+=' · Link cũ vẫn dùng được và giữ nguyên quyền xem.';
- const requested=rename?current.split('/')[0]:new URLSearchParams(location.search).get('folder');
+ const requested=rename?current.split('/')[0]:new URLSearchParams(RURoute.search).get('folder');
  folder.value=Array.from(folder.options).some(o=>o.value===requested)?requested:'file';
  submit.textContent=rename?'Lưu tên mới':old?'Tạo link ngắn':'Tải lên';
  const rows=files.map((file,i)=>{
@@ -335,7 +335,7 @@ $('upload').onchange=e=>{chooseNames(Array.from(e.target.files));e.target.value=
 window.addEventListener('paste',e=>{if($('replace64').open&&e.clipboardData.files.length){e.preventDefault();preview64(e.clipboardData.files[0]);return}if(!$('names62').open&&e.clipboardData.files.length){e.preventDefault();send(Array.from(e.clipboardData.files))}});
 window.ondragover=e=>e.preventDefault();window.ondrop=e=>{e.preventDefault();if($('replace64').open)preview64(e.dataTransfer.files[0]);else send(Array.from(e.dataTransfer.files))};
 $('scope').onchange=()=>{scope=$('scope').value;load()};
-const s=new URLSearchParams(location.search).get('scope')||'public';
+const s=new URLSearchParams(RURoute.search).get('scope')||'public';
  if(s!=='public'&&/^[a-zA-Z0-9_-]{1,80}$/.test(s))$('scope').add(new Option('Lớp '+s,s));
  $('scope').value=s;scope=$('scope').value||'public';load();
  let q=sbClient.from('classes').select('id,title,class_code').order('title');

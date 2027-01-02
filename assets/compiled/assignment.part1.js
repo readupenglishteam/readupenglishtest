@@ -199,7 +199,7 @@
   async function loginWithProvider(provider) {
     setLoginMsg('');
     // Quay lại đúng trang này (kèm ?token / ?class nếu có). Cần thêm URL trang này vào Redirect URLs của Supabase.
-    const redirectTo = window.location.origin + window.location.pathname + window.location.search;
+    const redirectTo = window.location.origin + RURoute.pathname + RURoute.search;
     const { error } = await sbClient.auth.signInWithOAuth({ provider, options: { redirectTo } });
     if (error) setLoginMsg('Lỗi đăng nhập ' + (provider === 'google' ? 'Google' : 'Facebook') + ': ' + error.message);
   }
@@ -254,7 +254,7 @@
     const needPwToast = !!myProfile.must_change_password;
     if (needPwToast) pel('mustChangePwBanner')?.classList.remove('hidden');
 
-    const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(RURoute.search);
     const token = params.get('courses') || params.get('token');
     const classId = params.get('class');
     // Tải màn hình chính XONG rồi mới hiện toast nhắc đổi mật khẩu -> hai việc không chạy song song nữa.
@@ -1054,7 +1054,7 @@
     AT.started = draft ? (draft.progress && draft.progress.started) || null : new Date().toISOString();
     if (staff) {
       atStaffSetup();
-      if(new URLSearchParams(location.search).get('preview')==='staff'){
+      if(new URLSearchParams(RURoute.search).get('preview')==='staff'){
         for(const id of ['backToListLink1','backToListLink1m','backToListLink2'])if(pel(id))pel(id).href='teacher.html';
         const help=pel('atStaffNote');
         if(help&&!pel('cwFill')&&!pel('atFillBtn')?.getClientRects().length)help.insertAdjacentHTML('beforeend',' <button type="button" id="cwFill" class="underline" onclick="atAutoFillAnswers()">'+T('Điền đáp án','Fill answers')+'</button>')
@@ -2123,7 +2123,7 @@
   }
   function fallbackCopy(t){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.append(a);a.select();document.execCommand('copy');a.remove();}
   function copy(t){if(!t)return;if(navigator.clipboard?.writeText)navigator.clipboard.writeText(t).catch(()=>fallbackCopy(t));else fallbackCopy(t);closeMenu();}
-  function noteKey(){return 'readup-notes:'+currentUser?.id+':'+(AT?.a?.id||location.search)+':'+location.pathname;}
+  function noteKey(){return 'readup-notes:'+currentUser?.id+':'+(AT?.a?.id||RURoute.search)+':'+RURoute.pathname;}
   function storedNotes(){try{return JSON.parse(localStorage.getItem(noteKey())||'{}');}catch{return {};}}
   function openNote(initial){const text=chosenText();if(!text)return;closeMenu();closePanel();document.getElementById('ruhlNoteQuote').textContent=text;document.getElementById('ruhlNoteText').value=initial??currentMark?.dataset.ruhlNote??storedNotes()[text]??'';place(notes,anchorRect||{left:20,right:20,top:20,bottom:20},true);}
   function saveNote(){const text=chosenText(),value=document.getElementById('ruhlNoteText').value.trim();if(!text)return;const data=storedNotes();if(value)data[text]=value;else delete data[text];try{localStorage.setItem(noteKey(),JSON.stringify(data));}catch{}
@@ -2158,12 +2158,12 @@
   'use strict';
   var overlay = document.getElementById('ru-page-loader');
   if (!overlay) return;
-  var pathname = location.pathname.split('/').pop().toLowerCase() || 'index.html';
+  var pathname = RURoute.pathname.split('/').pop().toLowerCase() || 'index.html';
   var protectedPages = [
     'admin.html', 'dashboard.html', 'editlml.html', 'exam.html',
     'profile.html', 'room.html', 'teacher.html', 'vocab.html', 'gamevocab.html'
   ];
-  var isDemo = pathname === 'gamevocab.html' && new URLSearchParams(location.search).has('demo');
+  var isDemo = pathname === 'gamevocab.html' && new URLSearchParams(RURoute.search).has('demo');
   var requiresLogin = protectedPages.indexOf(pathname) !== -1 && !isDemo;
   var dismissed = false;
 

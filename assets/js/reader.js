@@ -9,7 +9,7 @@ for(const [id,v,e] of [['thumbs','Ảnh thu nhỏ','Thumbnails'],['book','Hai tr
  $(id).title=t(v,e);$(id).setAttribute('aria-label',t(v,e));
 }
 $('leave').onclick=()=>{if(history.length<=1)window.close();setTimeout(()=>location.replace('lml.html'),100)};
-const token=new URLSearchParams(location.search).get('doc');
+const token=new URLSearchParams(RURoute.search).get('doc');
 let pdf,n=1,scale=1,scroll=innerWidth<730,epoch=0,observer,thumbObserver,defaultRatio=1.414,resize;
 function fail(text){status.hidden=false;status.textContent=text;stage.hidden=side.hidden=nav.hidden=true;for(const id of ['thumbs','book','flow'])$(id).hidden=true}
 try{
@@ -37,8 +37,8 @@ try{
  }
  status.textContent=t('Đang mở tài liệu…','Opening document…');
  const lib=await import('../vendor/pdfjs/build/pdf.min.mjs');
- lib.GlobalWorkerOptions.workerSrc=new URL('assets/vendor/pdfjs/build/pdf.worker.min.mjs',location.href).href;
- const base=new URL('assets/vendor/pdfjs/',location.href).href;
+ lib.GlobalWorkerOptions.workerSrc=new URL('assets/vendor/pdfjs/build/pdf.worker.min.mjs',document.baseURI).href;
+ const base=new URL('assets/vendor/pdfjs/',document.baseURI).href;
  const task=lib.getDocument({url:url.href,isEvalSupported:false,cMapUrl:base+'cmaps/',cMapPacked:true,standardFontDataUrl:base+'standard_fonts/'});
  task.onPassword=fn=>{const pw=prompt(t('Mật khẩu tài liệu','Document password'));if(pw===null){task.destroy();fail(t('Đã hủy mở tệp.','Cancelled.'))}else fn(pw)};
  pdf=await task.promise;

@@ -51,7 +51,7 @@
   function note(){const t=getText();if(!t)return;const existing=mark?.dataset.ruhlNote||'';const content=w.prompt('Ghi chú cho: '+t,existing);if(content===null)return;
     if(!mark && range && !range.collapsed)paint('yellow');
     if(mark && mark.isConnected){mark.dataset.ruhlNote=content;mark.title=content||'';}
-    const key='readup-notes:'+location.pathname+location.search;
+    const key='readup-notes:'+RURoute.pathname+RURoute.search;
     try{const data=JSON.parse(localStorage.getItem(key)||'{}');if(content)data[t]=content;else delete data[t];localStorage.setItem(key,JSON.stringify(data));}catch(e){}
     hide();}
   function openLookup(){const t=getText();if(!t)return;latestTerm=t;dialog.classList.add('ruhl-open');document.getElementById('ruhlTerm').value=t;hide();lookup();}

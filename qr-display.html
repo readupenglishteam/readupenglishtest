@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi">
-<head>
+<head><script src="/assets/js/routes.js?v=648"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
@@ -25,10 +25,10 @@
 <link rel="stylesheet" href="assets/css/studio.css">
 <link rel="stylesheet" href="assets/css/campus.css">
 <link rel="stylesheet" href="assets/css/learn.css?v=42">
-<script defer src="assets/js/tests.js?v=42"></script>
+<script defer src="assets/js/tests.js?v=648"></script>
 <script defer src="assets/js/campus.js?v=42"></script>
 <link rel="stylesheet" href="assets/css/ru-language.css"><link rel="stylesheet" href="assets/css/circles.css?v=45">
-<link rel="stylesheet" href="assets/css/season.css?v=5106"><script src="assets/js/season.js?v=5106" data-page="qr-display"></script><script src="assets/js/media6.js?v=640"></script></head>
+<link rel="stylesheet" href="assets/css/season.css?v=5106"><script src="assets/js/season.js?v=5106" data-page="qr-display"></script><script src="assets/js/media6.js?v=648"></script></head>
 <body data-campus="qr-display" class="min-h-screen ru-pastel-qr">
   <header class="px-4 py-3 flex flex-wrap items-center justify-between gap-3 border-b border-red-100 bg-white">
     <div class="min-w-0">
@@ -45,10 +45,10 @@
     <div id="view"></div>
   </main>
 
-  <script src="assets/js/ru-qr-view.js?v=20261124"></script>
+  <script src="assets/js/ru-qr-view.js?v=648"></script>
   <script>
     const sb = supabase.createClient("https://klovtvjfvfenhkvifujy.supabase.co", "sb_publishable_WevQJCkdgfwbgnUoNu1SfA_Ec9hT49-");
-    const sid = new URLSearchParams(location.search).get('s');
+    const sid = new URLSearchParams(RURoute.search).get('s');
     const $ = id => document.getElementById(id);
     function fail(t) { $('msg').textContent = t; $('msg').classList.remove('hidden'); $('sub').textContent = ''; }
     (async () => {

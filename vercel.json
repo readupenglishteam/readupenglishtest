@@ -1,5 +1,124 @@
 {
   "rewrites": [
-    {"source":"/media/:path*", "destination":"https://readup-media-api.readupenglish-team.workers.dev/media/:path*"}
+    {
+      "source": "/media/:path*",
+      "destination": "https://readup-media-api.readupenglish-team.workers.dev/media/:path*"
+    },
+    {
+      "source": "/Nghe-thu/:params*",
+      "destination": "/Nghe-thu.html"
+    },
+    {
+      "source": "/admin/:params*",
+      "destination": "/admin.html"
+    },
+    {
+      "source": "/adventure/:params*",
+      "destination": "/adventure.html"
+    },
+    {
+      "source": "/assignment/:params*",
+      "destination": "/assignment.html"
+    },
+    {
+      "source": "/atlas/:params*",
+      "destination": "/atlas.html"
+    },
+    {
+      "source": "/checkin/:params*",
+      "destination": "/checkin.html"
+    },
+    {
+      "source": "/dashboard/:params*",
+      "destination": "/dashboard.html"
+    },
+    {
+      "source": "/database/:params*",
+      "destination": "/database.html"
+    },
+    {
+      "source": "/editLML/:params*",
+      "destination": "/editLML.html"
+    },
+    {
+      "source": "/exam/:params*",
+      "destination": "/exam.html"
+    },
+    {
+      "source": "/gamevocab/:params*",
+      "destination": "/gamevocab.html"
+    },
+    {
+      "source": "/grading/:params*",
+      "destination": "/grading.html"
+    },
+    {
+      "source": "/index/:params*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/lml/:params*",
+      "destination": "/lml.html"
+    },
+    {
+      "source": "/login/:params*",
+      "destination": "/login.html"
+    },
+    {
+      "source": "/media-library/:params*",
+      "destination": "/media.html"
+    },
+    {
+      "source": "/media-access/:params*",
+      "destination": "/media-access.html"
+    },
+    {
+      "source": "/pet/:params*",
+      "destination": "/pet.html"
+    },
+    {
+      "source": "/post/:params*",
+      "destination": "/post.html"
+    },
+    {
+      "source": "/preview/:params*",
+      "destination": "/preview.html"
+    },
+    {
+      "source": "/profile/:params*",
+      "destination": "/profile.html"
+    },
+    {
+      "source": "/qr-display/:params*",
+      "destination": "/qr-display.html"
+    },
+    {
+      "source": "/reader/:params*",
+      "destination": "/reader.html"
+    },
+    {
+      "source": "/room/:params*",
+      "destination": "/room.html"
+    },
+    {
+      "source": "/studio/:params*",
+      "destination": "/studio.html"
+    },
+    {
+      "source": "/teacher/:params*",
+      "destination": "/teacher.html"
+    },
+    {
+      "source": "/test/:params*",
+      "destination": "/test.html"
+    },
+    {
+      "source": "/vocab/:params*",
+      "destination": "/vocab.html"
+    },
+    {
+      "source": "/world/:params*",
+      "destination": "/world.html"
+    }
   ]
 }

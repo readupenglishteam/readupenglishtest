@@ -1,7 +1,7 @@
 function notify(msg){Studio.message(msg)}
 const Studio=(()=>{
 'use strict';
-const $=id=>document.getElementById(id),query=new URLSearchParams(location.search),bank=query.has('bank'),cid=query.get('class'),id=query.get('id');
+const $=id=>document.getElementById(id),query=new URLSearchParams(RURoute.search),bank=query.has('bank'),cid=query.get('class'),id=query.get('id');
 const dest=bank?'admin.html':'teacher.html'+(cid?'?class='+encodeURIComponent(cid):'');
 const names={mcq:'Chọn một đáp án',multi:'Chọn nhiều đáp án',tf:'Đúng / Sai',fill:'Điền khuyết',html_interactive:'Dropdown',essay:'Tự luận',text:'Văn bản',reading:'Bài đọc',part:'Phần mới'};
 const icons=['record-circle','ui-checks','check2-square','input-cursor-text','menu-button','pencil-square','paragraph','book','collection'];
@@ -82,7 +82,7 @@ async function start(){
  $('back').onclick=leave;
  try{
  const {data:{user}}=await sbClient.auth.getUser();
- if(!user){location.replace('login.html?next='+encodeURIComponent('studio.html'+location.search));return}
+ if(!user){location.replace('login.html?next='+encodeURIComponent('studio.html'+RURoute.search));return}
  const {data:profile}=await sbClient.from('profiles').select('role').eq('id',user.id).single();
  if(!(bank?['admin']:['teacher','assistant','admin']).includes(profile?.role))throw Error('Tài khoản này chưa có quyền soạn đề tại đây.');
  if(['admin','teacher'].includes(profile.role))window.RUMedia.showStudio?.();

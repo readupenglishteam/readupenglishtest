@@ -159,7 +159,7 @@ function cwPosition(r){
 
     dirty=false; notify(cwT('Đã lưu điểm và nhận xét','Grade and feedback saved'));stamp='';draw();poll();
   }
-const pel=id=>document.getElementById(id),params=new URLSearchParams(location.search);
+const pel=id=>document.getElementById(id),params=new URLSearchParams(RURoute.search);
 let vi=true;try{vi=localStorage.getItem('readup-language')!=='en'}catch{}
 window.RULang={t:(e,v)=>vi?v:e,current:()=>vi?'vi':'en'};
 const T=cwT;
@@ -232,7 +232,7 @@ async function changeWork(){
  const res=await sbClient.from('assignments').select('*').eq('class_id',cid).eq('id',id).single();
  if(epoch!==generation)return;if(res.error)throw res.error;
  currentResultsAssignment=res.data;
- history.replaceState(null,'','?'+new URLSearchParams({class:cid,work:id}));
+ RURoute.replace('?'+new URLSearchParams({class:cid,work:id}));
  pel('summary').href='teacher.html?'+new URLSearchParams({class:cid,summary:id});pel('summary').hidden=false;
  await poll()
 }

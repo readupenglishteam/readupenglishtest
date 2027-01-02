@@ -2,7 +2,7 @@
 (function(){
  'use strict';
  const main=[['post.html','bi-book','Bài Học (Post)','post'],['assignment.html','bi-star-fill','Assignment (VIP)','assignment'],['lml.html','bi-collection-fill','Learning Materials Library','lml'],['vocab.html','bi-translate','Vocabulary','vocab']];
- const page=location.pathname.split('/').pop().toLowerCase();
+ const page=RURoute.pathname.split('/').pop().toLowerCase();
  const items=()=>main.map(([url,icon,label,tone])=>`<a class="ru-nav-item ru-nav-${tone}${page===url?' ru-nav-current':''}" href="${url}"${page===url?' aria-current="page"':''}><i class="bi ${icon}" aria-hidden="true"></i><span>${label}</span></a>`).join('');
  const home=()=>page!=='dashboard.html'?'<div class="ru-nav-sep"></div><a class="ru-nav-item ru-nav-home" href="dashboard.html"><i class="bi bi-house-door"></i><span>Trang chủ Dashboard</span></a>':'';
  function addMedia(menu){
@@ -31,7 +31,7 @@
   if(menu){
    const local=Array.from(menu.children).filter(el=>{
      if(el.matches('p') || (el.matches('div')&&el.classList.contains('border-t')))return false;
-     if(el.matches('a[href]')){const href=el.getAttribute('href');if(main.some(([u])=>href===u)||href==='dashboard.html')return false;}
+     if(el.matches('a[href]')){const href=el.origin===location.origin?el.pathname.slice(1).replace(/(?:\.html)?$/,'.html'):el.getAttribute('href');if(main.some(([u])=>href===u)||href==='dashboard.html')return false;}
      return true;
    });
    menu.replaceChildren();menu.insertAdjacentHTML('beforeend','<p class="ru-nav-label">Điều hướng chính</p>'+items()+home());

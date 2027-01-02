@@ -51,7 +51,7 @@
       isAdmin = prof && String(prof.role || '').toLowerCase() === 'admin';
       if (isAdmin) { pel('adminLink').classList.remove('hidden'); pel('adminLink').classList.add('flex'); }
     }
-    const params = new URLSearchParams(location.search);
+    const params = new URLSearchParams(RURoute.search);
     activeTopic = params.get('topic') || '';
     await loadLibrary();
     const token = params.get('courses') || params.get('token');
@@ -87,7 +87,7 @@
   }
   function selectTopic(id) {
     activeTopic = id; page = 1;
-    history.replaceState(null, '', id ? 'lml.html?topic=' + id : 'lml.html');
+    RURoute.replace(id ? 'lml.html?topic=' + id : 'lml.html');
     renderTopics(); renderList();
   }
   function filtered() { return activeTopic ? materials.filter(m => m.topic_id === activeTopic) : materials; }
@@ -293,12 +293,12 @@
   'use strict';
   var overlay = document.getElementById('ru-page-loader');
   if (!overlay) return;
-  var pathname = location.pathname.split('/').pop().toLowerCase() || 'index.html';
+  var pathname = RURoute.pathname.split('/').pop().toLowerCase() || 'index.html';
   var protectedPages = [
     'admin.html', 'dashboard.html', 'editlml.html', 'exam.html',
     'profile.html', 'room.html', 'teacher.html', 'vocab.html', 'gamevocab.html'
   ];
-  var isDemo = pathname === 'gamevocab.html' && new URLSearchParams(location.search).has('demo');
+  var isDemo = pathname === 'gamevocab.html' && new URLSearchParams(RURoute.search).has('demo');
   var requiresLogin = protectedPages.indexOf(pathname) !== -1 && !isDemo;
   var dismissed = false;
 

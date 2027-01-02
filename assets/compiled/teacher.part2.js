@@ -310,10 +310,10 @@
     myRole = profile.role;window.ruStaffMediaRole=profile.role;window.dispatchEvent(new CustomEvent('ru-staff-role',{detail:profile.role}));
     applyRoleUI();
     await loadClasses();
-    const backClass = new URLSearchParams(location.search).get('class');
+    const backClass = new URLSearchParams(RURoute.search).get('class');
     if(backClass && myClasses.some(c=>String(c.id)===backClass)){
       pel('assignClassFilter').value=backClass;await loadAssignmentsForClass();
-      const summary=new URLSearchParams(location.search).get('summary');
+      const summary=new URLSearchParams(RURoute.search).get('summary');
       if(summary){const a=currentAssignments.find(r=>String(r.id)===summary);if(a)openResultsModal(a.id)}
       pel('assignClassFilter').scrollIntoView({block:'center'});
     }
@@ -1588,7 +1588,7 @@
   }
 
   function copyTokenOf(token) {
-    navigator.clipboard?.writeText('assignment.html?courses=' + token).then(() => notify('📋 Đã sao chép đường dẫn!')).catch(() => {});
+    navigator.clipboard?.writeText(RURoute.pretty('assignment.html?courses=' + encodeURIComponent(token))).then(() => notify('📋 Đã sao chép đường dẫn!')).catch(() => {});
   }
 
   // ---- Sao chép bài tập sang lớp khác ----
@@ -2931,12 +2931,12 @@ function cwOpen(key,refresh=false){
   'use strict';
   var overlay = document.getElementById('ru-page-loader');
   if (!overlay) return;
-  var pathname = location.pathname.split('/').pop().toLowerCase() || 'index.html';
+  var pathname = RURoute.pathname.split('/').pop().toLowerCase() || 'index.html';
   var protectedPages = [
     'admin.html', 'dashboard.html', 'editlml.html', 'exam.html',
     'profile.html', 'room.html', 'teacher.html', 'vocab.html', 'gamevocab.html'
   ];
-  var isDemo = pathname === 'gamevocab.html' && new URLSearchParams(location.search).has('demo');
+  var isDemo = pathname === 'gamevocab.html' && new URLSearchParams(RURoute.search).has('demo');
   var requiresLogin = protectedPages.indexOf(pathname) !== -1 && !isDemo;
   var dismissed = false;
 

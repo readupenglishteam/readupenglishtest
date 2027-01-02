@@ -38,7 +38,7 @@ async function initPost(){
     $('welcomeUser').classList.add('hidden');
     $('sectionNavWrap')?.classList.add('hidden');
     ['logoLink1','logoLink2'].forEach(id=>{const a=$(id); if(a) a.href='index.html';});
-    const t = new URLSearchParams(location.search).get('token');
+    const t = new URLSearchParams(RURoute.search).get('token');
     t ? showDetail(t) : showList();
     return;
   }
@@ -48,7 +48,7 @@ async function initPost(){
     $('welcomeUser').innerHTML = `<i class="bi bi-person-check mr-1"></i>Chào, ${esc(n)}`; $('dropdownUserName').innerText = n;
     if(p?.avatar_url){$('headerAvatarImg').src=p.avatar_url;$('headerAvatarImg').classList.remove('hidden');$('headerAvatarIcon').classList.add('hidden');}
   });
-  const token = new URLSearchParams(location.search).get('token');
+  const token = new URLSearchParams(RURoute.search).get('token');
   token ? showDetail(token) : showList();
 }
 
@@ -313,12 +313,12 @@ window.onload = initPost;
   'use strict';
   var overlay = document.getElementById('ru-page-loader');
   if (!overlay) return;
-  var pathname = location.pathname.split('/').pop().toLowerCase() || 'index.html';
+  var pathname = RURoute.pathname.split('/').pop().toLowerCase() || 'index.html';
   var protectedPages = [
     'admin.html', 'dashboard.html', 'editlml.html', 'exam.html',
     'profile.html', 'room.html', 'teacher.html', 'vocab.html', 'gamevocab.html'
   ];
-  var isDemo = pathname === 'gamevocab.html' && new URLSearchParams(location.search).has('demo');
+  var isDemo = pathname === 'gamevocab.html' && new URLSearchParams(RURoute.search).has('demo');
   var requiresLogin = protectedPages.indexOf(pathname) !== -1 && !isDemo;
   var dismissed = false;
 

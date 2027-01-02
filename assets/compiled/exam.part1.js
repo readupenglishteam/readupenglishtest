@@ -224,7 +224,7 @@
       if (!user) { window.location.href = 'index.html'; return; }
       currentUser = user;
 
-      const urlParams = new URLSearchParams(window.location.search);
+      const urlParams = new URLSearchParams(RURoute.search);
       const token = (urlParams.get('courses') || urlParams.get('token'));
       if (!token) { window.location.href = 'dashboard.html'; return; }
 
@@ -610,7 +610,7 @@
       const finalScore10 = Number(graded.totalScore.toFixed(2));
 
       // [BỔ SUNG] Lấy room_code trên URL (nếu đang làm bài trong phòng) để lưu kèm vào exam_results
-      const submitUrlParams = new URLSearchParams(window.location.search);
+      const submitUrlParams = new URLSearchParams(RURoute.search);
       const submitRoomCode = submitUrlParams.get('room_code') || null;
 
       const payload = {
@@ -628,7 +628,7 @@
         alert(Tests.t("Lỗi lưu kết quả: ","Error saving result: ") + error.message);
         return;
       }
-      const urlParams = new URLSearchParams(window.location.search);
+      const urlParams = new URLSearchParams(RURoute.search);
       const roomCode = urlParams.get('room_code');
       if (roomCode && currentUser && !IS_PREVIEW) {
         localStorage.setItem('last_active_room', roomCode);
@@ -987,7 +987,7 @@ function triggerPDFPrint() {
 
 // ================= XỬ LÝ NỘP BÀI TRONG PHÒNG =================
 async function submitExamInRoom(score, totalQuestions, timeTakenSeconds) {
-  const urlParams = new URLSearchParams(window.location.search);
+  const urlParams = new URLSearchParams(RURoute.search);
   const roomCode = urlParams.get('room_code');
 
   // 1. Hiển thị Kết quả & Giải thích chi tiết trên màn hình exam.html
@@ -1013,7 +1013,7 @@ async function submitExamInRoom(score, totalQuestions, timeTakenSeconds) {
 
 // XỬ LÝ KHI BẤM NÚT "TRỞ VỀ DASHBOARD"
 function exitToDashboard() {
-  const urlParams = new URLSearchParams(window.location.search);
+  const urlParams = new URLSearchParams(RURoute.search);
   const roomCode = urlParams.get('room_code') || localStorage.getItem('last_active_room');
   
   if (roomCode) {
@@ -1027,7 +1027,7 @@ function exitToDashboard() {
 
     // 1. TỰ ĐỘNG GỌI HÀM NÀY KHI BÀI THI HOÀN THÀNH / NỘP BÀI
 async function onExamFinished(score, totalQuestions, timeInSeconds) {
-  const urlParams = new URLSearchParams(window.location.search);
+  const urlParams = new URLSearchParams(RURoute.search);
   const roomCode = urlParams.get('room_code');
 
   if (roomCode && currentUser) {
@@ -1112,7 +1112,7 @@ async function onExamFinished(score, totalQuestions, timeInSeconds) {
   }
   function fallbackCopy(t){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.append(a);a.select();document.execCommand('copy');a.remove();}
   function copy(t){if(!t)return;if(navigator.clipboard?.writeText)navigator.clipboard.writeText(t).catch(()=>fallbackCopy(t));else fallbackCopy(t);closeMenu();}
-  function noteKey(){return 'readup-notes:'+currentUser?.id+':'+(currentExam?.id||location.search)+':'+location.pathname;}
+  function noteKey(){return 'readup-notes:'+currentUser?.id+':'+(currentExam?.id||RURoute.search)+':'+RURoute.pathname;}
   function storedNotes(){try{return JSON.parse(localStorage.getItem(noteKey())||'{}');}catch{return {};}}
   function openNote(initial){const text=chosenText();if(!text)return;closeMenu();closePanel();document.getElementById('ruhlNoteQuote').textContent=text;document.getElementById('ruhlNoteText').value=initial??currentMark?.dataset.ruhlNote??storedNotes()[text]??'';place(notes,anchorRect||{left:20,right:20,top:20,bottom:20},true);}
   function saveNote(){const text=chosenText(),value=document.getElementById('ruhlNoteText').value.trim();if(!text)return;const data=storedNotes();if(value)data[text]=value;else delete data[text];try{localStorage.setItem(noteKey(),JSON.stringify(data));}catch{}
@@ -1147,12 +1147,12 @@ async function onExamFinished(score, totalQuestions, timeInSeconds) {
   'use strict';
   var overlay = document.getElementById('ru-page-loader');
   if (!overlay) return;
-  var pathname = location.pathname.split('/').pop().toLowerCase() || 'index.html';
+  var pathname = RURoute.pathname.split('/').pop().toLowerCase() || 'index.html';
   var protectedPages = [
     'admin.html', 'dashboard.html', 'editlml.html', 'exam.html',
     'profile.html', 'room.html', 'teacher.html', 'vocab.html', 'gamevocab.html'
   ];
-  var isDemo = pathname === 'gamevocab.html' && new URLSearchParams(location.search).has('demo');
+  var isDemo = pathname === 'gamevocab.html' && new URLSearchParams(RURoute.search).has('demo');
   var requiresLogin = protectedPages.indexOf(pathname) !== -1 && !isDemo;
   var dismissed = false;
 
@@ -1564,7 +1564,7 @@ function exToast(msg) {
    LƯU TIẾN TRÌNH / LÀM TIẾP / RESET · THU PHÓNG CỠ CHỮ · CHẾ ĐỘ XEM THỬ (admin)
    ===================================================================== */
 let exRemaining = 0, exDone = false;
-const IS_PREVIEW = new URLSearchParams(location.search).get('preview') === '1';
+const IS_PREVIEW = new URLSearchParams(RURoute.search).get('preview') === '1';
 const exPKey = () => 'ru_exprog_' + (currentExam && currentExam.id) + '_' + (currentUser ? currentUser.id : '');
 function exCollectAnswers() {
   const ans = {};
@@ -1710,7 +1710,7 @@ function exConfetti(card, n) {
 window.addEventListener('beforeunload', function (e) {
   try {
     if (IS_PREVIEW || !EX || window.__exDone) return;
-    if (new URLSearchParams(location.search).get('result_id')) return;
+    if (new URLSearchParams(RURoute.search).get('result_id')) return;
     const m = document.getElementById('resultModal'); if (m && !m.classList.contains('hidden')) return;
     exSaveProgress(false);
     e.preventDefault(); e.returnValue = '';

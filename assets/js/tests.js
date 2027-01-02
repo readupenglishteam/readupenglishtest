@@ -108,7 +108,7 @@ async function welcome(){
  if(page==='login')return;
  let marker=session.user.id;
  try{marker+=':'+JSON.parse(atob(session.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).session_id}catch{}
- if(sessionStorage.getItem(flag)===marker&&!location.search.includes('notice=1'))return;
+ if(sessionStorage.getItem(flag)===marker&&!RURoute.search.includes('notice=1'))return;
  const img=new Image();img.fetchPriority='high';img.alt=t('Thông báo của ReadUp','ReadUp announcement');
  img.onload=()=>{const d=dialog('welcome-img',img.alt);d.append(img);img.onclick=()=>d.close();d.showModal();sessionStorage.setItem(flag,marker)};
  return new Promise(resolve=>{

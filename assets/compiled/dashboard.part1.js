@@ -2404,7 +2404,7 @@ async function handleAISearch() {
             const qrContainer = document.getElementById('lobbyQrCanvas');
             if (qrContainer) {
               qrContainer.innerHTML = '';
-              const joinUrl = `${window.location.origin}${window.location.pathname}?join_code=${roomCode}`;
+              const joinUrl = `${window.location.origin}/dashboard/join_code=${roomCode}`;
               if (typeof QRCode !== 'undefined') {
                 new QRCode(qrContainer, { text: joinUrl, width: 120, height: 120 });
               }
@@ -2504,7 +2504,7 @@ async function handleAISearch() {
                       let joinCode = decodedText;
                       try {
                         const parsedUrl = new URL(decodedText);
-                        joinCode = parsedUrl.searchParams.get('join_code') || decodedText;
+                        joinCode = RURoute.params(parsedUrl).get('join_code') || decodedText;
                       } catch (e) {}
 
                       closeModal('modalJoinRoom');
@@ -2541,7 +2541,7 @@ async function handleAISearch() {
               let joinCode = decodedText;
               try {
                 const parsedUrl = new URL(decodedText);
-                joinCode = parsedUrl.searchParams.get('join_code') || decodedText;
+                joinCode = RURoute.params(parsedUrl).get('join_code') || decodedText;
               } catch (e) {}
 
               closeModal('modalJoinRoom');
@@ -2577,7 +2577,7 @@ async function handleAISearch() {
               }
 
               // 2. Xử lý tham số ?join_code=...
-              const urlParams = new URLSearchParams(window.location.search);
+              const urlParams = new URLSearchParams(RURoute.search);
               const joinCodeParam = urlParams.get('join_code');
 
               if (joinCodeParam) {
@@ -2598,7 +2598,7 @@ async function handleAISearch() {
 
           // KHỞI TẠO KHUNG PHÒNG VÀ KHUNG CHAT WIDGET
           async function initActiveRoomWidget() {
-            const urlParams = new URLSearchParams(window.location.search);
+            const urlParams = new URLSearchParams(RURoute.search);
             const roomCode = urlParams.get('active_room') || localStorage.getItem('last_active_room');
 
             // Nếu không có mã phòng thì ẩn widget
@@ -3252,7 +3252,7 @@ async function handleAISearch() {
 
             // Lấy mã phòng sạch (Ví dụ: READ-8023)
             const cleanCode = roomCode.match(/READ-\d+/i)?.[0] || roomCode;
-            currentRoomJoinUrl = `${window.location.origin}${window.location.pathname}?join_code=${cleanCode}`;
+            currentRoomJoinUrl = `${window.location.origin}/dashboard/join_code=${cleanCode}`;
 
             qrContainer.innerHTML = '';
             if (typeof QRCode !== 'undefined') {
@@ -3275,7 +3275,7 @@ async function handleAISearch() {
               const rawText = document.body.innerText;
               const matchedCode = rawText.match(/READ-\d+/i)?.[0] || localStorage.getItem('last_active_room');
               if (matchedCode) {
-                currentRoomJoinUrl = `${window.location.origin}${window.location.pathname}?join_code=${matchedCode}`;
+                currentRoomJoinUrl = `${window.location.origin}/dashboard/join_code=${matchedCode}`;
               }
             }
 
@@ -3468,12 +3468,12 @@ async function handleAISearch() {
   'use strict';
   var overlay = document.getElementById('ru-page-loader');
   if (!overlay) return;
-  var pathname = location.pathname.split('/').pop().toLowerCase() || 'index.html';
+  var pathname = RURoute.pathname.split('/').pop().toLowerCase() || 'index.html';
   var protectedPages = [
     'admin.html', 'dashboard.html', 'editlml.html', 'exam.html',
     'profile.html', 'room.html', 'teacher.html', 'vocab.html', 'gamevocab.html'
   ];
-  var isDemo = pathname === 'gamevocab.html' && new URLSearchParams(location.search).has('demo');
+  var isDemo = pathname === 'gamevocab.html' && new URLSearchParams(RURoute.search).has('demo');
   var requiresLogin = protectedPages.indexOf(pathname) !== -1 && !isDemo;
   var dismissed = false;
 

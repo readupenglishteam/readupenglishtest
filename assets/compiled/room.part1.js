@@ -41,7 +41,7 @@
     subscribeAllRoomsList();
 
     // Khôi phục phòng nếu có tham số từ URL hoặc Cache
-    const urlParams = new URLSearchParams(window.location.search);
+    const urlParams = new URLSearchParams(RURoute.search);
     const joinCodeParam = urlParams.get('join_code');
     const cacheRoomCode = localStorage.getItem('last_active_room');
 
@@ -195,7 +195,7 @@
     // Vẽ QR
     const qrBox = document.getElementById('roomQrContainer');
     qrBox.innerHTML = '';
-    const shareUrl = `${window.location.origin}${window.location.pathname}?join_code=${roomCode}`;
+    const shareUrl = `${window.location.origin}/room/join_code=${roomCode}`;
     new QRCode(qrBox, { text: shareUrl, width: 100, height: 100 });
 
     // Tải thông tin thành viên & Chat
@@ -342,7 +342,7 @@
           await html5QrScanner.stop();
           container.classList.add('hidden');
           let code = text;
-          try { code = new URL(text).searchParams.get('join_code') || text; } catch(e){}
+          try { code = RURoute.params(new URL(text)).get('join_code') || text; } catch(e){}
           closeModal('modalJoinRoom');
           await joinRoom(code);
         });
@@ -362,7 +362,7 @@
     try {
       const decoded = await scanner.scanFile(file, true);
       let code = decoded;
-      try { code = new URL(decoded).searchParams.get('join_code') || decoded; } catch(e){}
+      try { code = RURoute.params(new URL(decoded)).get('join_code') || decoded; } catch(e){}
       closeModal('modalJoinRoom');
       await joinRoom(code);
     } catch(err) {
@@ -405,12 +405,12 @@
   'use strict';
   var overlay = document.getElementById('ru-page-loader');
   if (!overlay) return;
-  var pathname = location.pathname.split('/').pop().toLowerCase() || 'index.html';
+  var pathname = RURoute.pathname.split('/').pop().toLowerCase() || 'index.html';
   var protectedPages = [
     'admin.html', 'dashboard.html', 'editlml.html', 'exam.html',
     'profile.html', 'room.html', 'teacher.html', 'vocab.html', 'gamevocab.html'
   ];
-  var isDemo = pathname === 'gamevocab.html' && new URLSearchParams(location.search).has('demo');
+  var isDemo = pathname === 'gamevocab.html' && new URLSearchParams(RURoute.search).has('demo');
   var requiresLogin = protectedPages.indexOf(pathname) !== -1 && !isDemo;
   var dismissed = false;
 

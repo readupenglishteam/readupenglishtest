@@ -10,11 +10,11 @@
   const vnTime = iso => { try { return new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Ho_Chi_Minh' }); } catch (e) { return ''; } };
 
   function checkinUrl(sessionId, code) {
-    const u = new URL('checkin.html', location.href);
+    const u = new URL('/checkin.html', location.origin);
     u.search = '';
     u.searchParams.set('s', sessionId);
     u.searchParams.set('c', code);
-    return u.toString();
+    return RURoute.pretty(u);
   }
 
   function qrSvg(text) {

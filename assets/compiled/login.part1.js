@@ -7,10 +7,10 @@
   let currentMode = 'login';
 
   // Trang muốn quay lại sau khi đăng nhập (chỉ cho phép file .html cùng thư mục, tránh chuyển hướng ra ngoài)
-  const nextParam = new URLSearchParams(location.search).get('next');
+  const nextParam = new URLSearchParams(RURoute.search).get('next');
   const nextUrl = (nextParam && /^[\w\-]+\.html(\?[^#\s]*)?$/.test(nextParam)) ? nextParam : null;
 
-  const imageParam=new URLSearchParams(location.search).get('image')||
+  const imageParam=new URLSearchParams(RURoute.search).get('image')||
     (nextUrl?.startsWith('media-access.html?file=')?new URLSearchParams(nextUrl.split('?')[1]).get('file'):'');
   const mediaReturn=/^\/media\/(?:[a-z]+\/lop\/[a-z0-9-]{1,72}|files\/[\w-]{1,80}\/[\w-]+\/[a-f0-9-]{36})\.(?:png|jpg|gif|webp|mp3|m4a|ogg|wav)(?:\?[^#]*)?$/.test(imageParam);
   let hint;
@@ -39,7 +39,7 @@
   }
   // Reuse the Supabase session. No credential copies.
   (async function resumeReadUp(){
-    if(new URLSearchParams(location.search).has('switch')||/type=(recovery|invite)/.test(location.hash))return;
+    if(new URLSearchParams(RURoute.search).has('switch')||/type=(recovery|invite)/.test(location.hash))return;
     let touched=false;
     const cancel=()=>{touched=true};
     document.addEventListener('input',cancel,{once:true});
@@ -195,7 +195,7 @@ async function handleAuth(e) {
   async function loginWithGoogle() {
     const msg = document.getElementById('authMsg');
     if(mediaReturn)sessionStorage.setItem('ru63Return',imageParam);
-    const redirectUrl = mediaReturn ? location.origin+"/media-access.html" : window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '/dashboard.html');
+    const redirectUrl = mediaReturn ? location.origin+"/media-access.html" : window.location.origin + RURoute.pathname.replace(/\/[^\/]*$/, '/dashboard.html');
     const { data, error } = await sbClient.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: redirectUrl }
@@ -210,7 +210,7 @@ async function handleAuth(e) {
   async function loginWithSocial(providerName) {
     const msg = document.getElementById('authMsg');
     if(mediaReturn)sessionStorage.setItem('ru63Return',imageParam);
-    const redirectUrl = mediaReturn ? location.origin+"/media-access.html" : window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '/dashboard.html');
+    const redirectUrl = mediaReturn ? location.origin+"/media-access.html" : window.location.origin + RURoute.pathname.replace(/\/[^\/]*$/, '/dashboard.html');
     const { data, error } = await sbClient.auth.signInWithOAuth({
       provider: providerName,
       options: { redirectTo: redirectUrl }
@@ -409,12 +409,12 @@ document.addEventListener("DOMContentLoaded", () => {
   'use strict';
   var overlay = document.getElementById('ru-page-loader');
   if (!overlay) return;
-  var pathname = location.pathname.split('/').pop().toLowerCase() || 'index.html';
+  var pathname = RURoute.pathname.split('/').pop().toLowerCase() || 'index.html';
   var protectedPages = [
     'admin.html', 'dashboard.html', 'editlml.html', 'exam.html',
     'profile.html', 'room.html', 'teacher.html', 'vocab.html', 'gamevocab.html'
   ];
-  var isDemo = pathname === 'gamevocab.html' && new URLSearchParams(location.search).has('demo');
+  var isDemo = pathname === 'gamevocab.html' && new URLSearchParams(RURoute.search).has('demo');
   var requiresLogin = protectedPages.indexOf(pathname) !== -1 && !isDemo;
   var dismissed = false;
 
