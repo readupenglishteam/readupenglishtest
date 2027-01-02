@@ -167,12 +167,43 @@
   area.setPointerCapture(e.pointerId)
  }
  move.onpointerdown=e=>{if(selected)start(e,selected.area,selected.img,true)};
+ // Store only a local offset from the closest block, not the distance from the document top.
+ function anchorDrop(d){
+  const {area,img}=d;
+  const pos=img.getBoundingClientRect(), y=pos.top, x=pos.left+pos.width/2;
+  const side=img.style.float;
+  let best=null;
+  for(const el of area.querySelectorAll('p,div,section,article,blockquote,h1,h2,h3,h4,h5,h6,li,td,th,table')){
+   if(el.closest('[contenteditable=false],.video-wrap')||!el.isConnected)continue;
+   const r=el.getBoundingClientRect();
+   if(!r.height||r.top>y+1||x<r.left||x>r.right||r.width<pos.width-1)continue;
+   if(!best||r.top>=best.top)best={el,top:r.top}
+  }
+  if(!best)return;
+  const el=best.el, parent=el.parentElement;
+  const inside=el.matches('li,td,th')||/flex|grid/.test(getComputedStyle(parent).display);
+  const host=inside?el:parent;
+  if(/flex|grid/.test(getComputedStyle(host).display))return;
+  const previous=img.getAttribute('style');
+  host.insertBefore(img,inside?el.firstChild:el);
+  Object.assign(img.style,{marginTop:'0px',marginLeft:'0px',marginRight:'0px',shapeOutside:'none'});
+  const base=img.getBoundingClientRect(), delta=Math.round(y-base.top);
+  if(delta < -12 || Math.abs(base.width-pos.width)>2){
+   area.insertBefore(img,area.firstChild);img.setAttribute('style',previous);return
+  }
+  const dy=Math.max(0,delta);
+  const dx=Math.max(0,side==='right'?base.right-pos.right:pos.left-base.left);
+  const cs=getComputedStyle(host),w=Math.max(1,host.clientWidth-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0));
+  img.style[side==='right'?'marginRight':'marginLeft']='min('+100*dx/w+'%, max(0px, calc(100% - '+d.w+'px)))';
+  img.style.marginTop=dy+'px';
+  img.style.shapeOutside='inset('+Math.max(0,dy-8)+'px 0 0 0) margin-box';
+ }
  function stopMove(save=false){
   const d=moving;moving=null;if(!d)return;
   bar.classList.remove('rw-moving');
   if(d.area.hasPointerCapture(d.id))d.area.releasePointerCapture(d.id);
   if(!d.started)return;
-  if(save)commit();
+  if(save){anchorDrop(d);commit()}
   else{d.parent.insertBefore(d.img,d.next?.parentNode===d.parent?d.next:null);restore(d.img,d.before)}
   schedule()
  }

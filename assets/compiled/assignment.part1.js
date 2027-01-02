@@ -1024,9 +1024,8 @@
     currentAssignment = a;
     pel('classPickView')?.classList.add('hidden'); pel('listView')?.classList.add('hidden'); pel('resultView')?.classList.add('hidden');
     pel('atTitle').innerText = a.title;
-    pel('atDesc').innerText = parseMeta(a.description).text;
     pel('backToListLink1').href = 'assignment.html?class=' + a.class_id;
-    { const bm = pel('backToListLink1m'); if (bm) bm.href = 'assignment.html?class=' + a.class_id; const dm = pel('atDescM'), tx = parseMeta(a.description).text; if (dm) { dm.innerText = tx || ''; dm.classList.toggle('hidden', !tx); } }
+    { const bm = pel('backToListLink1m'); if (bm) bm.href = 'assignment.html?class=' + a.class_id; }
     pel('attemptView').classList.remove('hidden');
     // dựng lại sạch sẽ (dùng cho cả "Xóa bài" và "Làm bài lại")
     if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
