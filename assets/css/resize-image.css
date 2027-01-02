@@ -41,3 +41,7 @@
 @media(max-width:540px){.rw-tools{flex-wrap:nowrap;max-width:100%;min-width:0;overflow-x:auto}.rw-tools>*{flex-shrink:0}#ru-img-tools{width: min(316px,calc(100vw - 16px));font-size:12px}#ru-img-tools button{padding:0 5px}}
 .rw-tools .rw-dot{min-width:22px;padding:2px}
 .rw-dot:before{content:"";background:var(--swatch);width:14px;height:14px;border-radius:50%;border:1px solid #98a3b866}
+
+:is(.qeditor,#passageEditor,#postEditor,#newsEditor)[contenteditable=true] img{touch-action:none;cursor:grab;-webkit-user-drag:none;user-select:none}
+:is(.qeditor,#passageEditor,#postEditor,#newsEditor)[contenteditable=true] img:active{cursor:grabbing}
+#ru-img-tools.rw-moving{visibility:hidden}
